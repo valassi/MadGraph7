@@ -1,0 +1,8 @@
+
+   --------------------------------------------------------------
+      Summary:
+      Process e+ e- > b b~ b b~ [QCD]
+      Run at l-l collider (500.0 + 500.0 GeV)
+      Number of events generated: 10
+      Total cross section: 1.416e-05 +- 1.7e-05 pb
+   --------------------------------------------------------------
