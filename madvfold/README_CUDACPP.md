@@ -58,6 +58,18 @@ first one. They can also be run by hand in the process directory:
   directory per cudacpp library: the Born process `CUDACPP/<ccproc>.vfold.sa` with
   the `--vfold` option (vfold extensions and multichannel support), the
   real-emission processes `CUDACPP/<ccproc>.sa` without it.
+- Step 16a: process directories with several P directories (e.g.
+  `generate p p > t t~ [QCD]`, with `P0_gg_ttx`, `P0_uux_ttx` and
+  `P0_uxu_ttx`) are supported. Each line of `vfold/cudacpp_spec.txt` is
+  `<pdir> <tag> <ccproc> '<generate command>'`, e.g.
+  `P0_gg_ttx real1 gg_ttxg 'generate g g > t t~ g'`: each P directory has its
+  own Born and Real libraries, but a cudacpp process used by several P
+  directories is generated and built only once. `copyCudacppLibs.sh` copies the
+  libraries to `lib/cudacpp/build.<backend>_d_inl0_hrd0/<pdir>/<tag>`, and the
+  vfold dispatcher of each P directory looks for them in its own `<pdir>`
+  subdirectory (its name is compiled in, as `VFOLD_PDIR`), or else in
+  `lib/cudacpp/build.<backend>_d_inl0_hrd0/<tag>` (the layout before step
+  16a, with a single P directory).
 - `CUDACPP/GTEST` (only with `--vfold-with-tests`, i.e. `genCudacpp.sh
   -tests`; without it, the libraries are built without the cudacpp unit
   tests) is the googletest installation (for the cudacpp unit tests)
