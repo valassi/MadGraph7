@@ -660,10 +660,12 @@ RENDERERS = {'stdout': render_text, 'txt': render_text, 'tex1': render_tex1, 'te
 def main():
     # Run from the process directory (this script is in its vfold subdirectory)
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    p0s = glob.glob(os.path.join(os.getcwd(), 'SubProcesses', "P0_*"))
-    if len(p0s) != 1:
-        sys.exit('ERROR! more than one P0 directories?\n%s'%p0s)
-    proc = os.path.basename(p0s[0]).replace('P0_','')
+    # Step 16a: several P directories are supported (e.g. p p > t t~): the timings are summed over
+    # all of their channels (read_mode) and the title lists all processes (e.g. gg_ttx+uux_ttx+uxu_ttx)
+    p0s = sorted(glob.glob(os.path.join(os.getcwd(), 'SubProcesses', "P0_*")))
+    if len(p0s) == 0:
+        sys.exit('ERROR! no P0 directories?')
+    proc = '+'.join(os.path.basename(p0).replace('P0_','') for p0 in p0s)
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('prefix', help="run directory prefix, e.g. Events/REF3/n200f111k1/step9h")
     ap.add_argument('-g', '--grouping', default='default', choices=sorted(GROUPINGS))
