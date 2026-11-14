@@ -55,6 +55,9 @@ export ENV_VFOLD_SBORN_GSCALE=${ENV_VFOLD_SBORN_GSCALE:-1}
 # and F1, clock_gettime via the vDSO (wall time, no syscall) in F2, F and C
 # (road B steps 11a+11b; the Fortran default 0 is getrusage in all modes)
 export ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME:--1}
+# ENV_VFOLD_RNG_SHAREDFKS is not set here: unset or 0, the Fortran default, gives
+# independent random numbers for each FKS configuration within a fold (step 16f;
+# 1 restores the earlier behaviour, where they all read the same fold slot value)
 unset vfold_procdir
 
 echo "MadVfold: ENV_VFOLD_* variables (these are only examples: tune them to your needs)"
@@ -67,3 +70,4 @@ echo "ENV_VFOLD_BATCH_PERVN=${ENV_VFOLD_BATCH_PERVN}"
 echo "ENV_VFOLD_SBORN_BRIDGE=${ENV_VFOLD_SBORN_BRIDGE}"
 echo "ENV_VFOLD_SBORN_GSCALE=${ENV_VFOLD_SBORN_GSCALE}"
 echo "ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME}"
+echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}"

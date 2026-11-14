@@ -119,7 +119,7 @@ def vfold_linkfiles(opt):
     if not opt.get('vfold'):
         return []
     return ['vfold_tests.inc', 'vfold_mode.f90', 'vfold_cpu_time.c',
-            'vfold_rng_slots.f90', 'vfold_born_batch.f90',
+            'vfold_rng_hash.c', 'vfold_rng_slots.f90', 'vfold_born_batch.f90',
             'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp']
 
 def vfold_copy_template(opt, dir_path):

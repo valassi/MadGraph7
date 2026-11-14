@@ -55,7 +55,7 @@ FILES= $(patsubst %.f,%.o,$(wildcard parton_lum_*.f)) 			\
          $(patsubst %.f,%.o,$(wildcard  numder*.f)) 			\
 	 momentum_reshuffling.o						\
 	 rescale_alpha_tagged.o						\
-	 fks_Sij.o $(fastjetfortran_madfks) vfold_mode.o vfold_cpu_time.o vfold_rng_slots.o vfold_cudacpp_dispatcher.o vfold_born_batch.o vfold_real_batch.o vfold_real_me_chooser.o fks_singular.o		\
+	 fks_Sij.o $(fastjetfortran_madfks) vfold_mode.o vfold_cpu_time.o vfold_rng_hash.o vfold_rng_slots.o vfold_cudacpp_dispatcher.o vfold_born_batch.o vfold_real_batch.o vfold_real_me_chooser.o fks_singular.o		\
 	 montecarlocounter.o reweight_xsec.o boostwdir2.o       	\
 	 boost_to_frame.o						\
 	 cluster.o splitorders_stuff.o 			\
