@@ -70,10 +70,18 @@
 //
 // Library layout for FPTYPE=d (copied by copyCudacppLibs.sh), one
 // subdirectory per group, each with its OWN uniquely-named common.so:
-//   <BASE>/build.<BACKEND>_d_inl0_hrd0/born/libmg5amc_cudacpp_common_born.so
-//   <BASE>/build.<BACKEND>_d_inl0_hrd0/born/libmg5amc_cudacpp_born.so
-//   <BASE>/build.<BACKEND>_d_inl0_hrd0/real<N>/libmg5amc_cudacpp_common_real<N>.so
-//   <BASE>/build.<BACKEND>_d_inl0_hrd0/real<N>/libmg5amc_cudacpp_real<N>.so
+//   <BASE>/build.<BACKEND>_d_inl0_hrd0/<PDIR>/born/libmg5amc_cudacpp_common_born.so
+//   <BASE>/build.<BACKEND>_d_inl0_hrd0/<PDIR>/born/libmg5amc_cudacpp_born.so
+//   <BASE>/build.<BACKEND>_d_inl0_hrd0/<PDIR>/real<N>/libmg5amc_cudacpp_common_real<N>.so
+//   <BASE>/build.<BACKEND>_d_inl0_hrd0/<PDIR>/real<N>/libmg5amc_cudacpp_real<N>.so
+//
+// Step 16a: <PDIR> is the name of the SubProcesses/P* directory whose
+// madevent_mintMC is running (e.g. P0_gg_ttx), passed at compile time as
+// VFOLD_PDIR by makefile_fks_dir: each P directory has its own Born and Real
+// libraries, so that process directories with several P directories (e.g.
+// p p > t t~) are supported. If <BASE>/build.<BACKEND>_d_inl0_hrd0/<PDIR>
+// does not exist, the layout without the <PDIR> level is used (that of the
+// cudacpp libraries copied before step 16a, with a single P directory).
 //
 // Born and every Real<N> have RPATH=$ORIGIN, resolving to their own
 // subdirectory's (uniquely-named) common.so.
@@ -210,8 +218,19 @@ std::string get_lib_dir() {
     //const char* base    = getenv_or("ENV_VFOLD_CUDACPP_BASE", CUDACPP_BASE_PATH);
     const char* base    = getenv_or("ENV_VFOLD_CUDACPP_BASE", "UNKNOWN");
 
-    std::fprintf(stderr, "[cudacpp_dispatcher] backend=%s base=%s\n", backend, base);
-    return std::string(base) + "/build." + backend + "_d_inl0_hrd0";
+    const std::string blddir = std::string(base) + "/build." + backend + "_d_inl0_hrd0";
+#ifdef VFOLD_PDIR
+    const std::string pdir = VFOLD_PDIR;
+#else
+    const std::string pdir = "";
+#endif
+    // Step 16a: the libraries of this P directory, or else (old layout) those directly in blddir
+    if (!pdir.empty() && access((blddir + "/" + pdir).c_str(), F_OK) == 0) {
+        std::fprintf(stderr, "[cudacpp_dispatcher] backend=%s base=%s pdir=%s\n", backend, base, pdir.c_str());
+        return blddir + "/" + pdir;
+    }
+    std::fprintf(stderr, "[cudacpp_dispatcher] backend=%s base=%s (no pdir level)\n", backend, base);
+    return blddir;
 }
 
 std::string real_group_dir(int which) {
