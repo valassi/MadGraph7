@@ -27,21 +27,29 @@ set -e
 set -o pipefail
 
 usage() {
-  echo "Usage:   $0 [-mode F0|F1|F2|F|C] [-backend none|sse4|avx2|512y|512z|cuda] [-seed <iseed>] [-j <ncores>] [-nevtjob <n>] <nevents>"
+  echo "Usage:   $0 [-mode F0|F1|F2|F|C] [-backend none|sse4|avx2|512y|512z|cuda] [-vecsize <n>] [-kbatch <n>]"
+  echo "            [-seed <iseed>] [-j <ncores>] [-nevtjob <n>] <nevents>"
   echo "         (default mode: \${ENV_VFOLD_ME_MODE} if set, else C; default backend: \${ENV_VFOLD_CUDACPP_BACKEND} if set, else avx2)"
   echo "         (default seed: the MG5aMC default, i.e. the previous seed plus 1; default ncores: all cores)"
   echo "         (-nevtjob: maximum number of events per MINT2 job, nevt_job in the run_card [default -1: one job per channel])"
+  echo "         (-vecsize: ENV_VFOLD_VECSIZE_USED, mode C only, e.g. the number of GPU threads per cudacpp call for cuda;"
+  echo "         -kbatch: ENV_VFOLD_KPOINT_BATCH; defaults: the values set in the environment, else vfold/setupVfoldDefaults.sh)"
   echo "Example: $0 -mode C -backend avx2 -seed 1001 10000"
+  echo "Example: $0 -mode C -backend cuda -vecsize 512 -kbatch 64 -seed 1001 10000"
   exit 1
 }
 mode=${ENV_VFOLD_ME_MODE:-C}
 backend=
+vecsize=
+kbatch=
 seed=
 ncores=
 nevtjob=
 while [ "$1" != "" ]; do
   if [ "$1" == "-mode" ] && [ "$2" != "" ]; then mode=$2; shift 2
   elif [ "$1" == "-backend" ] && [ "$2" != "" ]; then backend=$2; shift 2
+  elif [ "$1" == "-vecsize" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then vecsize=$2; shift 2
+  elif [ "$1" == "-kbatch" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then kbatch=$2; shift 2
   elif [ "$1" == "-seed" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then seed=$2; shift 2
   elif [ "$1" == "-j" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then ncores=$2; shift 2
   elif [ "$1" == "-nevtjob" ] && [[ "$2" =~ ^(-1|[1-9][0-9]*)$ ]]; then nevtjob=$2; shift 2
@@ -51,6 +59,7 @@ done
 if [ "$1" == "" ] || [ "$2" != "" ] || ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then usage; fi
 nevents=$1
 case ${mode} in F0|F1|F2|F|C) ;; *) echo "ERROR! Invalid mode ${mode}"; usage;; esac
+if [ "${vecsize}" != "" ] && [ "${mode}" != "C" ]; then echo "ERROR! -vecsize is only used in mode C"; usage; fi
 
 cd $(dirname $0)/..
 procdir=$(pwd -P)
@@ -68,6 +77,10 @@ fi
 export ENV_VFOLD_ME_MODE=${mode}
 if [ "${backend}" != "" ]; then export ENV_VFOLD_CUDACPP_BACKEND=${backend}; fi
 export ENV_VFOLD_CUDACPP_BASE=${procdir}/lib/cudacpp
+# (a new backend without -vecsize gets the default vecsize of that backend, not the one in the environment)
+if [ "${backend}" != "" ]; then unset ENV_VFOLD_VECSIZE_USED; fi
+if [ "${vecsize}" != "" ]; then export ENV_VFOLD_VECSIZE_USED=${vecsize}; fi
+if [ "${kbatch}" != "" ]; then export ENV_VFOLD_KPOINT_BATCH=${kbatch}; fi
 if [ "${mode}" != "C" ]; then unset ENV_VFOLD_CUDACPP_BACKEND ENV_VFOLD_VECSIZE_USED; fi
 source vfold/setupVfoldDefaults.sh > /dev/null
 if [ "${mode}" == "C" ]; then
