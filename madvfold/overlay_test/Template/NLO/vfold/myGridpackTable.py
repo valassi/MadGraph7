@@ -23,7 +23,12 @@ Four tables are printed:
        time before the first MINT2 job starts (MG5aMC python: job setup), the
        span of the MINT2 jobs (from the first start to the last end), and the
        time after the last job ends (MG5aMC python: collection of the results,
-       unweighting and LHE writing); the sum over jobs of their wall time (from
+       unweighting and LHE writing, but also the latency with which MG5aMC
+       notices that the last job has ended: madgraph/various/cluster.py
+       MultiCore.wait falls back from waiting on a lock to polling with a
+       sleep growing by 2 s per poll, up to 180 s, if no job ends within 300 s,
+       i.e. it may notice a long job's end up to ~2*sqrt(T) s late after T s
+       of polling); the sum over jobs of their wall time (from
        the ajob script: the birth and modification times of each channel's
        log.txt), of their Fortran 'Total' timer and of the difference (process
        startup outside the Fortran timers); and the occupancy of the cores
@@ -33,8 +38,8 @@ Four tables are printed:
        the same number of events, which is what a production run pays for).
        NB: F0/F1 use getrusage (process CPU time), the other modes wall time.
     3. PER CHANNEL: the Fortran Total and the number of events of each channel.
-    4. LHE: the cross section and events in each events.lhe and, for each column
-       after the first, an event-by-event comparison to the first column (the
+    4. LHE: the cross section and events in each events.lhe and an event-by-event
+       comparison to the F1 column if there is one, else to the first column (the
        MINT2 order of the events is only kept with ENV_VFOLDTEST_NOSHUFFLE=1).
 """
 
@@ -206,7 +211,7 @@ def orchestration_table(runs):
     table = [('Wall (generate_events -o)', rows['wall']),
              ('  before first job (python)', rows['pre']),
              ('  MINT2 jobs span', rows['span']),
-             ('  after last job (python)', rows['post']),
+             ('  after last job (python+polling)', rows['post']),
              ('Sum of job wall times', rows['jobwall']),
              ('  Fortran Total timers', rows['fortran']),
              ('  outside Fortran timers', rows['startup']),
@@ -273,8 +278,10 @@ def lhe_table(runs):
         counts = [sum(1 for e in l[2] if itype(e[0]) == it) if l else None for l in lhes]
         if any(counts):
             rows.append(('  events %s' % it, counts))
-    # Event by event comparison to the first column
-    ref = lhes[0]
+    # Event by event comparison to the reference column: F1 if present (F0 draws
+    # different random numbers, so its events are not expected to be the same)
+    iref = cols.index('F1') if 'F1' in cols else 0
+    ref = lhes[iref]
     same, maxw, maxp, firstdiff = [], [], [], []
     for l in lhes:
         if not (ref and l):
@@ -296,12 +303,13 @@ def lhe_table(runs):
             mw, mp = max(mw, dw), max(mp, dp)
         same.append(n); maxw.append('%.1e' % mw); maxp.append('%.1e' % mp)
         firstdiff.append(fd if fd is not None else '-')
-    rows += [('same as %s (1e-6)' % cols[0], same),
+    rows += [('same as %s (1e-6)' % cols[iref], same),
              ('  max rel diff weight', maxw),
              ('  max rel diff momenta', maxp),
              ('  first different event', firstdiff)]
     return _table('LHE (events.lhe)', cols, rows, fmt='%10.4g',
-                  notes=['event by event comparison to %s: same particles, weights and momenta within 1e-6' % cols[0]])
+                  notes=['event by event comparison to %s: same particles, weights and momenta within 1e-6' % cols[iref],
+                         'with -o, the cross section is that of the MINT0/MINT1 grids (the same in all modes)'])
 
 
 #----------------------------------------------------------------------------

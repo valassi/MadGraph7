@@ -281,12 +281,15 @@ fi
 # All GF channels (step 14s, e.g. for madvfold/test/makeGrids.sh): the process blocks above set a default channel if unset
 if [ "${ENV_VFOLDTEST_CHANNELS}" == "all" ]; then unset ENV_VFOLDTEST_CHANNELS; fi
 # Step 16b: with several P directories, a selected channel is needed in a P directory only if this
-# has it (i.e. if it is in its channels.txt, or if there is no channels.txt yet): e.g. for pptt, GF2.0
-# exists in P0_gg_ttx but not in P0_uux_ttx (amcatnlo_run_interface.py also skips it there)
+# has it (i.e. if it is in its channels.txt): e.g. for pptt, GF2.0 exists in P0_gg_ttx but not in
+# P0_uux_ttx (amcatnlo_run_interface.py also skips it there). Step 16g: if there is no channels.txt yet
+# (it is created by the first build of a new process directory), with -o the channels of the P directory
+# are those of its -o grids (makeGrids.sh saves all the selected channels that it has), else all channels
 function pdirHasChannel() {
   local cfile=SubProcesses/$1/channels.txt
-  if [ ! -f ${cfile} ]; then return 0; fi
-  grep -qw -- "$2" ${cfile}
+  if [ -f ${cfile} ]; then grep -qw -- "$2" ${cfile}; return; fi
+  if [ "$oOpt" == "-o" ]; then [ -d ${refgen}/$1/GF$2 ]; return; fi
+  return 0
 }
 # Check that the -o grids exist for the selected channels (before changing any card)
 if [ "$oOpt" == "-o" ] && [ "${ENV_VFOLDTEST_CHANNELS}" != "" ]; then
