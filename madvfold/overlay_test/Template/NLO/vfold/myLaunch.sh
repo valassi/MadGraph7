@@ -258,6 +258,16 @@ elif [ "${PROC}" != "${PROC/ggttg_}" ]; then
   # NB: may need to keep ENV_VFOLDTEST_CHANNELS unset to investigate bugs in channel mapping
   # Step 14o: GF10.0 is the largest channel with virtuals (the -o test grids are for this channel)
   if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="10.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
+elif [ "${PROC}" != "${PROC/pptt_}" ] || [ "${PROC}" != "${PROC/ppttg_}" ]; then
+  # Step 16a: p p > t t~ (P0_gg_ttx, P0_uux_ttx, P0_uxu_ttx) and p p > t t~ g, with several P directories
+  # (the channel filter applies to each of them: the default GF1.0 tests one channel of each P directory)
+  if [ "${ENV_VFOLDTEST_NEVENTS}" == "" ]; then ENV_VFOLDTEST_NEVENTS=10; fi # default 10
+  if [ "${ENV_VFOLDTEST_MINT0_NITERS}" == "" ]; then export ENV_VFOLDTEST_MINT0_NITERS=2; fi    # MINT0 (grid setup) iterations [DEFAULT: 12]
+  if [ "${ENV_VFOLDTEST_MINT0_ACC}" == "" ]; then export ENV_VFOLDTEST_MINT0_ACC=0.5; fi        # MINT0 accuracy target [DEFAULT: 0.03]
+  if [ "${ENV_VFOLDTEST_MINT1_NITERS}" == "" ]; then export ENV_VFOLDTEST_MINT1_NITERS=2; fi    # MINT1 (upper envelope) iterations [DEFAULT: 12]
+  if [ "${ENV_VFOLDTEST_MINT0_NPOINTS}" == "" ]; then export ENV_VFOLDTEST_MINT0_NPOINTS=50; fi # MINT0 points/iter [DEFAULT: -1=auto, can grow to 1000s]
+  if [ "${ENV_VFOLDTEST_MINT1_NPOINTS}" == "" ]; then export ENV_VFOLDTEST_MINT1_NPOINTS=50; fi # MINT1 points/iter [DEFAULT: -1=auto, can grow to 1000s]
+  if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="1.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
 else
   echo "ERROR! Unknown PROC=${PROC}"
   exit 1
