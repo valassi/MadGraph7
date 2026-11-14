@@ -8,7 +8,7 @@ c**************************************************************************
       use vfold_mode
       use vfold_born_batch
       use vfold_real_batch
-      use vfold_rng_slots, only: vfold_delta_slots_init ! AV road B step 11m
+      use vfold_rng_slots, only: vfold_delta_slots_init, setup_av_rng_sharedfks ! AV road B step 11m, step 16f
       implicit none
 C
 C     CONSTANTS
@@ -184,6 +184,7 @@ c
       call setup_av_sborn_bridge ! AV (road B step 9i+9j): SBORN served from cudacpp in mode C
       call setup_av_cudacpp_orders_check ! AV (step 16e): mode C needs a single coupling combination
       call setup_av_sborn_gscale ! AV (road B step 10b): SBORN at g' by rescaling the Born at g
+      call setup_av_rng_sharedfks ! AV (step 16f): fold slots per FKS configuration?
       
 c
 c     Get user input

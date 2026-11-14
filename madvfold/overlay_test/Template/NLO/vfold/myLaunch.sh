@@ -515,6 +515,7 @@ dumpENV() {
   echo "ENV_VFOLDTEST_MLREDUCTION=${ENV_VFOLDTEST_MLREDUCTION}" | tee -a $out
   echo "ENV_VFOLDTEST_POLYCACHE=${ENV_VFOLDTEST_POLYCACHE}" | tee -a $out
   echo "ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME}" | tee -a $out
+  echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}" | tee -a $out # step 16f (unset: 0, fold slots per FKS configuration)
   echo "ENV_VFOLD_BATCH_PERVN=${ENV_VFOLD_BATCH_PERVN}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_ACC=${ENV_VFOLDTEST_MINT0_ACC}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NITERS=${ENV_VFOLDTEST_MINT0_NITERS}" | tee -a $out
