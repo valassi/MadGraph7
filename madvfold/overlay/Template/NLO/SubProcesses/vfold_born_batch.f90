@@ -1234,6 +1234,30 @@ contains
     write(6,*) 'AV: vfold_sborn_gscale=', vfold_sborn_gscale
   end subroutine setup_av_sborn_gscale
 
+  ! Step 16e: mode C needs a single coupling combination, for the Born and
+  ! for the real emission (AMP_SPLIT_SIZE_BORN=1 and AMP_SPLIT_SIZE=2, as for
+  ! all [QCD] processes without mixed QCD and electroweak contributions).
+  ! The cudacpp bridges return one summed matrix element per event, with no
+  ! split by coupling order, which is put into a single amp_split slot (see
+  ! vfold_evaluate_born_batch and vfold_real_batch.f90): with several
+  ! combinations, all contributions would get the coupling orders of that
+  ! slot, so the weights for scale variations and the results split by
+  ! coupling order would be wrong without any error. Stop instead (mode F,
+  ! like F0/F1/F2, keeps the split of the Fortran code and is not affected).
+  ! This is more general than the check in setup_av_sborn_gscale (called
+  ! after this one), which only applies with ENV_VFOLD_SBORN_GSCALE=1.
+  subroutine setup_av_cudacpp_orders_check
+    implicit none
+    if (.not. vfold_use_cudacpp()) return
+    if (AMP_SPLIT_SIZE_BORN.ne.1 .or. AMP_SPLIT_SIZE.ne.2) then
+      write(6,*) 'ERROR: mode C requires a single coupling combination', &
+           ' (AMP_SPLIT_SIZE_BORN=', AMP_SPLIT_SIZE_BORN, ' AMP_SPLIT_SIZE=', AMP_SPLIT_SIZE, &
+           ', expected 1 and 2): the cudacpp matrix elements are not split by', &
+           ' coupling order, use a Fortran mode (e.g. F)'
+      stop 1
+    endif
+  end subroutine setup_av_cudacpp_orders_check
+
 end module vfold_born_batch
 
 ! Road B step 9i+9j: the hook through which born.f's SBORN is

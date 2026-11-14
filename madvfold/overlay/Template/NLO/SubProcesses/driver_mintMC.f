@@ -182,6 +182,7 @@ c
       call setup_av_kpoint_batch ! AV (road B step 9): kpoints per ME batch
       call setup_av_batch_pervn ! AV (road B step 11d): park batches per MINT2 queue
       call setup_av_sborn_bridge ! AV (road B step 9i+9j): SBORN served from cudacpp in mode C
+      call setup_av_cudacpp_orders_check ! AV (step 16e): mode C needs a single coupling combination
       call setup_av_sborn_gscale ! AV (road B step 10b): SBORN at g' by rescaling the Born at g
       
 c
