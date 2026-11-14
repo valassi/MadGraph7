@@ -40,10 +40,10 @@ else
   # SubProcesses/P<n>_<proc> directory (e.g. P0_epem_bbbxbx -> epem_bbbxbx for
   # 'generate e+ e- > b b~ b b~ [QCD]'), whatever the name of the process directory
   # (e.g. madvfold/DEV/eebbbb_vfgen) and the order of the particles in the generate
-  # command (MadGraph orders them); no default grids if there are several P dirs
+  # command (MadGraph orders them); step 16b: with several P dirs, the names of all of
+  # them joined by '+' (e.g. gg_ttx+uux_ttx+uxu_ttx for 'generate p p > t t~ [QCD]')
   pdirs=$(cd ${procdir}/SubProcesses; for d in P*_*; do if [ -d ${d} ]; then echo ${d}; fi; done)
-  proc=
-  if [ "$(echo ${pdirs} | wc -w)" == "1" ]; then proc=${pdirs#P*_}; fi
+  proc=$(for d in ${pdirs}; do echo ${d#P*_}; done | paste -sd+)
   gridsdir=${mg5dir}/madvfold/test/grids/${proc}
   if [ "${proc}" == "" ] || [ ! -d ${gridsdir} ]; then gridsdir=; fi
 fi
