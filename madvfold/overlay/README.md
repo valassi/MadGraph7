@@ -24,6 +24,8 @@ with the avx2 cudacpp backend and its SIMD width, kpoint batching, SBORN
 served from cudacpp): users must tune them to their needs.
 `source vfold/unsetVfold.sh` unsets all the vfold environment variables
 (including those of the tests), to go back to the Fortran defaults.
+`vfold/runGridpack.sh` (step 16c) generates events from a gridpack created
+by `madvfold/DEV/genGridpack.sh` (see `../README_CUDACPP.md`).
 
 Each file is installed only once: development and test hooks in the
 Fortran code (e.g. the FVZ dumps) are included in the files of this tree,
