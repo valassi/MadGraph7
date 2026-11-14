@@ -14,7 +14,9 @@
 # - in the process directory, <procdir>/vfold/test/grids/folding_<f1>_<f2>_<f3>[_Delta],
 #   so that the -o tests use them without regenerating the process directory
 # where <proc> is the name used by MadGraph for SubProcesses/P0_<proc> (e.g.
-# gg_ttxg for madvfold/DEV/ggttg_vfgen). Existing grids are not removed, they
+# gg_ttxg for madvfold/DEV/ggttg_vfgen), or (step 16b) the names of all P0
+# directories joined by '+' if there are several of them (e.g. gg_ttx+uux_ttx+uxu_ttx
+# for madvfold/DEV/pptt_vfgen). Existing grids are not removed, they
 # are renamed as folding_<f1>_<f2>_<f3>[_Delta].BAK<date>.
 # The process must be known to vfold/myLaunch.sh (it has defaults for each
 # process). The grids are computed with ENV_VFOLDTEST_MCATNLODELTA=1 if this is set.
@@ -47,10 +49,11 @@ if [ ! -x ${procdir}/vfold/myLaunch.sh ]; then
   exit 1
 fi
 
-# The name of the process used by MadGraph (as in setupVfoldTests.sh): a single P directory is required
+# The name of the process used by MadGraph (as in setupVfoldTests.sh): that of its single P directory,
+# or (step 16b) those of all P directories joined by '+' (e.g. gg_ttx+uux_ttx+uxu_ttx)
 pdirs=$(cd ${procdir}/SubProcesses; for d in P*_*; do if [ -d ${d} ]; then echo ${d}; fi; done)
-if [ "$(echo ${pdirs} | wc -w)" != "1" ]; then echo "ERROR! Expected a single SubProcesses/P* directory, found: ${pdirs}"; exit 1; fi
-proc=${pdirs#P*_}
+if [ "${pdirs}" == "" ]; then echo "ERROR! No SubProcesses/P* directory found"; exit 1; fi
+proc=$(for d in ${pdirs}; do echo ${d#P*_}; done | paste -sd+)
 
 # The grids directories
 fdir=folding_${fold//,/_}
@@ -92,10 +95,16 @@ if ! setsid -w ./vfold/myLaunch.sh < /dev/null > ${log} 2>&1; then echo "ERROR! 
 run=$(ls -1trd Events/run_[0-9]* | tail -1)
 if [ "${run}" == "" ] || echo "${before}" | grep -qx "${run}"; then echo "ERROR! No new run directory in Events"; exit 1; fi
 # (the selected channels only: SubProcesses/P*/GF* may also contain other channels from previous runs)
-if [ "${channels}" == "all" ]; then gfs=$(cd ${run}/${pdirs}; ls -d GF* | sort -V); else gfs=$(for c in ${channels}; do echo GF${c}; done); fi
-for gf in ${gfs}; do
+# The channels are listed as <pdir>/GF<n> (step 16b: for each of the P directories)
+if [ "${channels}" == "all" ]; then
+  pgfs=$(for p in ${pdirs}; do (cd ${run}/${p}; ls -d GF* | sort -V | sed "s|^|${p}/|"); done)
+else
+  # (a channel is skipped in a P directory which does not have it, e.g. GF2.0 in P0_uux_ttx for pptt)
+  pgfs=$(for p in ${pdirs}; do for c in ${channels}; do if grep -qw -- "${c}" SubProcesses/${p}/channels.txt; then echo ${p}/GF${c}; fi; done; done)
+fi
+for pgf in ${pgfs}; do
   for x in res_1.dat mint_grids res_1 grid.MC_integer results.dat; do
-    if [ ! -f ${run}/${pdirs}/${gf}/${x} ]; then echo "ERROR! Missing ${run}/${pdirs}/${gf}/${x}"; exit 1; fi
+    if [ ! -f ${run}/${pgf}/${x} ]; then echo "ERROR! Missing ${run}/${pgf}/${x}"; exit 1; fi
   done
 done
 
@@ -104,9 +113,9 @@ bak=BAK$(date +%Y%m%d-%H%M%S)
 for out in ${outs}; do
   if [ -e ${out} ]; then mv ${out} ${out}.${bak}; echo "INFO: existing grids renamed as ${out}.${bak}"; fi
   mkdir -p ${out}
-  for gf in ${gfs}; do
-    mkdir -p ${out}/${pdirs}/${gf}
-    for x in res_1.dat mint_grids res_1 grid.MC_integer results.dat; do command cp -p ${run}/${pdirs}/${gf}/${x} ${out}/${pdirs}/${gf}/; done
+  for pgf in ${pgfs}; do
+    mkdir -p ${out}/${pgf}
+    for x in res_1.dat mint_grids res_1 grid.MC_integer results.dat; do command cp -p ${run}/${pgf}/${x} ${out}/${pgf}/; done
   done
   command cp -p SubProcesses/job_status.pkl ${run}/LOG.txt ${out}/
   awk '/^ +3 .* # aS /{printf("%g\n",$2)}' Cards/param_card.dat > ${out}/aS.txt
@@ -116,14 +125,15 @@ done
 # Summary: per channel, the accumulated ABS integral and integral of the last MINT0/MINT1
 # iterations (check that they are stable), the final results (res_1.dat) and their sum
 echo "=== Accumulated results of the last 3 iterations of MINT0 and MINT1, and res_1.dat (ABS +- err, integral +- err)"
-for gf in ${gfs}; do
-  d=${run}/${pdirs}/${gf}
+for pgf in ${pgfs}; do
+  d=${run}/${pgf}
+  gf=${pgf}
   for m in MINT0 MINT1; do
     awk -v gf=${gf} -v m=${m} '/^ ------- iteration/{it=$3; nrun++} /Not including iteration in results/{nrej++} /Found desired accuracy/{acc=1} /^accumulated results ABS integral /{a=$6" +- "$8} /^accumulated results Integral /{l[++n]=sprintf("%-8s %s iter %3d | ABS %s | Integral %s +- %s",gf,m,it,a,$5,$7)} END{for(i=(n>3?n-2:1);i<=n;i++) print l[i]; printf("%-8s %s iterations: %d run, %d included in the results, %d rejected as large fluctuations%s\n",gf,m,nrun,n,nrej,(acc?" (stopped on accuracy)":"")); if(nrun>n+nrej) printf("%-8s %s WARNING! %d iterations after the first rejected one were not included (stock MINT1: the reset flag is only cleared in MINT0)\n",gf,m,nrun-n-nrej)}' ${d}/log_${m}.txt
   done
   awk -v gf=${gf} '{printf("%-8s res_1.dat     | ABS %.4e +- %.4e | Integral %.4e +- %.4e\n",gf,$1,$2,$3,$4)}' ${d}/res_1.dat
 done
-for gf in ${gfs}; do cat ${run}/${pdirs}/${gf}/res_1.dat; done | \
+for pgf in ${pgfs}; do cat ${run}/${pgf}/res_1.dat; done | \
   awk '{a+=$1; ea+=$2*$2; i+=$3; ei+=$4*$4} END{printf("SUM      res_1.dat     | ABS %.4e +- %.4e | Integral %.4e +- %.4e\n",a,sqrt(ea),i,sqrt(ei))}'
 grep ELAPSED ${run}/LOG.txt
 echo "REMINDER: describe the new grids in madvfold/test/grids/README (settings in LOG.txt), then commit them"

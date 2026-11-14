@@ -7,8 +7,10 @@ README. <proc> is the name of the process used by MadGraph for its
 SubProcesses/P0_<proc> directory, whatever the name of the process
 directory and the order of the particles in the generate command (e.g.
 epem_bbbxbx for 'generate e+ e- > b b~ b b~ [QCD]', also in
-madvfold/DEV/eebbbb_vfgen; the grids are installed only for processes
-with a single P directory).
+madvfold/DEV/eebbbb_vfgen). Step 16b: for processes with several P
+directories, <proc> is the name of all of them joined by '+' (e.g.
+gg_ttx+uux_ttx+uxu_ttx for 'generate p p > t t~ [QCD]'), and each
+folding directory has the grids of each P directory.
 
 MadGraph7: the grids are those of mg5amcnlo (branch vfold5381cg) at the same
 step, with their mint_grids converted by madvfold/test/convertGrids381to7.py
@@ -86,3 +88,20 @@ gg_ttxg (ggttg, channel GF10.0):
   (34.8%), so it may be better for studies of negative weights.
 - aS.txt has 0.118 as in the param_card, but this is not used with a PDF set
 - there are no Delta grids yet: -o with ENV_VFOLDTEST_MCATNLODELTA=1 fails
+
+gg_ttx+uux_ttx+uxu_ttx (pptt, channels GF1.0 and GF2.0):
+- the test channels are GF1.0 of each P directory and GF2.0 of P0_gg_ttx
+  (P0_uux_ttx and P0_uxu_ttx only have GF1.0): GF2.0 has the largest ABS
+  integral of the 5 channels (45% of the total in a test of all channels
+  with 100 events and very short MINT0/MINT1 grids of 50 points; GF3.0 is
+  the second one with 38%)
+- folding_8_4_1 comes from makeGrids.sh --channels '1.0 2.0' (step 16b,
+  with the defaults of step 14s) on aicoral92, in mode C/avx2 with ninja
+  and ENV_FVZ_NDUMP=0: MINT0 10 iterations of 40000 points, MINT1 10
+  iterations of 40000 points (all channels stopped on accuracy after 5,
+  all included), in 1036 s. The settings are in its LOG.txt.
+- res_1.dat has an ABS integral and an integral of 100.3 +- 0.1 pb and
+  61.53 +- 0.10 pb (P0_gg_ttx/GF1.0), 447.1 +- 0.6 pb and 268.5 +- 0.5 pb
+  (P0_gg_ttx/GF2.0), 58.72 +- 0.09 pb and 41.36 +- 0.08 pb (P0_uux_ttx/GF1.0)
+  and 58.47 +- 0.08 pb and 41.23 +- 0.08 pb (P0_uxu_ttx/GF1.0)
+- there are no folding_1_1_1 and no Delta grids yet

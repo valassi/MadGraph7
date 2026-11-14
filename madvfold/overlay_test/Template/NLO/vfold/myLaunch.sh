@@ -260,14 +260,15 @@ elif [ "${PROC}" != "${PROC/ggttg_}" ]; then
   if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="10.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
 elif [ "${PROC}" != "${PROC/pptt_}" ] || [ "${PROC}" != "${PROC/ppttg_}" ]; then
   # Step 16a: p p > t t~ (P0_gg_ttx, P0_uux_ttx, P0_uxu_ttx) and p p > t t~ g, with several P directories
-  # (the channel filter applies to each of them: the default GF1.0 tests one channel of each P directory)
+  # (the channel filter applies to each of them: the default, since step 16b, "1.0 2.0" tests GF1.0 of each P
+  # directory plus GF2.0 of P0_gg_ttx, the channel with the largest ABS cross section for pptt)
   if [ "${ENV_VFOLDTEST_NEVENTS}" == "" ]; then ENV_VFOLDTEST_NEVENTS=10; fi # default 10
   if [ "${ENV_VFOLDTEST_MINT0_NITERS}" == "" ]; then export ENV_VFOLDTEST_MINT0_NITERS=2; fi    # MINT0 (grid setup) iterations [DEFAULT: 12]
   if [ "${ENV_VFOLDTEST_MINT0_ACC}" == "" ]; then export ENV_VFOLDTEST_MINT0_ACC=0.5; fi        # MINT0 accuracy target [DEFAULT: 0.03]
   if [ "${ENV_VFOLDTEST_MINT1_NITERS}" == "" ]; then export ENV_VFOLDTEST_MINT1_NITERS=2; fi    # MINT1 (upper envelope) iterations [DEFAULT: 12]
   if [ "${ENV_VFOLDTEST_MINT0_NPOINTS}" == "" ]; then export ENV_VFOLDTEST_MINT0_NPOINTS=50; fi # MINT0 points/iter [DEFAULT: -1=auto, can grow to 1000s]
   if [ "${ENV_VFOLDTEST_MINT1_NPOINTS}" == "" ]; then export ENV_VFOLDTEST_MINT1_NPOINTS=50; fi # MINT1 points/iter [DEFAULT: -1=auto, can grow to 1000s]
-  if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="1.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
+  if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="1.0 2.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
 else
   echo "ERROR! Unknown PROC=${PROC}"
   exit 1
@@ -279,10 +280,19 @@ if [ "${ENV_VFOLDTEST_PHYSICS}" == "1" ]; then
 fi
 # All GF channels (step 14s, e.g. for madvfold/test/makeGrids.sh): the process blocks above set a default channel if unset
 if [ "${ENV_VFOLDTEST_CHANNELS}" == "all" ]; then unset ENV_VFOLDTEST_CHANNELS; fi
+# Step 16b: with several P directories, a selected channel is needed in a P directory only if this
+# has it (i.e. if it is in its channels.txt, or if there is no channels.txt yet): e.g. for pptt, GF2.0
+# exists in P0_gg_ttx but not in P0_uux_ttx (amcatnlo_run_interface.py also skips it there)
+function pdirHasChannel() {
+  local cfile=SubProcesses/$1/channels.txt
+  if [ ! -f ${cfile} ]; then return 0; fi
+  grep -qw -- "$2" ${cfile}
+}
 # Check that the -o grids exist for the selected channels (before changing any card)
 if [ "$oOpt" == "-o" ] && [ "${ENV_VFOLDTEST_CHANNELS}" != "" ]; then
   for Pdir in $(cd SubProcesses; ls -d P*); do
     for gf in ${ENV_VFOLDTEST_CHANNELS}; do
+      if ! pdirHasChannel ${Pdir} ${gf}; then continue; fi
       if [ ! -d ${refgen}/${Pdir}/GF${gf} ]; then
         echo "ERROR! No -o grids for channel GF${gf} (missing directory ${refgen}/${Pdir}/GF${gf})"
         echo "Available channels: $(ls ${refgen}/${Pdir} 2>/dev/null | tr '\n' ' ')"
@@ -342,7 +352,7 @@ if [ "$oOpt" == "-o" ]; then
   Pdirs=$(cd SubProcesses; ls -d P*)
   for Pdir in ${Pdirs}; do
     if [ "${ENV_VFOLDTEST_CHANNELS}" != "" ]; then
-      gfs="$(for gf in ${ENV_VFOLDTEST_CHANNELS}; do echo GF${gf}; done)"
+      gfs="$(for gf in ${ENV_VFOLDTEST_CHANNELS}; do if pdirHasChannel ${Pdir} ${gf}; then echo GF${gf}; fi; done)"
     else
       gfs=$(cd ${refgen}/${Pdir}; ls -d GF*)
     fi
