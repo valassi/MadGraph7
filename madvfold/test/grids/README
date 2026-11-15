@@ -28,6 +28,15 @@ folding without/with MC@NLO-Delta, only what myLaunch.sh -o uses:
 - <Pdir>/GF<channel>: the grids of the GF channels used in the tests
   (res_1.dat, mint_grids, res_1, grid.MC_integer and results.dat)
 
+Step 16h: the grids of a gridpack (madvfold/DEV/genGridpack.sh) have the same
+layout, for all GF channels, with two more files: grids.txt (how they were
+computed: mode, req_acc, seed, code) and summary.txt (the results of each
+channel and their sum). 'genGridpack.sh -savegrids' installs them here (and
+in the process directory), and 'genGridpack.sh -usegrids' builds a gridpack
+from the grids here without running MINT0 and MINT1 again (the binaries are
+only compiled). The grids from a gridpack can be used for the -o tests (any
+channel), and those of all channels can be used for a gridpack.
+
 New grids can be created with madvfold/test/makeGrids.sh (step 14s), for
 one folding and by default for all GF channels, with one plain run of
 vfold/myLaunch.sh in mode C: it installs them both here and in the process
@@ -89,19 +98,31 @@ gg_ttxg (ggttg, channel GF10.0):
 - aS.txt has 0.118 as in the param_card, but this is not used with a PDF set
 - there are no Delta grids yet: -o with ENV_VFOLDTEST_MCATNLODELTA=1 fails
 
-gg_ttx+uux_ttx+uxu_ttx (pptt, channels GF1.0 and GF2.0):
-- the test channels are GF1.0 of each P directory and GF2.0 of P0_gg_ttx
-  (P0_uux_ttx and P0_uxu_ttx only have GF1.0): GF2.0 has the largest ABS
-  integral of the 5 channels (45% of the total in a test of all channels
-  with 100 events and very short MINT0/MINT1 grids of 50 points; GF3.0 is
-  the second one with 38%)
-- folding_8_4_1 comes from makeGrids.sh --channels '1.0 2.0' (step 16b,
-  with the defaults of step 14s) on aicoral92, in mode C/avx2 with ninja
-  and ENV_FVZ_NDUMP=0: MINT0 10 iterations of 40000 points, MINT1 10
-  iterations of 40000 points (all channels stopped on accuracy after 5,
-  all included), in 1036 s. The settings are in its LOG.txt.
-- res_1.dat has an ABS integral and an integral of 100.3 +- 0.1 pb and
-  61.53 +- 0.10 pb (P0_gg_ttx/GF1.0), 447.1 +- 0.6 pb and 268.5 +- 0.5 pb
-  (P0_gg_ttx/GF2.0), 58.72 +- 0.09 pb and 41.36 +- 0.08 pb (P0_uux_ttx/GF1.0)
-  and 58.47 +- 0.08 pb and 41.23 +- 0.08 pb (P0_uxu_ttx/GF1.0)
-- there are no folding_1_1_1 and no Delta grids yet
+gg_ttx+uux_ttx+uxu_ttx (pptt, all 5 channels):
+- the -o test channels are GF1.0 of each P directory and GF2.0 of P0_gg_ttx
+  (P0_uux_ttx and P0_uxu_ttx only have GF1.0, see vfold/myLaunch.sh)
+- step 16h: folding_8_4_1 and folding_1_1_1 come from the gridpacks
+  pptt_gridpack_F0_841 and pptt_gridpack_F0_111 (genGridpack.sh -mode F0
+  -reqacc 0.01 -savegrids, seed 84100) on aicoral92, with MINT0+MINT1 in
+  181 s (f841) and 24 s (f111). Their settings are in grids.txt and LOG.txt.
+  The f841 grids are identical to those of the step 16b code (mode F0 does
+  not use the fold random numbers of step 16f).
+- the sum of res_1.dat has an ABS integral of 1112.7 +- 3.0 pb and an
+  integral of 680.2 +- 2.6 pb (f841), and 1253.6 +- 5.4 pb and 680.7 +- 4.7
+  pb (f111)
+- the step 16b grids that these replace (makeGrids.sh --channels '1.0 2.0',
+  without P0_gg_ttx/GF3.0) are in the git history: the -o events of steps
+  16b to 16g were computed with them
+- there are no Delta grids yet
+
+gg_bbx+uux_bbx+uxu_bbx (ppbb, 'generate p p > b b~ [QCD]' with massive b
+quarks, i.e. 4 flavours, from the default sm model as in the FVZ tests;
+all 5 channels):
+- step 16h: folding_8_4_1 and folding_1_1_1 come from the gridpacks
+  ppbb_gridpack_F0_841 and ppbb_gridpack_F0_111 (genGridpack.sh -mode F0
+  -reqacc 0.01 -savegrids, seed 84100) on aicoral92, with MINT0+MINT1 in
+  232 s (f841) and 88 s (f111). Their settings are in grids.txt and LOG.txt.
+- the sum of res_1.dat has an ABS integral of (6.275 +- 0.031)e+08 pb and
+  an integral of (3.595 +- 0.032)e+08 pb (f841), and (8.398 +- 0.071)e+08 pb
+  and (3.641 +- 0.068)e+08 pb (f111)
+- there are no Delta grids yet
