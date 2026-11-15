@@ -1,0 +1,9 @@
+process:  ppbb_vfgen (P0_gg_bbx P0_uux_bbx P0_uxu_bbx)
+created:  Sun Nov 15 15:37:53 CET 2026 on aicoral92.cern.ch, MINT0+MINT1 in 88 seconds
+mode:     F0 (ENV_VFOLD_ME_MODE=F0, kpoint batch 64)
+req_acc:  0.01
+folding:  1,1,1
+seed:     84100
+pdlabel:  nn23nlo
+aS(MZ):   0.118
+code:     vfold7dev 10f90f93b7 (with local changes)

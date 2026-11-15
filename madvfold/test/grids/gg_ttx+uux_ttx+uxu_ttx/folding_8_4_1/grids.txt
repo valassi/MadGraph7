@@ -1,0 +1,9 @@
+process:  pptt_vfgen (P0_gg_ttx P0_uux_ttx P0_uxu_ttx)
+created:  Sun Nov 15 15:10:29 CET 2026 on aicoral92.cern.ch, MINT0+MINT1 in 181 seconds
+mode:     F0 (ENV_VFOLD_ME_MODE=F0, kpoint batch 64)
+req_acc:  0.01
+folding:  8,4,1
+seed:     84100
+pdlabel:  nn23nlo
+aS(MZ):   0.118
+code:     vfold7dev 10f90f93b7 (with local changes)
