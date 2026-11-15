@@ -30,19 +30,34 @@
 # the relative paths to HEPTools used in the compilation); the gridpack is
 # madvfold/DEV/<name>_gridpack_<mode>[<backend>].tar.gz. The work directory is
 # removed at the end, unless -keep is given.
+#
+# Step 16h: the MINT0/MINT1 grids of a gridpack (vfold/gridpack/grids) have the
+# same layout as the grids of the MINT2-only tests (madvfold/test/grids/README):
+# job_status.pkl, aS.txt and <Pdir>/GF<channel> for all channels, with grids.txt
+# (how they were computed) and summary.txt (the results of each channel).
+# With -savegrids, they are also installed in madvfold/test/grids/<proc>/folding_<f>
+# (and in vfold/test/grids/folding_<f> of the process directory), as makeGrids.sh
+# does for the tests (existing grids are renamed as .BAK<date>).
+# With -usegrids, MINT0 and MINT1 are not run: the binaries are only compiled and
+# the grids are copied from madvfold/test/grids/<proc>/folding_<f> (or from the
+# directory given as -usegrids=<dir>), which must have all the GF channels. The
+# mode, req_acc and seed are then those of the grids (in their grids.txt).
 
 set -e
 set -o pipefail
 
 usage() {
   echo "Usage:   $0 [-mode F0|F1|F2|F|C] [-backend none|sse4|avx2|512y|512z|cuda] [-reqacc <acc>] [-folding <f1,f2,f3>]"
-  echo "            [-seed <iseed>] [-j <ncores>] [-keep] <procdir>|<alias> [<gridpack.tar.gz>]"
+  echo "            [-seed <iseed>] [-j <ncores>] [-keep] [-savegrids|-usegrids[=<griddir>]] <procdir>|<alias> [<gridpack.tar.gz>]"
   echo "         (default mode: F0, i.e. the reference Fortran mode; default backend in mode C: avx2)"
   echo "         (default reqacc: 0.01, the required accuracy of MINT0/MINT1; default folding: 8,4,1)"
   echo "         (default seed: 84100; default ncores: all cores)"
+  echo "         (-savegrids: also install the grids in madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
+  echo "         (-usegrids: do not run MINT0/MINT1, compile only and use the grids of madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
   echo "         (<alias>: e.g. pptt for madvfold/DEV/pptt_vfgen, generated with genProc.sh if it does not exist)"
   echo "Example: $0 -mode F0 pptt"
   echo "Example: $0 -mode C -backend avx2 -reqacc 0.005 madvfold/DEV/pptt_vfgen /tmp/pptt_gridpack.tar.gz"
+  echo "Example: $0 -folding 1,1,1 -usegrids pptt"
   exit 1
 }
 mg5dir=$(cd $(dirname $0)/../..; pwd -P)
@@ -53,6 +68,9 @@ folding=8,4,1
 seed=84100
 ncores=
 keep=0
+savegrids=0
+usegrids=0
+griddir=
 while [ "$1" != "" ]; do
   if [ "$1" == "-mode" ] && [ "$2" != "" ]; then mode=$2; shift 2
   elif [ "$1" == "-backend" ] && [ "$2" != "" ]; then backend=$2; shift 2
@@ -61,12 +79,20 @@ while [ "$1" != "" ]; do
   elif [ "$1" == "-seed" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then seed=$2; shift 2
   elif [ "$1" == "-j" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then ncores=$2; shift 2
   elif [ "$1" == "-keep" ]; then keep=1; shift
+  elif [ "$1" == "-savegrids" ]; then savegrids=1; shift
+  elif [ "$1" == "-usegrids" ]; then usegrids=1; shift
+  elif [ "${1%%=*}" == "-usegrids" ] && [ "${1#*=}" != "" ]; then usegrids=1; griddir=${1#*=}; shift
   elif [ "${1:0:1}" == "-" ]; then usage
   else break; fi
 done
 if [ "$1" == "" ] || [ "$3" != "" ]; then usage; fi
 case ${mode} in F0|F1|F2|F|C) ;; *) echo "ERROR! Invalid mode ${mode}"; usage;; esac
 case ${backend} in none|sse4|avx2|512y|512z|cuda) ;; *) echo "ERROR! Invalid backend ${backend}"; usage;; esac
+if [ "${savegrids}" == "1" ] && [ "${usegrids}" == "1" ]; then echo "ERROR! -savegrids and -usegrids are incompatible"; usage; fi
+if [ "${griddir}" != "" ]; then
+  if [ ! -d "${griddir}" ]; then echo "ERROR! Grid directory ${griddir} not found"; exit 1; fi
+  griddir=$(cd ${griddir}; pwd -P)
+fi
 
 # The process directory (an alias is generated with genProc.sh if needed)
 cd ${mg5dir}
@@ -92,12 +118,76 @@ if [ ! -d ${procdir}/lib/cudacpp ] || ! ls -d ${procdir}/lib/cudacpp/build.* >& 
 fi
 name=$(basename ${procdir}); name=${name%_vfgen}
 tag=${mode}; if [ "${mode}" == "C" ]; then tag=${mode}${backend}; fi
+# The name of the process for the grids (as in makeGrids.sh and setupVfoldTests.sh, e.g. gg_ttx+uux_ttx+uxu_ttx)
+pdirs=$(cd ${procdir}/SubProcesses; for d in P*_*; do if [ -d ${d} ]; then echo ${d}; fi; done)
+proc=$(for d in ${pdirs}; do echo ${d#P*_}; done | paste -sd+)
+fdir=folding_${folding//,/_}
+gfiles="res_1.dat mint_grids res_1 grid.MC_integer results.dat"
+# Check the grids: the same folding and, for each job in job_status.pkl, all the files used by
+# generate_events -o; with 'all', also the same GF channels as the process (those in the channels.txt
+# of each P directory, which only exist after the compilation, as they are written by gensym)
+checkGrids() {
+  python3 - ${griddir} ${procdir} ${folding} "${gfiles}" $1 <<'EOF'
+import os, pickle, sys
+griddir, procdir, folding, gfiles, what = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].split(), sys.argv[5]
+jobs = pickle.load(open(os.path.join(griddir, 'job_status.pkl'), 'rb'))
+ok = True
+fold = folding.split(',')
+injobs = set()
+for job in jobs:
+    pgf = '%s/GF%s' % (job['p_dir'], job['channel'])
+    injobs.add(pgf)
+    if job['fold_string'].split() != fold:
+        print('ERROR! %s has folding %s in job_status.pkl (expected %s)' % (pgf, job['fold_string'], folding)); ok = False
+    for f in gfiles:
+        if not os.path.isfile(os.path.join(griddir, pgf, f)):
+            print('ERROR! Missing %s/%s/%s' % (griddir, pgf, f)); ok = False
+if what == 'all':
+    inproc = set()
+    for p in sorted(os.listdir(os.path.join(procdir, 'SubProcesses'))):
+        pp = os.path.join(procdir, 'SubProcesses', p)
+        if p.startswith('P') and os.path.isdir(pp):
+            ch = os.path.join(pp, 'channels.txt')
+            if not os.path.isfile(ch):
+                print('ERROR! Missing %s' % ch); ok = False
+            else:
+                inproc.update('%s/GF%s' % (p, c) for c in open(ch).read().split())
+    if injobs != inproc:
+        print('ERROR! The channels of the grids (%d) differ from those of the process (%d)' % (len(injobs), len(inproc)))
+        print('ERROR! Only in the grids: %s' % ' '.join(sorted(injobs - inproc)))
+        print('ERROR! Only in the process: %s' % ' '.join(sorted(inproc - injobs)))
+        ok = False
+    else:
+        print('INFO: the %d channels of the grids are those of the process' % len(injobs))
+else:
+    print('INFO: %d channels in %s' % (len(injobs), griddir))
+sys.exit(0 if ok else 1)
+EOF
+}
+if [ "${usegrids}" == "1" ]; then
+  if [ "${griddir}" == "" ]; then griddir=${mg5dir}/madvfold/test/grids/${proc}/${fdir}; fi
+  if [ ! -d ${griddir} ]; then echo "ERROR! Grid directory ${griddir} not found"; exit 1; fi
+  for f in job_status.pkl aS.txt; do
+    if [ ! -f ${griddir}/${f} ]; then echo "ERROR! Missing ${griddir}/${f}"; exit 1; fi
+  done
+  if ! checkGrids files; then echo "ERROR! The grids in ${griddir} cannot be used for ${procdir} at folding ${folding}"; exit 1; fi
+  # The mode, req_acc and seed of the grids (from their grids.txt, if they have one)
+  tag=grids
+  if [ -f ${griddir}/grids.txt ]; then
+    gmode=$(awk '/^mode:/{print $2}' ${griddir}/grids.txt)
+    if [ "${gmode}" != "" ]; then tag=${gmode}; fi
+  fi
+fi
 work=$(dirname ${procdir})/${name}_gridpack_${tag}
 tarball=${2:-$(dirname ${procdir})/${name}_gridpack_${tag}.tar.gz}
 case ${tarball} in /*) ;; *) tarball=$(pwd -P)/${tarball};; esac
 if [ -e ${work} ]; then echo "ERROR! The work directory ${work} exists"; exit 1; fi
 if [ -e ${tarball} ]; then echo "ERROR! The gridpack ${tarball} exists"; exit 1; fi
-echo "INFO: genGridpack.sh procdir=${procdir} mode=${tag} reqacc=${reqacc} folding=${folding} seed=${seed}"
+if [ "${usegrids}" == "1" ]; then
+  echo "INFO: genGridpack.sh procdir=${procdir} folding=${folding} grids=${griddir} (MINT0 and MINT1 are not run)"
+else
+  echo "INFO: genGridpack.sh procdir=${procdir} mode=${tag} reqacc=${reqacc} folding=${folding} seed=${seed}"
+fi
 echo "INFO: work directory ${work}"
 
 # Copy the process directory (without the cudacpp sources, the test runs and grids, and any channel directory)
@@ -133,37 +223,84 @@ unset ENV_VFOLDTEST_MINT0_NITERS ENV_VFOLDTEST_MINT0_NPOINTS ENV_VFOLDTEST_MINT0
 source vfold/setupVfoldDefaults.sh
 export LD_LIBRARY_PATH=${mg5dir}/HEPTools/lib:${LD_LIBRARY_PATH}
 
-# MINT0 and MINT1 (with compilation)
+gp=vfold/gridpack
 log=${work}/vfold/gridpack_creation.log
 start=$(date +%s)
-echo "INFO: running MINT0 and MINT1 (log in ${log}), started $(date)"
-if ! ./bin/generate_events -f -p > ${log} 2>&1 < /dev/null; then echo "ERROR! generate_events failed, see ${log}"; exit 1; fi
-end=$(date +%s)
-if ls run_*_debug.log >& /dev/null; then echo "ERROR! run_*_debug.log file has been created"; exit 1; fi
-grep -A3 "Intermediate results" ${log} | tail -4
-
-# Save the MINT0/MINT1 grids (the files needed by generate_events -o, see vfold/myLaunch.sh)
-gfiles="res_1.dat mint_grids res_1 grid.MC_integer results.dat"
-gp=vfold/gridpack
-mkdir -p ${gp}/grids
-command cp -p SubProcesses/job_status.pkl ${gp}/grids/
-nch=0
-for d in SubProcesses/P*/GF*; do
-  pgf=${d#SubProcesses/}
-  mkdir -p ${gp}/grids/${pgf}
-  for f in ${gfiles}; do
-    if [ ! -f ${d}/${f} ]; then echo "ERROR! Missing ${d}/${f}"; exit 1; fi
-    command cp -p ${d}/${f} ${gp}/grids/${pgf}/
+if [ "${usegrids}" == "1" ]; then
+  # Compilation only (as in generate_events), then the grids
+  # (with the aS(MZ) of the grids in the param_card, as in vfold/myLaunch.sh -o)
+  asmz=$(printf "%e" $(cat ${griddir}/aS.txt))
+  sed -i "s/^ *3 [0-9.e+-]* # aS /    3 ${asmz} # aS /" Cards/param_card.dat
+  if ! grep -q "^    3 ${asmz} # aS " Cards/param_card.dat; then echo "ERROR! Could not set aS(MZ)=${asmz} in Cards/param_card.dat"; exit 1; fi
+  echo "INFO: compiling (log in ${log}), started $(date)"
+  echo "compile MC -f" > vfold/gridpack_compile.cmd
+  if ! ./bin/aMCatNLO vfold/gridpack_compile.cmd > ${log} 2>&1 < /dev/null; then echo "ERROR! compilation failed, see ${log}"; exit 1; fi
+  rm -f vfold/gridpack_compile.cmd
+  procdir_orig=${procdir}; procdir=${work}
+  if ! checkGrids all; then echo "ERROR! The grids in ${griddir} cannot be used for ${procdir_orig} at folding ${folding}"; exit 1; fi
+  procdir=${procdir_orig}
+  end=$(date +%s)
+  if ls run_*_debug.log >& /dev/null; then echo "ERROR! run_*_debug.log file has been created"; exit 1; fi
+  for p in ${pdirs}; do
+    if [ ! -x SubProcesses/${p}/madevent_mintMC ]; then echo "ERROR! SubProcesses/${p}/madevent_mintMC was not built, see ${log}"; exit 1; fi
   done
-  nch=$((nch+1))
-done
-if [ "${nch}" == "0" ]; then echo "ERROR! No channel directories SubProcesses/P*/GF*"; exit 1; fi
-# Per channel: res_1.dat (ABS integral, error, integral, error) and the sum
-for pgf in $(cd ${gp}/grids; ls -d P*/GF* | sort -V); do
-  awk -v c=${pgf} '{printf("%-20s ABS %.4e +- %.4e | Integral %.4e +- %.4e\n",c,$1,$2,$3,$4)}' ${gp}/grids/${pgf}/res_1.dat
-done > ${gp}/grids/summary.txt
-cat ${gp}/grids/*/*/res_1.dat | awk '{a+=$1; ea+=$2*$2; i+=$3; ei+=$4*$4} END{printf("%-20s ABS %.4e +- %.4e | Integral %.4e +- %.4e\n","SUM",a,sqrt(ea),i,sqrt(ei))}' >> ${gp}/grids/summary.txt
-cat ${gp}/grids/summary.txt
+  mkdir -p ${gp}
+  command cp -dpr ${griddir} ${gp}/grids
+  rm -f ${gp}/grids/LOG.txt # (the log of the run that computed the grids, if any, is not needed in the gridpack)
+else
+  # MINT0 and MINT1 (with compilation)
+  echo "INFO: running MINT0 and MINT1 (log in ${log}), started $(date)"
+  if ! ./bin/generate_events -f -p > ${log} 2>&1 < /dev/null; then echo "ERROR! generate_events failed, see ${log}"; exit 1; fi
+  end=$(date +%s)
+  if ls run_*_debug.log >& /dev/null; then echo "ERROR! run_*_debug.log file has been created"; exit 1; fi
+  grep -A3 "Intermediate results" ${log} | tail -4
+  # Save the MINT0/MINT1 grids (the files needed by generate_events -o, see vfold/myLaunch.sh)
+  mkdir -p ${gp}/grids
+  command cp -p SubProcesses/job_status.pkl ${gp}/grids/
+  awk '/^ +3 .* # aS /{printf("%g\n",$2)}' Cards/param_card.dat > ${gp}/grids/aS.txt
+  nch=0
+  for d in SubProcesses/P*/GF*; do
+    pgf=${d#SubProcesses/}
+    mkdir -p ${gp}/grids/${pgf}
+    for f in ${gfiles}; do
+      if [ ! -f ${d}/${f} ]; then echo "ERROR! Missing ${d}/${f}"; exit 1; fi
+      command cp -p ${d}/${f} ${gp}/grids/${pgf}/
+    done
+    nch=$((nch+1))
+  done
+  if [ "${nch}" == "0" ]; then echo "ERROR! No channel directories SubProcesses/P*/GF*"; exit 1; fi
+  # How the grids were computed
+  {
+    echo "process:  $(basename ${procdir}) (${pdirs//$'\n'/ })"
+    echo "created:  $(date) on $(hostname), MINT0+MINT1 in $((end-start)) seconds"
+    echo "mode:     ${tag} (ENV_VFOLD_ME_MODE=${mode}$( [ "${mode}" == "C" ] && echo " ENV_VFOLD_CUDACPP_BACKEND=${backend}"), kpoint batch ${ENV_VFOLD_KPOINT_BATCH})"
+    echo "req_acc:  ${reqacc}"
+    echo "folding:  ${folding}"
+    echo "seed:     ${seed}"
+    echo "pdlabel:  nn23nlo"
+    echo "aS(MZ):   $(cat ${gp}/grids/aS.txt)"
+    echo "code:     $(cd ${mg5dir}; git rev-parse --abbrev-ref HEAD) $(cd ${mg5dir}; git log -1 --abbrev=10 --format='%h "%s"')$( [ -n "$(cd ${mg5dir}; git status --porcelain -uno)" ] && echo ' (with local changes)')"
+  } > ${gp}/grids/grids.txt
+  # Per channel: res_1.dat (ABS integral, error, integral, error) and the sum
+  for pgf in $(cd ${gp}/grids; ls -d P*/GF* | sort -V); do
+    awk -v c=${pgf} '{printf("%-20s ABS %.4e +- %.4e | Integral %.4e +- %.4e\n",c,$1,$2,$3,$4)}' ${gp}/grids/${pgf}/res_1.dat
+  done > ${gp}/grids/summary.txt
+  cat ${gp}/grids/*/*/res_1.dat | awk '{a+=$1; ea+=$2*$2; i+=$3; ei+=$4*$4} END{printf("%-20s ABS %.4e +- %.4e | Integral %.4e +- %.4e\n","SUM",a,sqrt(ea),i,sqrt(ei))}' >> ${gp}/grids/summary.txt
+fi
+if [ -f ${gp}/grids/summary.txt ]; then cat ${gp}/grids/summary.txt; fi
+
+# Install the grids for the tests (-savegrids): existing grids are renamed, not removed
+if [ "${savegrids}" == "1" ]; then
+  bak=BAK$(date +%Y%m%d-%H%M%S)
+  for out in ${mg5dir}/madvfold/test/grids/${proc}/${fdir} ${procdir}/vfold/test/grids/${fdir}; do
+    if [ -e ${out} ]; then command mv -f ${out} ${out}.${bak}; echo "INFO: existing grids renamed as ${out}.${bak}"; fi
+    mkdir -p $(dirname ${out})
+    command cp -dpr ${gp}/grids ${out}
+    command cp -p ${log} ${out}/LOG.txt
+    echo "INFO: grids installed in ${out}"
+  done
+  echo "REMINDER: describe the new grids in madvfold/test/grids/README, then commit them"
+fi
 
 # The external shared libraries from HEPTools (Ninja, COLLIER): copy them into lib/ext
 # (the binaries find them through LD_LIBRARY_PATH, set by vfold/runGridpack.sh)
@@ -179,16 +316,19 @@ for r in Events/run_*; do if [ -d ${r} ]; then rm -rf ${r}; fi; done
 rm -rf SubProcesses/P*/GF* SubProcesses/job_status.pkl RunWeb
 sed -i "s/^PYTHIA8_PATH=NotInstalled$/PYTHIA8_PATH=this_variable_is_not_used/" Source/make_opts
 
-# Description of the gridpack
+# Description of the gridpack (how its grids were computed, then how it was built)
 {
-  echo "process:  $(basename ${procdir}) ($(cd SubProcesses; ls -d P*_* | tr '\n' ' '))"
-  echo "created:  $(date) on $(hostname), MINT0+MINT1 in $((end-start)) seconds"
-  echo "mode:     ${tag} (ENV_VFOLD_ME_MODE=${mode}$( [ "${mode}" == "C" ] && echo " ENV_VFOLD_CUDACPP_BACKEND=${backend}"), kpoint batch ${ENV_VFOLD_KPOINT_BATCH})"
-  echo "req_acc:  ${reqacc}"
-  echo "folding:  ${folding}"
-  echo "seed:     ${seed}"
-  echo "pdlabel:  nn23nlo"
-  echo "code:     $(cd ${mg5dir}; git rev-parse --abbrev-ref HEAD) $(cd ${mg5dir}; git rev-parse --short=10 HEAD)$( [ -n "$(cd ${mg5dir}; git status --porcelain -uno)" ] && echo ' (with local changes)')"
+  if [ -f ${gp}/grids/grids.txt ]; then
+    cat ${gp}/grids/grids.txt
+  else
+    echo "process:  $(basename ${procdir}) (${pdirs//$'\n'/ })"
+    echo "mode:     unknown (no grids.txt in ${griddir})"
+    echo "folding:  ${folding}"
+  fi
+  if [ "${usegrids}" == "1" ]; then
+    echo "gridpack: $(date) on $(hostname), compiled in $((end-start)) seconds, grids from ${griddir} (MINT0 and MINT1 not run)"
+    echo "gpcode:   $(cd ${mg5dir}; git rev-parse --abbrev-ref HEAD) $(cd ${mg5dir}; git log -1 --abbrev=10 --format='%h "%s"')$( [ -n "$(cd ${mg5dir}; git status --porcelain -uno)" ] && echo ' (with local changes)')"
+  fi
   echo "backends: $(cd lib/cudacpp 2>/dev/null && ls -d build.* | sed 's/^build\.//; s/_d_inl0_hrd0$//' | tr '\n' ' ')"
 } > ${gp}/gridpack.txt
 cat ${gp}/gridpack.txt
