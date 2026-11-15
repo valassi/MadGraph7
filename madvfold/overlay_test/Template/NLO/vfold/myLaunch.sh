@@ -451,6 +451,7 @@ if [ "${ENV_VFOLD_SBORN_BRIDGE}" == "" ]; then export ENV_VFOLD_SBORN_BRIDGE=1; 
 # Modes 1 and 2 measure wall time (not process CPU time) since the first call
 # Road B step 11b: -1 (-2) = 0 for the reference modes F0/F1, 1 (2) for F2/F/C
 if [ "${ENV_VFOLD_CPUTIME}" == "" ]; then export ENV_VFOLD_CPUTIME=-1; fi
+if [ "${ENV_VFOLD_QUIETWARN}" == "" ]; then export ENV_VFOLD_QUIETWARN=1; fi # step 16i: fewer repeated warnings
 
 # Road B step 11d: with ENV_VFOLD_KPOINT_BATCH>1, park the ME batch of a MINT2
 # queue (virt/novi) when another queue overwrites the buffers, instead of
@@ -519,6 +520,7 @@ dumpENV() {
   echo "ENV_VFOLDTEST_POLYCACHE=${ENV_VFOLDTEST_POLYCACHE}" | tee -a $out
   echo "ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME}" | tee -a $out
   echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}" | tee -a $out # step 16f (unset: 0, fold slots per FKS configuration)
+  echo "ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN}" | tee -a $out # step 16i (unset: 0, all warnings printed)
   echo "ENV_VFOLD_BATCH_PERVN=${ENV_VFOLD_BATCH_PERVN}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_ACC=${ENV_VFOLDTEST_MINT0_ACC}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NITERS=${ENV_VFOLDTEST_MINT0_NITERS}" | tee -a $out

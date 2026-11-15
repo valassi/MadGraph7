@@ -58,6 +58,10 @@ export ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME:--1}
 # ENV_VFOLD_RNG_SHAREDFKS is not set here: unset or 0, the Fortran default, gives
 # independent random numbers for each FKS configuration within a fold (step 16f;
 # 1 restores the earlier behaviour, where they all read the same fold slot value)
+# Print only the occurrences 1-9, 10, 20, ..., 100, 200, ... of warnings that may
+# be repeated very many times, e.g. in get_cms_costh_fks (step 16i; 0, the
+# Fortran default, prints all of them as in stock MadGraph7)
+export ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN:-1}
 unset vfold_procdir
 
 echo "MadVfold: ENV_VFOLD_* variables (these are only examples: tune them to your needs)"
@@ -71,3 +75,4 @@ echo "ENV_VFOLD_SBORN_BRIDGE=${ENV_VFOLD_SBORN_BRIDGE}"
 echo "ENV_VFOLD_SBORN_GSCALE=${ENV_VFOLD_SBORN_GSCALE}"
 echo "ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME}"
 echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}"
+echo "ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN}"

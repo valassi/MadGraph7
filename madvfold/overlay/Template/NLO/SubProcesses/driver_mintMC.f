@@ -185,6 +185,7 @@ c
       call setup_av_cudacpp_orders_check ! AV (step 16e): mode C needs a single coupling combination
       call setup_av_sborn_gscale ! AV (road B step 10b): SBORN at g' by rescaling the Born at g
       call setup_av_rng_sharedfks ! AV (step 16f): fold slots per FKS configuration?
+      call setup_av_quietwarn ! AV (step 16i): print fewer repeated warnings?
       
 c
 c     Get user input
@@ -460,6 +461,7 @@ c but keep the original unconditional call in the reference modes F0/F1
       write(*,*) 'Time spent in Bridge_create_delete : ',vfold_tbridge ! AV road B step 11j
       write(*,*) 'Time spent in Other_tasks : ',tOther
       write(*,*) 'Time spent in Total : ',tTot
+      call vfold_print_warn_counters ! AV (step 16i): number of warnings
 
 
       !MZ (AV: only if ENV_FVZ_NDUMP>0, no empty dump.dat otherwise)

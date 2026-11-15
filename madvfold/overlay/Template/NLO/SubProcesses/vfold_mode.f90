@@ -89,6 +89,16 @@ module vfold_mode
   ! 0 = off (default), 1 = on. Set up in vfold_born_batch.f90, which knows the
   ! Born coupling orders. Opt-in as the rescaled values differ by rounding.
   integer, public, save :: vfold_sborn_gscale = 0
+
+  ! Step 16i: quieter warnings. Some stock warnings may be printed very many
+  ! times per job (e.g. 'Warning in get_cms_costh_fks' in fks_Sij.f, hundreds
+  ! of thousands of times for p p > t t~ g). ENV_VFOLD_QUIETWARN: 0 = print
+  ! each of them (default, as in stock MadGraph7), 1 = print only the
+  ! occurrences 1-9, 10, 20, ..., 90, 100, 200, ... (with their counter).
+  ! In both cases, the total number of each warning is printed at the end of
+  ! the job (driver_mintMC.f, vfold_print_warn_counters), if it is not zero.
+  logical, public, save :: vfold_quietwarn = .false.
+  integer(8), public, save :: vfold_nwarn_costh = 0 ! get_cms_costh_fks
 contains
 
   ! Road B step 11q: time a complete_xmcsubt call into vfold_tdelta.
@@ -294,4 +304,48 @@ contains
     endif
     write(6,*) 'AV: vfold_batch_pervn=', vfold_batch_pervn
   end subroutine setup_av_batch_pervn
+
+  ! Step 16i: read ENV_VFOLD_QUIETWARN (0, the default: print all warnings;
+  ! 1: print only the occurrences 1-9, 10, 20, ..., 100, 200, ...)
+  subroutine setup_av_quietwarn
+    implicit none
+    character(len=10) :: getenvvalue
+    call getenv('ENV_VFOLD_QUIETWARN', getenvvalue)
+    if (len_trim(getenvvalue).gt.0) then
+      if (getenvvalue.eq.'1') then
+        vfold_quietwarn = .true.
+      elseif (getenvvalue.eq.'0') then
+        vfold_quietwarn = .false.
+      else
+        write(6,*) 'ERROR: invalid ENV_VFOLD_QUIETWARN: ', trim(getenvvalue)
+        stop 1
+      endif
+    endif
+    write(6,*) 'AV: vfold_quietwarn=', vfold_quietwarn
+  end subroutine setup_av_quietwarn
+
+  ! Step 16i: should the n-th occurrence of a warning be printed? Always if
+  ! ENV_VFOLD_QUIETWARN=0, else only if n is d*10**k with d in 1..9
+  logical function vfold_warn_print(n)
+    implicit none
+    integer(8), intent(in) :: n
+    integer(8) :: m
+    if (.not.vfold_quietwarn) then
+      vfold_warn_print = .true.
+      return
+    endif
+    m = n
+    do while (m.ge.10 .and. mod(m, 10_8).eq.0)
+      m = m / 10
+    end do
+    vfold_warn_print = (m.lt.10)
+  end function vfold_warn_print
+
+  ! Step 16i: print the number of occurrences of each warning (if not zero)
+  subroutine vfold_print_warn_counters
+    implicit none
+    if (vfold_nwarn_costh.gt.0) write(6,'(a,i0,a,l1,a)') &
+      ' AV: Warning in get_cms_costh_fks was issued ', vfold_nwarn_costh, &
+      ' times (vfold_quietwarn=', vfold_quietwarn, ')'
+  end subroutine vfold_print_warn_counters
 end module vfold_mode
