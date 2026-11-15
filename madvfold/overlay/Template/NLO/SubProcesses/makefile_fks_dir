@@ -209,6 +209,7 @@ BinothLHA.o: FKSParams.o
 reweight_xsec_events.o: weight_lines.o
 fks_singular.o: weight_lines.o mint_module.o vfold_mode.o vfold_rng_slots.o vfold_born_batch.o vfold_real_batch.o
 montecarlocounter.o: vfold_mode.o vfold_rng_slots.o
+fks_Sij.o: vfold_mode.o
 MC_integer.o: vfold_rng_slots.o
 born_hel.o: vfold_rng_slots.o
 driver_mintMC.o: weight_lines.o mint_module.o vfold_mode.o vfold_rng_slots.o vfold_born_batch.o vfold_real_batch.o pythia8_control.inc pythia8_control_setup.inc
