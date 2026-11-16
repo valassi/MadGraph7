@@ -126,3 +126,26 @@ all 5 channels):
   an integral of (3.595 +- 0.032)e+08 pb (f841), and (8.398 +- 0.071)e+08 pb
   and (3.641 +- 0.068)e+08 pb (f111)
 - there are no Delta grids yet
+
+gg_ttxg+gu_ttxu+gux_ttxux+ug_ttxu+uux_ttxg+uxg_ttxux+uxu_ttxg (ppttj,
+'generate p p > t t~ j [QCD]', all 45 channels):
+- the -o test channels are GF1.0 and GF2.0 of each P directory (the
+  defaults of vfold/myLaunch.sh for pptt, ppttg and ppttj)
+- step 16j: folding_8_4_1 and folding_1_1_1 come from the gridpacks
+  ppttj_gridpack_Cavx2_841 and ppttj_gridpack_Cavx2_111 (genGridpack.sh
+  -mode C -backend avx2 -reqacc 0.02 -savegrids, seed 84100) on aicoral92,
+  with MINT0+MINT1 in 4356 s (f841) and 675 s (f111). Their settings are in
+  grids.txt and LOG.txt, the results of each channel in summary.txt. Both
+  were computed with the step 16j code (the 'with local changes' in the
+  'code:' line of grids.txt are those of step 16k in the overlay, which were
+  not used, as the process directory had been generated before them).
+- the sum of res_1.dat has an ABS integral of 2684.8 +- 10.0 pb and an
+  integral of 766.4 +- 10.8 pb (f841), and 3542.0 +- 21.2 pb and 753.0 +-
+  20.1 pb (f111): the two integrals agree (13 +- 23 pb, 0.6 sigma)
+- there are no grids for ppttg ('generate p p > t t~ g [QCD]', genProc.sh
+  alias ppttg), as it is not IR safe: without the q g > t t~ q Borns, the
+  soft and collinear singularities of the gluon in the q g real emissions
+  (e.g. g d~ > t t~ d~ g) are neither in the FKS partition nor subtracted,
+  so the integral does not converge (its gridpack integrals with folding
+  8,4,1 and 1,1,1 differed by 7 sigma, 7800 +- 220 pb and 6023 +- 127 pb)
+- there are no Delta grids yet

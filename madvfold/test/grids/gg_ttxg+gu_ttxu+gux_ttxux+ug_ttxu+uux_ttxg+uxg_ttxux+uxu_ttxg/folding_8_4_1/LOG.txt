@@ -1,0 +1,249 @@
+No module named 'madgraph'
+ No hepmc reader since No module named 'madgraph' [1;30m[lhe_parser.py at line 46][0m
+INFO: ************************************************************
+*                                                          *
+*           W E L C O M E  to  M A D G R A P H 7           *
+*                       a M C @ N L O                      *
+*                                                          *
+*                        ..........                        *
+*                      @          ....                     *
+*                    @               ...                   *
+*                  @    M         M    .                   *
+*                 @     MM       MM    ..                  *
+*                 .     M  M   M  M  ..                    *
+*                 ..    M   M M   M ..                     *
+*                  .    M    M    M.                       *
+*                  ...                   7777777           *
+*                    ....                     7            *
+*                       .................... 7             *
+*                                           7              *
+*                                          7               *
+*                                                          *
+*         VERSION 5.0.2.1                                  *
+*                                                          *
+*       The MadGraph7 Development Team - Find us at        *
+*                 http://amcatnlo.cern.ch                  *
+*                                                          *
+*               Type 'help' for in-line help.              *
+*                                                          *
+************************************************************ 
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttj_gridpack_Cavx2/Cards/amcatnlo_configuration.txt  
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/input/mg7_configuration.txt  
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttj_gridpack_Cavx2/Cards/amcatnlo_configuration.txt  
+Using default text editor "vi". Set another one in ./input/mg7_configuration.txt
+No valid eps viewer found. Please set in ./input/mg7_configuration.txt
+No valid web browser found. Please set in ./input/mg7_configuration.txt
+Using default gzip "gzip". Set another one in ./input/mg7_configuration.txt
+launch -f -p
+stty: 'standard input': Inappropriate ioctl for device
+stty: 'standard input': Inappropriate ioctl for device
+INFO: will run in mode: noshower 
+[1;34mWARNING: You have chosen not to run a parton shower. NLO events without showering are NOT physical. Please, shower the LesHouches events before using them for physics analyses. You have to choose NOW which parton-shower you WILL use and specify it in the run_card. [0m
+INFO: Starting run 
+INFO: Compiling the code 
+INFO: Using built-in libraries for PDFs 
+INFO: Compiling source... 
+INFO:           ...done, continuing with P* directories 
+INFO: Compiling directories... 
+INFO: Compiling on 4 cores 
+INFO:  Compiling P0_gg_ttxg... 
+INFO:  Compiling P0_gu_ttxu... 
+INFO:  Compiling P0_gux_ttxux... 
+INFO:  Compiling P0_ug_ttxu... 
+INFO:     P0_ug_ttxu done. 
+INFO:  Compiling P0_uux_ttxg... 
+INFO:     P0_gu_ttxu done. 
+INFO:  Compiling P0_uxg_ttxux... 
+INFO:     P0_gux_ttxux done. 
+INFO:  Compiling P0_uxu_ttxg... 
+INFO:     P0_gg_ttxg done. 
+INFO:     P0_uux_ttxg done. 
+INFO:     P0_uxg_ttxux done. 
+INFO:     P0_uxu_ttxg done. 
+INFO: Checking test output: 
+INFO: P0_gg_ttxg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_gu_ttxu 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_gux_ttxux 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_ug_ttxu 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uux_ttxg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxg_ttxux 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxu_ttxg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: Starting run 
+INFO: Using 4 cores 
+INFO: Cleaning previous results 
+INFO: Generating events without running the shower. 
+DEBUG! mint_step=0
+DEBUG! status=Setting up grids
+INFO: Setting up grids 
+INFO:  Idle: 41,  Running: 4,  Completed: 0 [ current time: 10h03 ] 
+INFO:  Idle: 40,  Running: 4,  Completed: 1 [  41.4s  ] 
+INFO:  Idle: 39,  Running: 4,  Completed: 2 [  49.3s  ] 
+INFO:  Idle: 38,  Running: 4,  Completed: 3 [  56.2s  ] 
+INFO:  Idle: 37,  Running: 4,  Completed: 4 [  58.9s  ] 
+INFO:  Idle: 36,  Running: 4,  Completed: 5 [  1m 32s  ] 
+INFO:  Idle: 35,  Running: 4,  Completed: 6 [  1m 46s  ] 
+INFO:  Idle: 34,  Running: 4,  Completed: 7 [  1m 57s  ] 
+INFO:  Idle: 33,  Running: 4,  Completed: 8 [  2m 3s  ] 
+INFO:  Idle: 32,  Running: 4,  Completed: 9 [  2m 37s  ] 
+INFO:  Idle: 31,  Running: 4,  Completed: 10 [  3m 17s  ] 
+INFO:  Idle: 30,  Running: 4,  Completed: 11 [  3m 18s  ] 
+INFO:  Idle: 29,  Running: 4,  Completed: 12 [  3m 21s  ] 
+INFO:  Idle: 28,  Running: 4,  Completed: 13 [  3m 24s  ] 
+INFO:  Idle: 27,  Running: 4,  Completed: 14 [  3m 34s  ] 
+INFO:  Idle: 26,  Running: 4,  Completed: 15 [  3m 53s  ] 
+INFO:  Idle: 25,  Running: 4,  Completed: 16 [  4m 8s  ] 
+INFO:  Idle: 24,  Running: 4,  Completed: 17 [  4m 10s  ] 
+INFO:  Idle: 23,  Running: 4,  Completed: 18 [  4m 11s  ] 
+INFO:  Idle: 22,  Running: 4,  Completed: 19 [  4m 24s  ] 
+INFO:  Idle: 21,  Running: 4,  Completed: 20 [  4m 25s  ] 
+INFO:  Idle: 20,  Running: 4,  Completed: 21 [  4m 37s  ] 
+INFO:  Idle: 19,  Running: 4,  Completed: 22 [  4m 42s  ] 
+INFO:  Idle: 18,  Running: 4,  Completed: 23 [  4m 44s  ] 
+INFO:  Idle: 17,  Running: 4,  Completed: 24 [  4m 56s  ] 
+INFO:  Idle: 16,  Running: 4,  Completed: 25 [  4m 58s  ] 
+INFO:  Idle: 15,  Running: 4,  Completed: 26 [  5m 16s  ] 
+INFO:  Idle: 14,  Running: 4,  Completed: 27 [  5m 16s  ] 
+INFO:  Idle: 13,  Running: 4,  Completed: 28 [  5m 28s  ] 
+INFO:  Idle: 12,  Running: 4,  Completed: 29 [  5m 33s  ] 
+INFO:  Idle: 11,  Running: 4,  Completed: 30 [  5m 41s  ] 
+INFO:  Idle: 10,  Running: 4,  Completed: 31 [  5m 42s  ] 
+INFO:  Idle: 9,  Running: 4,  Completed: 32 [  5m 46s  ] 
+INFO:  Idle: 8,  Running: 4,  Completed: 33 [  5m 56s  ] 
+INFO:  Idle: 7,  Running: 4,  Completed: 34 [  5m 58s  ] 
+INFO:  Idle: 6,  Running: 4,  Completed: 35 [  6m 3s  ] 
+INFO:  Idle: 5,  Running: 4,  Completed: 36 [  6m 22s  ] 
+INFO:  Idle: 4,  Running: 4,  Completed: 37 [  6m 22s  ] 
+INFO:  Idle: 3,  Running: 4,  Completed: 38 [  6m 25s  ] 
+INFO:  Idle: 2,  Running: 4,  Completed: 39 [  6m 34s  ] 
+INFO:  Idle: 1,  Running: 4,  Completed: 40 [  6m 34s  ] 
+INFO:  Idle: 0,  Running: 4,  Completed: 41 [  6m 36s  ] 
+INFO:  Idle: 0,  Running: 3,  Completed: 42 [  6m 39s  ] 
+INFO:  Idle: 0,  Running: 2,  Completed: 43 [  6m 45s  ] 
+INFO:  Idle: 0,  Running: 1,  Completed: 44 [  6m 54s  ] 
+INFO:  Idle: 0,  Running: 0,  Completed: 45 [  7m 6s  ] 
+sum of cpu time of last step: 0 second
+DEBUG! step=0
+DEBUG! nevents=0
+INFO: Determining the number of unweighted events per channel
+
+      Intermediate results:
+      Random seed: 84100
+      Total cross section:      7.755e+02 +- 2.0e+01 pb
+      Total abs(cross section): 3.453e+03 +- 2.4e+01 pb 
+
+ 
+DEBUG! mint_step=1
+DEBUG! status=Computing upper envelope
+INFO: Computing upper envelope 
+INFO:  Idle: 41,  Running: 4,  Completed: 0 [ current time: 10h10 ] 
+INFO:  Idle: 40,  Running: 4,  Completed: 1 [  5m 54s  ] 
+INFO:  Idle: 39,  Running: 4,  Completed: 2 [  5m 58s  ] 
+INFO:  Idle: 38,  Running: 4,  Completed: 3 [  9m 28s  ] 
+INFO:  Idle: 37,  Running: 4,  Completed: 4 [  9m 42s  ] 
+INFO:  Idle: 36,  Running: 4,  Completed: 5 [  15m 11s  ] 
+INFO:  Idle: 35,  Running: 4,  Completed: 6 [  15m 30s  ] 
+INFO:  Idle: 34,  Running: 4,  Completed: 7 [  15m 56s  ] 
+INFO:  Idle: 33,  Running: 4,  Completed: 8 [  19m 38s  ] 
+INFO:  Idle: 32,  Running: 4,  Completed: 9 [  25m 26s  ] 
+INFO:  Idle: 31,  Running: 4,  Completed: 10 [  25m 31s  ] 
+INFO:  Idle: 30,  Running: 4,  Completed: 11 [  25m 39s  ] 
+INFO:  Idle: 29,  Running: 4,  Completed: 12 [  29m 19s  ] 
+INFO:  Idle: 28,  Running: 4,  Completed: 13 [  32m 29s  ] 
+INFO:  Idle: 27,  Running: 4,  Completed: 14 [  35m 4s  ] 
+INFO:  Idle: 26,  Running: 4,  Completed: 15 [  35m 8s  ] 
+INFO:  Idle: 25,  Running: 4,  Completed: 16 [  35m 12s  ] 
+INFO:  Idle: 24,  Running: 4,  Completed: 17 [  35m 39s  ] 
+INFO:  Idle: 23,  Running: 4,  Completed: 18 [  37m 33s  ] 
+INFO:  Idle: 22,  Running: 4,  Completed: 19 [  38m 16s  ] 
+INFO:  Idle: 21,  Running: 4,  Completed: 20 [  38m 43s  ] 
+INFO:  Idle: 20,  Running: 4,  Completed: 21 [  40m 18s  ] 
+INFO:  Idle: 19,  Running: 4,  Completed: 22 [  42m 9s  ] 
+INFO:  Idle: 18,  Running: 4,  Completed: 23 [  42m 55s  ] 
+INFO:  Idle: 17,  Running: 4,  Completed: 24 [  43m 17s  ] 
+INFO:  Idle: 16,  Running: 4,  Completed: 25 [  44m 0s  ] 
+INFO:  Idle: 15,  Running: 4,  Completed: 26 [  45m 32s  ] 
+INFO:  Idle: 14,  Running: 4,  Completed: 27 [  45m 41s  ] 
+INFO:  Idle: 13,  Running: 4,  Completed: 28 [  45m 56s  ] 
+INFO:  Idle: 12,  Running: 4,  Completed: 29 [  46m 51s  ] 
+INFO:  Idle: 11,  Running: 4,  Completed: 30 [  48m 13s  ] 
+INFO:  Idle: 10,  Running: 4,  Completed: 31 [  50m 41s  ] 
+INFO:  Idle: 9,  Running: 4,  Completed: 32 [  51m 34s  ] 
+INFO:  Idle: 8,  Running: 4,  Completed: 33 [  51m 39s  ] 
+INFO:  Idle: 7,  Running: 4,  Completed: 34 [  52m 48s  ] 
+INFO:  Idle: 6,  Running: 4,  Completed: 35 [  55m 4s  ] 
+INFO:  Idle: 5,  Running: 4,  Completed: 36 [  55m 17s  ] 
+INFO:  Idle: 4,  Running: 4,  Completed: 37 [  55m 37s  ] 
+INFO:  Idle: 3,  Running: 4,  Completed: 38 [  55m 51s  ] 
+INFO:  Idle: 2,  Running: 4,  Completed: 39 [  58m 7s  ] 
+INFO:  Idle: 1,  Running: 4,  Completed: 40 [  59m 51s  ] 
+INFO:  Idle: 0,  Running: 4,  Completed: 41 [  1h 0m  ] 
+INFO:  Idle: 0,  Running: 3,  Completed: 42 [  1h 1m  ] 
+INFO:  Idle: 0,  Running: 2,  Completed: 43 [  1h 2m  ] 
+INFO:  Idle: 0,  Running: 1,  Completed: 44 [  1h 4m  ] 
+INFO:  Idle: 0,  Running: 0,  Completed: 45 [  1h 4m  ] 
+sum of cpu time of last step: 0 second
+DEBUG! step=1
+DEBUG! nevents=0
+INFO: Updating the number of unweighted events per channel
+
+      Intermediate results:
+      Random seed: 84100
+      Total cross section:      7.664e+02 +- 1.1e+01 pb
+      Total abs(cross section): 2.685e+03 +- 1.0e+01 pb 
+
+ 
+INFO: 
+   --------------------------------------------------------------
+      Summary:
+      Process p p > t t~ j [QCD]
+      Run at p-p collider (6500.0 + 6500.0 GeV)
+      Number of events generated: 0
+      Total cross section: 7.664e+02 +- 1.1e+01 pb
+   --------------------------------------------------------------
+ 
+INFO: No event file generated: grids have been set-up with a relative precision of 0.02 
+INFO: References for this run written to Events/run_01/citations.bib 
+quit
+INFO:  
