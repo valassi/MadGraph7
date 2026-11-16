@@ -258,8 +258,9 @@ elif [ "${PROC}" != "${PROC/ggttg_}" ]; then
   # NB: may need to keep ENV_VFOLDTEST_CHANNELS unset to investigate bugs in channel mapping
   # Step 14o: GF10.0 is the largest channel with virtuals (the -o test grids are for this channel)
   if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="10.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
-elif [ "${PROC}" != "${PROC/pptt_}" ] || [ "${PROC}" != "${PROC/ppttg_}" ]; then
+elif [ "${PROC}" != "${PROC/pptt_}" ] || [ "${PROC}" != "${PROC/ppttg_}" ] || [ "${PROC}" != "${PROC/ppttj_}" ]; then
   # Step 16a: p p > t t~ (P0_gg_ttx, P0_uux_ttx, P0_uxu_ttx) and p p > t t~ g, with several P directories
+  # (step 16j: also p p > t t~ j)
   # (the channel filter applies to each of them: the default, since step 16b, "1.0 2.0" tests GF1.0 of each P
   # directory plus GF2.0 of P0_gg_ttx, the channel with the largest ABS cross section for pptt)
   if [ "${ENV_VFOLDTEST_NEVENTS}" == "" ]; then ENV_VFOLDTEST_NEVENTS=10; fi # default 10
