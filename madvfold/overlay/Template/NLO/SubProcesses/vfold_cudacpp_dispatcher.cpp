@@ -98,6 +98,8 @@
 #include <cstdlib>
 #include <string>
 
+#include "vfold_limits.h" // step 16k: VFOLD_MAX_REAL_LIBS
+
 //#ifndef CUDACPP_BASE_PATH
 //#define CUDACPP_BASE_PATH "<path>/DEV/eebb_vfold/lib/cudacpp"
 //#endif
@@ -110,7 +112,10 @@ namespace {
 // a future process genuinely needs more; nothing below scales with this
 // beyond a few small fixed-size arrays. Index 0 is unused (WHICH is 1-based,
 // matching libmg5amc_cudacpp_real<N>.so's own N).
-constexpr int kMaxRealLibs = 9;
+// Step 16k: kMaxRealLibs is VFOLD_MAX_REAL_LIBS in vfold_limits.h, the same
+// as MAX_REAL_LIBS in vfold_real_batch.f90 and as the limit checked at code
+// generation by madgraph/iolibs/export_fks.py (it was 9 until step 16j).
+constexpr int kMaxRealLibs = VFOLD_MAX_REAL_LIBS;
 
 // Fortran-callable C signatures. INTEGER*8 -> long long*, INTEGER*4 -> int*,
 // DOUBLE PRECISION -> double*, LOGICAL (default 4 bytes in gfortran) -> int*.
@@ -446,11 +451,11 @@ void fbridge_real_sequence_nomultichannel_(
 // decide, per NFKSPROCESS, whether to route through the bridge or fall back
 // to scalar SMATRIX_REAL, without paying for (or risking a fatal error
 // from) a real dlopen attempt against a library that was never built for
-// this process. WHICH outside [1,kMaxRealLibs] is treated as "does not
-// exist" rather than a fatal error, so callers can probe upward without
-// having to know kMaxRealLibs themselves.
+// this process. Step 16k: WHICH outside [1,kMaxRealLibs] is a fatal error
+// (it was treated as "does not exist" until step 16j): the Fortran caller
+// checks the same range against MAX_REAL_LIBS before calling this.
 void fbridge_real_library_exists_(int* which, int* exists) {
-    if (*which < 1 || *which > kMaxRealLibs) { *exists = 0; return; }
+    check_which(*which, "fbridge_real_library_exists_");
     const std::string path = real_lib_path(*which);
     *exists = (access(path.c_str(), F_OK) == 0) ? 1 : 0;
 }

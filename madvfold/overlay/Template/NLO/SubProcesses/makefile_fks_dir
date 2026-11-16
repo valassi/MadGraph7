@@ -198,11 +198,14 @@ libMadLoop.a:
 
 vfold_mode.o: vfold_mode.f90
 vfold_rng_slots.o: vfold_rng_slots.f90 vfold_mode.o
-vfold_cudacpp_dispatcher.o: vfold_cudacpp_dispatcher.cpp
+vfold_cudacpp_dispatcher.o: vfold_cudacpp_dispatcher.cpp vfold_limits.h
 # Step 16a: the dispatcher loads the cudacpp libraries of this P directory (lib/cudacpp/build.*/$(PDIR))
 vfold_cudacpp_dispatcher.o: CXXFLAGS += -DVFOLD_PDIR='"$(PDIR)"'
 vfold_born_batch.o: vfold_born_batch.f90 vfold_mode.o vfold_bsf.inc
-vfold_real_batch.o: vfold_real_batch.f90 vfold_mode.o
+vfold_real_batch.o: vfold_real_batch.f90 vfold_mode.o vfold_limits.h
+# Step 16k: vfold_real_batch.f90 includes vfold_limits.h (C preprocessor; 'private' so that
+# the prerequisites of vfold_real_batch.o, e.g. vfold_mode.o, are not built with -cpp)
+vfold_real_batch.o: private FFLAGS += -cpp
 mint_module.o : FKSParams.o vfold_mode.o vfold_rng_slots.o vfold_born_batch.o vfold_real_batch.o
 BinothLHA_OLP.o: FKSParams.o
 BinothLHA.o: FKSParams.o
