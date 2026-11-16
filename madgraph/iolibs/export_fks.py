@@ -120,7 +120,21 @@ def vfold_linkfiles(opt):
         return []
     return ['vfold_tests.inc', 'vfold_mode.f90', 'vfold_cpu_time.c',
             'vfold_rng_hash.c', 'vfold_rng_slots.f90', 'vfold_born_batch.f90',
-            'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp']
+            'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp', 'vfold_limits.h']
+
+def vfold_limit(opt, name):
+    """Return the integer value of '#define <name> <value>' in vfold_limits.h
+    (step 16k: the limits shared by C++, Fortran and python are defined only
+    there, e.g. VFOLD_MAX_REAL_LIBS)"""
+    relpath = pjoin('Template', 'NLO', 'SubProcesses', 'vfold_limits.h')
+    path = vfold_file(opt, relpath, None)
+    if path is None:
+        raise MadGraph5Error('MadVfold: %s not found in the overlay trees' % relpath)
+    for line in open(path):
+        match = re.match(r'\s*#\s*define\s+%s\s+(\d+)\b' % name, line)
+        if match:
+            return int(match.group(1))
+    raise MadGraph5Error('MadVfold: no #define %s in %s' % (name, path))
 
 def vfold_copy_template(opt, dir_path):
     """Overlay the Template/NLO files of the overlay trees on dir_path"""
@@ -2007,6 +2021,15 @@ This typically happens when using the 'low_mem_multicore_nlo_generation' NLO gen
         is the index N of the cudacpp library real<N> (built from matrix_<N>.f,
         see vfold/genCudacppSpec.sh) which computes in mode C the real-emission
         ME of nFKSprocess n: same loop as SMATRIX_REAL in write_real_wrappers"""
+        # Step 16k: fail if there are more real processes than cudacpp libraries
+        if matrix_element.real_processes:
+            n_me_max = max(info['n_me'] for info in matrix_element.get_fks_info_list())
+            max_real_libs = vfold_limit(self.opt, 'VFOLD_MAX_REAL_LIBS')
+            if n_me_max > max_real_libs:
+                raise MadGraph5Error('MadVfold: %s has %d real-emission processes,'
+                    ' but at most %d are supported (VFOLD_MAX_REAL_LIBS in vfold_limits.h)' % (
+                    matrix_element.born_me.get('processes')[0].shell_string(),
+                    n_me_max, max_real_libs))
         text = """integer function nfks_real_library(nfksprocess)
             implicit none
             integer nfksprocess

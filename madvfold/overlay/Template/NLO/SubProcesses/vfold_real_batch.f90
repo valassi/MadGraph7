@@ -55,6 +55,9 @@
 ! modes, so nothing is left relying on incidental correctness.
 !-------------------------------------------------------------------------
 
+! Step 16k: VFOLD_MAX_REAL_LIBS (this file is preprocessed with -cpp)
+#include "vfold_limits.h"
+
 module vfold_real_batch
   use vfold_mode
   implicit none
@@ -92,7 +95,11 @@ module vfold_real_batch
   ! lazily on first use, destroyed once per MINT phase in mint_module.f90.
   ! Step 8c: one handle per Real library real<N> (NFKS_REAL_LIBRARY in
   ! real_me_chooser.f maps nFKSprocess to N).
-  integer, parameter, public :: MAX_REAL_LIBS = 9
+  ! Step 16k: MAX_REAL_LIBS is VFOLD_MAX_REAL_LIBS in vfold_limits.h
+  ! (included at the top of this file, which is preprocessed with -cpp),
+  ! the same as kMaxRealLibs in vfold_cudacpp_dispatcher.cpp and as the
+  ! limit checked at code generation by madgraph/iolibs/export_fks.py.
+  integer, parameter, public :: MAX_REAL_LIBS = VFOLD_MAX_REAL_LIBS
   integer*8, public, save :: bridge_real_batch(MAX_REAL_LIBS) = 0
   ! Step 8c: memoised FBRIDGE_REAL_LIBRARY_EXISTS (missing libraries fall
   ! back to scalar SMATRIX_REAL).
@@ -127,6 +134,13 @@ contains
     implicit none
     integer, intent(in) :: n
     integer :: exists_int
+    ! Step 16k: fail instead of writing out of bounds (the code generation
+    ! also fails if a P directory has more than MAX_REAL_LIBS real processes)
+    if (n.lt.1 .or. n.gt.MAX_REAL_LIBS) then
+      write(6,*) 'ERROR! vfold_real_lib_available: real library', n, &
+           ' out of range [1,', MAX_REAL_LIBS, '] (MAX_REAL_LIBS in vfold_real_batch.f90)'
+      stop 1
+    endif
     if (.not.real_lib_checked(n)) then
       call FBRIDGE_REAL_LIBRARY_EXISTS(n, exists_int)
       real_lib_exists(n) = (exists_int.ne.0)
