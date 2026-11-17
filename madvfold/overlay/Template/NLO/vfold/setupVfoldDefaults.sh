@@ -62,6 +62,11 @@ export ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME:--1}
 # be repeated very many times, e.g. in get_cms_costh_fks (step 16i; 0, the
 # Fortran default, prints all of them as in stock MadGraph7)
 export ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN:-1}
+# ENV_VFOLD_BORN_DIAGGOODHEL is not set here: unset, the Fortran and cudacpp
+# --vfold Born use the diagram-level good-helicity test (1: a helicity is good if
+# its Born or its sum over diagrams of |amp|^2 is not zero, so that all jobs use
+# the same helicities in the multichannel weights) in F1, F2, F and C, and the
+# Born-only test of stock MadGraph7 (0) in F0 (step 16m)
 # Mode C: helicity-flip pairing in the cudacpp real-emission libraries, i.e. a
 # helicity whose all-helicity-flip partner has the same |M|^2 is not computed
 # (step 16l; unset or 0, the cudacpp default, computes all good helicities)
@@ -80,4 +85,5 @@ echo "ENV_VFOLD_SBORN_GSCALE=${ENV_VFOLD_SBORN_GSCALE}"
 echo "ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME}"
 echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}"
 echo "ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN}"
+echo "ENV_VFOLD_BORN_DIAGGOODHEL=${ENV_VFOLD_BORN_DIAGGOODHEL}"
 echo "CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR}"

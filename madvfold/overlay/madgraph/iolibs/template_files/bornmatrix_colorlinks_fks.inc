@@ -409,9 +409,52 @@ C     and the powers RPOW(K) = (G/SAVED_G)**K used by BORN_GSCALE
       PARAMETER (GSCALE_TOL=1D-12)
       DOUBLE PRECISION RG, RPOW(0:MAXQCDPOW)
       LOGICAL COUP_CHANGED, GSCALED
+C     MadVfold: the good-helicity test (ENV_VFOLD_BORN_DIAGGOODHEL, read
+C     on the first call): 0 = the old test, a helicity is good if its
+C     Born is not zero (as in stock MadGraph7); 1 = the diagram-level
+C     test, a helicity is good if its Born or its sum over diagrams of
+C     |AMP|**2 (BORN_AMPSQ, filled by BORN only for this test) is not
+C     zero; unset or empty = the default of the mode (ENV_VFOLD_ME_MODE,
+C     read here as in vfold_cpu_time.c), 0 in F0 (the stock reference)
+C     and 1 in F1, F2, F and C; any other value = fatal error. Some
+C     helicities have a zero
+C     Born through a cancellation between non-zero diagrams (e.g. 4 of
+C     the 16 of g g > t t~): their Born is ~1d-31 or exactly 0
+C     depending on rounding, but they contribute to AMP2 (the
+C     multichannel weights), which therefore depend on the first point
+C     of each job (and FKS configuration) with the old test. The
+C     cudacpp --vfold Born reads the same variable (unset or empty = 1,
+C     as the cudacpp libraries are only used in mode C).
+      INTEGER VFOLD_DIAGGOODHEL
+      SAVE VFOLD_DIAGGOODHEL
+      DATA VFOLD_DIAGGOODHEL /-1/
+      CHARACTER*10 GETENVVALUE
+      DOUBLE PRECISION BORN_AMPSQ(2)
+      LOGICAL BORN_AMPSQ_ON
+      COMMON /C_VFOLD_BORN_AMPSQ/ BORN_AMPSQ, BORN_AMPSQ_ON
 C ----------
 C BEGIN CODE
 C ----------
+      if (vfold_diaggoodhel.lt.0) then
+        call getenv('ENV_VFOLD_BORN_DIAGGOODHEL', getenvvalue)
+        if (len_trim(getenvvalue).eq.0) then
+          call getenv('ENV_VFOLD_ME_MODE', getenvvalue)
+          if (getenvvalue.eq.'F0') then
+            vfold_diaggoodhel = 0
+          else
+            vfold_diaggoodhel = 1
+          endif
+        elseif (getenvvalue.eq.'0') then
+          vfold_diaggoodhel = 0
+        elseif (getenvvalue.eq.'1') then
+          vfold_diaggoodhel = 1
+        else
+          write(6,*) 'ERROR: invalid ENV_VFOLD_BORN_DIAGGOODHEL: ', trim(getenvvalue)
+          stop 1
+        endif
+        write(6,*) 'AV: vfold_born_diaggoodhel=', vfold_diaggoodhel
+        born_ampsq_on = (vfold_diaggoodhel.eq.1)
+      endif
       iden=iden_values(nfksprocess)
       glu_ij = ij_values(nfksprocess)
 C     set_ren_scale (or sreal_deg) kept the cached amplitudes instead of
@@ -532,10 +575,10 @@ C     is only needed on the first call, to find the good helicities.
                 ANS(2,I)=ANS(2,I)+T(2,I)
             ENDDO
             IF (BMODE.EQ.1) THEN
-            if ( borns(1,0).ne.0d0 .AND. .NOT. GOODHEL(IHEL,nFKSprocess) ) then
+            if ( (borns(1,0).ne.0d0 .OR. (vfold_diaggoodhel.eq.1 .AND. born_ampsq(1).ne.0d0)) .AND. .NOT. GOODHEL(IHEL,nFKSprocess) ) then
               GOODHEL(IHEL,nFKSprocess)=.TRUE.
             endif
-            if ( borns(2,0).ne.0d0 .AND. .NOT. GOODHEL(IHEL+SKIP(nFKSprocess),nFKSprocess) ) then
+            if ( (borns(2,0).ne.0d0 .OR. (vfold_diaggoodhel.eq.1 .AND. born_ampsq(2).ne.0d0)) .AND. .NOT. GOODHEL(IHEL+SKIP(nFKSprocess),nFKSprocess) ) then
               GOODHEL(IHEL+SKIP(nFKSprocess),nFKSprocess)=.TRUE.
             endif
             ENDIF
@@ -728,6 +771,12 @@ C
       LOGICAL BORN_CACHE_OK
       INTEGER BORN_CACHE_NFKS
       COMMON /C_BORN_CACHE/ BORN_CACHE_OK, BORN_CACHE_NFKS
+C     MadVfold: the sum over diagrams of |AMP|**2 of the two helicities
+C     (as BORNS), for the good-helicity test in SBORN_SPLITORDERS, only
+C     if this test is used (BORN_AMPSQ_ON, set by SBORN_SPLITORDERS)
+      DOUBLE PRECISION BORN_AMPSQ(2)
+      LOGICAL BORN_AMPSQ_ON
+      COMMON /C_VFOLD_BORN_AMPSQ/ BORN_AMPSQ, BORN_AMPSQ_ON
 
 %(ij_lines)s
 C ----------
@@ -737,6 +786,7 @@ C     a single-helicity call (SBORN_ONEHEL) adds to AMP2/JAMP2 and may
 C     overwrite saved amplitudes: the cached SBORN result is stale
       IF (IMODE.EQ.0) BORN_CACHE_OK=.FALSE.
       borns(:,:) =0d0
+      if (born_ampsq_on) born_ampsq(:) = 0d0
       ans(:,:) = (0d0, 0d0)
       jamph(:,:,:) = (0d0, 0d0)
 
@@ -791,6 +841,7 @@ C         the Born of this helicity: the Born colour matrix
         ENDIF
         Do I = 1, NGRAPHS
           amp2(i)=amp2(i)+amp(i)*dconjg(amp(i))
+          if (born_ampsq_on) born_ampsq(iflip)=born_ampsq(iflip)+dble(amp(i)*dconjg(amp(i)))
         Enddo
         do J = 1,NAMPSO
         Do I = 1, NCOLOR

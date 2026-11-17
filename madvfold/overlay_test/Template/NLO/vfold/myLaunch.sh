@@ -527,6 +527,7 @@ dumpENV() {
   echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}" | tee -a $out # step 16f (unset: 0, fold slots per FKS configuration)
   echo "ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN}" | tee -a $out # step 16i (unset: 0, all warnings printed)
   echo "ENV_VFOLD_BATCH_PERVN=${ENV_VFOLD_BATCH_PERVN}" | tee -a $out
+  echo "ENV_VFOLD_BORN_DIAGGOODHEL=${ENV_VFOLD_BORN_DIAGGOODHEL}" | tee -a $out # step 16m (unset: 0 in F0, else 1)
   echo "ENV_VFOLDTEST_MINT0_ACC=${ENV_VFOLDTEST_MINT0_ACC}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NITERS=${ENV_VFOLDTEST_MINT0_NITERS}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NPOINTS=${ENV_VFOLDTEST_MINT0_NPOINTS}" | tee -a $out
