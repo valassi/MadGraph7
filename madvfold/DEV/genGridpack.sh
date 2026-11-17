@@ -118,9 +118,9 @@ if [ ! -d ${procdir}/lib/cudacpp ] || ! ls -d ${procdir}/lib/cudacpp/build.* >& 
 fi
 name=$(basename ${procdir}); name=${name%_vfgen}
 tag=${mode}; if [ "${mode}" == "C" ]; then tag=${mode}${backend}; fi
-# The name of the process for the grids (as in makeGrids.sh and setupVfoldTests.sh, e.g. gg_ttx+uux_ttx+uxu_ttx)
-pdirs=$(cd ${procdir}/SubProcesses; for d in P*_*; do if [ -d ${d} ]; then echo ${d}; fi; done)
-proc=$(for d in ${pdirs}; do echo ${d#P*_}; done | paste -sd+)
+# The name of the process for the grids (as in makeGrids.sh and setupVfoldTests.sh, e.g. pp_ttx), see gridsProcName.sh
+pdirs=$(${mg5dir}/madvfold/test/gridsProcName.sh -pdirs ${procdir})
+proc=$(${mg5dir}/madvfold/test/gridsProcName.sh ${procdir})
 fdir=folding_${folding//,/_}
 gfiles="res_1.dat mint_grids res_1 grid.MC_integer results.dat"
 # Check the grids: the same folding and, for each job in job_status.pkl, all the files used by
@@ -167,6 +167,8 @@ EOF
 if [ "${usegrids}" == "1" ]; then
   if [ "${griddir}" == "" ]; then griddir=${mg5dir}/madvfold/test/grids/${proc}/${fdir}; fi
   if [ ! -d ${griddir} ]; then echo "ERROR! Grid directory ${griddir} not found"; exit 1; fi
+  # The grids must be those of the same P directories (if the pdirs.txt of their process exists)
+  if [ -f $(dirname ${griddir})/pdirs.txt ]; then ${mg5dir}/madvfold/test/gridsProcName.sh -check ${procdir} $(dirname ${griddir}); fi
   for f in job_status.pkl aS.txt; do
     if [ ! -f ${griddir}/${f} ]; then echo "ERROR! Missing ${griddir}/${f}"; exit 1; fi
   done
@@ -291,12 +293,16 @@ if [ -f ${gp}/grids/summary.txt ]; then cat ${gp}/grids/summary.txt; fi
 
 # Install the grids for the tests (-savegrids): existing grids are renamed, not removed
 if [ "${savegrids}" == "1" ]; then
+  if [ -f ${mg5dir}/madvfold/test/grids/${proc}/pdirs.txt ]; then
+    ${mg5dir}/madvfold/test/gridsProcName.sh -check ${procdir} ${mg5dir}/madvfold/test/grids/${proc}
+  fi
   bak=BAK$(date +%Y%m%d-%H%M%S)
   for out in ${mg5dir}/madvfold/test/grids/${proc}/${fdir} ${procdir}/vfold/test/grids/${fdir}; do
     if [ -e ${out} ]; then command mv -f ${out} ${out}.${bak}; echo "INFO: existing grids renamed as ${out}.${bak}"; fi
     mkdir -p $(dirname ${out})
     command cp -dpr ${gp}/grids ${out}
     command cp -p ${log} ${out}/LOG.txt
+    echo "${pdirs}" > $(dirname ${out})/pdirs.txt # the P directories of the grids (see gridsProcName.sh)
     echo "INFO: grids installed in ${out}"
   done
   echo "REMINDER: describe the new grids in madvfold/test/grids/README, then commit them"
