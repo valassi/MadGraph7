@@ -12,7 +12,10 @@
 #   madvfold/test/grids/README) from a grids directory
 #   (default madvfold/test/grids/<proc>), if it exists, where <proc> is the
 #   name of the process used by MadGraph for its SubProcesses/P0_<proc>
-#   directory (e.g. epem_bbbxbx, not the alias eebbbb)
+#   directory (e.g. epem_bbbxbx, not the alias eebbbb), or, with several P
+#   directories, the name built from the generate command (e.g. pp_ttx), see
+#   madvfold/test/gridsProcName.sh; if the grids directory has a pdirs.txt,
+#   it must list the P directories of the process
 # The cudacpp libraries for mode C are generated and built before this, for any
 # 'output --vfold' (vfold/generateCudacpp.sh, see madvfold/README_CUDACPP.md).
 # The .gitignore and the test scripts of the vfold subdirectory are installed
@@ -40,12 +43,16 @@ else
   # SubProcesses/P<n>_<proc> directory (e.g. P0_epem_bbbxbx -> epem_bbbxbx for
   # 'generate e+ e- > b b~ b b~ [QCD]'), whatever the name of the process directory
   # (e.g. madvfold/DEV/eebbbb_vfgen) and the order of the particles in the generate
-  # command (MadGraph orders them); step 16b: with several P dirs, the names of all of
-  # them joined by '+' (e.g. gg_ttx+uux_ttx+uxu_ttx for 'generate p p > t t~ [QCD]')
-  pdirs=$(cd ${procdir}/SubProcesses; for d in P*_*; do if [ -d ${d} ]; then echo ${d}; fi; done)
-  proc=$(for d in ${pdirs}; do echo ${d#P*_}; done | paste -sd+)
+  # command (MadGraph orders them); step 16n: with several P dirs, the name built
+  # from the generate command (e.g. pp_ttx for 'generate p p > t t~ [QCD]'), see
+  # madvfold/test/gridsProcName.sh
+  proc=$(${mg5dir}/madvfold/test/gridsProcName.sh ${procdir})
   gridsdir=${mg5dir}/madvfold/test/grids/${proc}
   if [ "${proc}" == "" ] || [ ! -d ${gridsdir} ]; then gridsdir=; fi
+fi
+# The grids must be those of the same P directories (if their pdirs.txt exists)
+if [ "${gridsdir}" != "" ] && [ -f ${gridsdir}/pdirs.txt ]; then
+  ${mg5dir}/madvfold/test/gridsProcName.sh -check ${procdir} ${gridsdir}
 fi
 echo "INFO: setupVfoldTests.sh procdir=${procdir}"
 echo "INFO: setupVfoldTests.sh gridsdir=${gridsdir}"

@@ -1,0 +1,7 @@
+P0_gg_ttxg
+P0_gu_ttxu
+P0_gux_ttxux
+P0_ug_ttxu
+P0_uux_ttxg
+P0_uxg_ttxux
+P0_uxu_ttxg

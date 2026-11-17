@@ -14,9 +14,11 @@
 # - in the process directory, <procdir>/vfold/test/grids/folding_<f1>_<f2>_<f3>[_Delta],
 #   so that the -o tests use them without regenerating the process directory
 # where <proc> is the name used by MadGraph for SubProcesses/P0_<proc> (e.g.
-# gg_ttxg for madvfold/DEV/ggttg_vfgen), or (step 16b) the names of all P0
-# directories joined by '+' if there are several of them (e.g. gg_ttx+uux_ttx+uxu_ttx
-# for madvfold/DEV/pptt_vfgen). Existing grids are not removed, they
+# gg_ttxg for madvfold/DEV/ggttg_vfgen), or (step 16n) the name built from the
+# generate command if there are several P directories (e.g. pp_ttx for
+# madvfold/DEV/pptt_vfgen), see madvfold/test/gridsProcName.sh; their list is
+# saved in madvfold/test/grids/<proc>/pdirs.txt (or checked against it, if it
+# exists). Existing grids are not removed, they
 # are renamed as folding_<f1>_<f2>_<f3>[_Delta].BAK<date>.
 # The process must be known to vfold/myLaunch.sh (it has defaults for each
 # process). The grids are computed with ENV_VFOLDTEST_MCATNLODELTA=1 if this is set.
@@ -49,11 +51,13 @@ if [ ! -x ${procdir}/vfold/myLaunch.sh ]; then
   exit 1
 fi
 
-# The name of the process used by MadGraph (as in setupVfoldTests.sh): that of its single P directory,
-# or (step 16b) those of all P directories joined by '+' (e.g. gg_ttx+uux_ttx+uxu_ttx)
-pdirs=$(cd ${procdir}/SubProcesses; for d in P*_*; do if [ -d ${d} ]; then echo ${d}; fi; done)
-if [ "${pdirs}" == "" ]; then echo "ERROR! No SubProcesses/P* directory found"; exit 1; fi
-proc=$(for d in ${pdirs}; do echo ${d#P*_}; done | paste -sd+)
+# The name of the process for the grids (as in setupVfoldTests.sh and genGridpack.sh): that of its single
+# P directory, or (step 16n) that built from the generate command (e.g. pp_ttx), see gridsProcName.sh
+pdirs=$(${mg5dir}/madvfold/test/gridsProcName.sh -pdirs ${procdir})
+proc=$(${mg5dir}/madvfold/test/gridsProcName.sh ${procdir})
+if [ -f ${mg5dir}/madvfold/test/grids/${proc}/pdirs.txt ]; then
+  ${mg5dir}/madvfold/test/gridsProcName.sh -check ${procdir} ${mg5dir}/madvfold/test/grids/${proc}
+fi
 
 # The grids directories
 fdir=folding_${fold//,/_}
@@ -119,6 +123,7 @@ for out in ${outs}; do
   done
   command cp -p SubProcesses/job_status.pkl ${run}/LOG.txt ${out}/
   awk '/^ +3 .* # aS /{printf("%g\n",$2)}' Cards/param_card.dat > ${out}/aS.txt
+  echo "${pdirs}" > $(dirname ${out})/pdirs.txt # the P directories of the grids (see gridsProcName.sh)
   echo "INFO: grids installed in ${out}"
 done
 

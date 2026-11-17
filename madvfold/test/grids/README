@@ -7,10 +7,16 @@ README. <proc> is the name of the process used by MadGraph for its
 SubProcesses/P0_<proc> directory, whatever the name of the process
 directory and the order of the particles in the generate command (e.g.
 epem_bbbxbx for 'generate e+ e- > b b~ b b~ [QCD]', also in
-madvfold/DEV/eebbbb_vfgen). Step 16b: for processes with several P
-directories, <proc> is the name of all of them joined by '+' (e.g.
-gg_ttx+uux_ttx+uxu_ttx for 'generate p p > t t~ [QCD]'), and each
-folding directory has the grids of each P directory.
+madvfold/DEV/eebbbb_vfgen). For processes with several P directories
+(step 16b), each folding directory has the grids of each P directory, and
+<proc> is the name built from the generate command, as the default names
+of madvfold/DEV/genProc.sh (e.g. pp_ttx for 'generate p p > t t~ [QCD]';
+before step 16n, <proc> was the name of all P directories joined by '+',
+e.g. gg_ttx+uux_ttx+uxu_ttx). The name is computed by
+madvfold/test/gridsProcName.sh. As the same generate command may give
+different P directories (e.g. with another model or number of flavours),
+<proc>/pdirs.txt lists the P directories of the grids: setupVfoldTests.sh,
+makeGrids.sh and genGridpack.sh check that they are those of the process.
 
 MadGraph7: the grids are those of mg5amcnlo (branch vfold5381cg) at the same
 step, with their mint_grids converted by madvfold/test/convertGrids381to7.py
@@ -98,7 +104,8 @@ gg_ttxg (ggttg, channel GF10.0):
 - aS.txt has 0.118 as in the param_card, but this is not used with a PDF set
 - there are no Delta grids yet: -o with ENV_VFOLDTEST_MCATNLODELTA=1 fails
 
-gg_ttx+uux_ttx+uxu_ttx (pptt, all 5 channels):
+pp_ttx (pptt, 'generate p p > t t~ [QCD]', P directories P0_gg_ttx,
+P0_uux_ttx and P0_uxu_ttx, all 5 channels):
 - the -o test channels are GF1.0 of each P directory and GF2.0 of P0_gg_ttx
   (P0_uux_ttx and P0_uxu_ttx only have GF1.0, see vfold/myLaunch.sh)
 - step 16h: folding_8_4_1 and folding_1_1_1 come from the gridpacks
@@ -115,9 +122,9 @@ gg_ttx+uux_ttx+uxu_ttx (pptt, all 5 channels):
   16b to 16g were computed with them
 - there are no Delta grids yet
 
-gg_bbx+uux_bbx+uxu_bbx (ppbb, 'generate p p > b b~ [QCD]' with massive b
-quarks, i.e. 4 flavours, from the default sm model as in the FVZ tests;
-all 5 channels):
+pp_bbx (ppbb, 'generate p p > b b~ [QCD]' with massive b quarks, i.e. 4
+flavours, from the default sm model as in the FVZ tests; P directories
+P0_gg_bbx, P0_uux_bbx and P0_uxu_bbx, all 5 channels):
 - step 16h: folding_8_4_1 and folding_1_1_1 come from the gridpacks
   ppbb_gridpack_F0_841 and ppbb_gridpack_F0_111 (genGridpack.sh -mode F0
   -reqacc 0.01 -savegrids, seed 84100) on aicoral92, with MINT0+MINT1 in
@@ -127,8 +134,9 @@ all 5 channels):
   and (3.641 +- 0.068)e+08 pb (f111)
 - there are no Delta grids yet
 
-gg_ttxg+gu_ttxu+gux_ttxux+ug_ttxu+uux_ttxg+uxg_ttxux+uxu_ttxg (ppttj,
-'generate p p > t t~ j [QCD]', all 45 channels):
+pp_ttxj (ppttj, 'generate p p > t t~ j [QCD]', P directories P0_gg_ttxg,
+P0_gu_ttxu, P0_gux_ttxux, P0_ug_ttxu, P0_uux_ttxg, P0_uxg_ttxux and
+P0_uxu_ttxg, all 45 channels):
 - the -o test channels are GF1.0 and GF2.0 of each P directory (the
   defaults of vfold/myLaunch.sh for pptt, ppttg and ppttj)
 - step 16j: folding_8_4_1 and folding_1_1_1 come from the gridpacks
