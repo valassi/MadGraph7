@@ -459,6 +459,10 @@ if [ "${ENV_VFOLD_QUIETWARN}" == "" ]; then export ENV_VFOLD_QUIETWARN=1; fi # s
 # regathering it later (0=regather as before, 1=park)
 if [ "${ENV_VFOLD_BATCH_PERVN}" == "" ]; then export ENV_VFOLD_BATCH_PERVN=1; fi
 
+# Step 16l: helicity-flip pairing in the cudacpp real-emission libraries (mode C),
+# as in vfold/setupVfoldDefaults.sh (unset or 0, the cudacpp default, means no pairing)
+if [ "${CUDACPP_RUNTIME_HELPAIR}" == "" ]; then export CUDACPP_RUNTIME_HELPAIR=1; fi
+
 # Step 14m: cache of the compilation of the MadLoop polynomial.f, by far the slowest Fortran file
 # (9 of the 13 minutes of the compilation of ggttg), for the regeneration of a process already built.
 # Only this file is cached: it uses no vfold code and its module POLYNOMIAL_CONSTANTS is only used
@@ -535,6 +539,8 @@ dumpENV() {
   echo "ENV_VFOLDTEST_REQACC=${ENV_VFOLDTEST_REQACC}" | tee -a $out
   echo "ENV_VFOLDTEST_ISEED=${ENV_VFOLDTEST_ISEED}" | tee -a $out
   echo "CUDACPP_RUNTIME_BLASCOLORSUM=${CUDACPP_RUNTIME_BLASCOLORSUM}" | tee -a $out
+  echo "CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR}" | tee -a $out # step 16l (unset: 0, no helicity pairing)
+  echo "CUDACPP_RUNTIME_HELPAIRDEBUG=${CUDACPP_RUNTIME_HELPAIRDEBUG}" | tee -a $out
   # Step 14n: the overrides for each library, only if defined (empty is not the same as unset)
   (env | grep -E '^CUDACPP_RUNTIME_(BLASCOLORSUM|CUBLASTF32TENSOR)_VFOLD' || true) | sort | tee -a $out
   echo "randinit=${randinit}" | tee -a $out

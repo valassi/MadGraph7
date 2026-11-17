@@ -62,6 +62,10 @@ export ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME:--1}
 # be repeated very many times, e.g. in get_cms_costh_fks (step 16i; 0, the
 # Fortran default, prints all of them as in stock MadGraph7)
 export ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN:-1}
+# Mode C: helicity-flip pairing in the cudacpp real-emission libraries, i.e. a
+# helicity whose all-helicity-flip partner has the same |M|^2 is not computed
+# (step 16l; unset or 0, the cudacpp default, computes all good helicities)
+export CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR:-1}
 unset vfold_procdir
 
 echo "MadVfold: ENV_VFOLD_* variables (these are only examples: tune them to your needs)"
@@ -76,3 +80,4 @@ echo "ENV_VFOLD_SBORN_GSCALE=${ENV_VFOLD_SBORN_GSCALE}"
 echo "ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME}"
 echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}"
 echo "ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN}"
+echo "CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR}"
