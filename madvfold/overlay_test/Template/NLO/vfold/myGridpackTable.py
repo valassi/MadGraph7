@@ -37,6 +37,10 @@ Four tables are printed:
        the rows of vfold/myTimingTable.py (not rescaled: all columns generate
        the same number of events, which is what a production run pays for).
        NB: F0/F1 use getrusage (process CPU time), the other modes wall time.
+       For single-core runs (-j 1), a WALL row and the time outside the Fortran
+       timers (job start/exit, gaps between jobs, python before/after the jobs)
+       are added, so that the rows add up to the wall time of generate_events -o;
+       with -j N (N>1), they add up to the sum of the job wall times.
     3. PER CHANNEL: the Fortran Total and the number of events of each channel.
     4. LHE: the cross section and events in each events.lhe and an event-by-event
        comparison to the F1 column if there is one, else to the first column (the
@@ -234,7 +238,41 @@ def fortran_table(runs, grouping):
             name += "'"
         data[name] = r
     table = mtt.build_table(data, 'gridpack', grouping, rescale=False)
+    # Step 16o: add the time outside the Fortran timers, so that the rows add up
+    # to the wall time of generate_events -o (single-core runs: with -j N, N>1, the
+    # jobs overlap and the rows add up to the sum of the job wall times instead)
+    orch = [_orchestration(r) for r in runs]
+    if all(o is not None for o in orch):
+        single = all(r['ncores'] == 1 for r in runs)
+        if single:
+            top = ('WALL (generate_events -o)', [o['wall'] for o in orch])
+            extra = [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch]),
+                     ('Gaps between jobs', [o['span'] - o['jobwall'] for o in orch]),
+                     ('Python before first job', [o['pre'] for o in orch]),
+                     ('Python after last job', [o['post'] for o in orch])]
+            table['subtitles'].append('single-core run: WALL = TOTAL + Job start/exit + Gaps between jobs + Python'
+                                      ' before first job + Python after last job')
+        else:
+            top = ('SUM OF JOB WALL TIMES', [o['jobwall'] for o in orch])
+            extra = [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch])]
+            table['subtitles'].append('multi-core run: SUM OF JOB WALL TIMES = TOTAL + Job start/exit'
+                                      ' (the python before/after the jobs is in the ORCHESTRATION table)')
+        table['subtitles'].append('Job start/exit: job wall time (ajob script) minus Fortran Total, summed over jobs;'
+                                  ' in F0/F1 it also includes the difference between CPU and wall time')
+        table['rows'] = [top] + table['rows'] + extra
     return mtt.render_text(table, prefix='FORTRAN TIMERS (summed over all channels)')
+
+
+def _orchestration(r):
+    """Wall, job span, time before/after the jobs, sum of job wall times and of Fortran Totals (None without jobtimes.txt)."""
+    starts = [s for s, e in r['jobs'].values() if s is not None]
+    ends = [e for s, e in r['jobs'].values()]
+    if not starts or not ends or len(starts) != len(ends):
+        return None
+    first, last = min(starts), max(ends)
+    return {'wall': r['end'] - r['start'], 'span': last - first, 'pre': first - r['start'], 'post': r['end'] - last,
+            'jobwall': sum(e - s for s, e in r['jobs'].values()),
+            'fortran': sum(c['total'] for c in r['channels'].values())}
 
 
 def channel_table(runs):
