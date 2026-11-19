@@ -91,60 +91,6 @@ def make_jpeg_async(args):
 
 
 #=================================================================================
-# MadVfold (arXiv:2609.23500): 'output DIR --vfold' overlays the files of
-# madvfold/overlay on the stock ones, and 'output DIR --vfold-with-tests'
-# also those of madvfold/overlay_test (development and test hooks).
-# Both overlay trees mirror the paths of the mg5amcnlo tree.
-#=================================================================================
-def vfold_overlays(opt):
-    """Return the overlay trees to apply, in order (later ones win)"""
-    roots = []
-    if opt.get('vfold'):
-        roots.append(pjoin(MG5DIR, 'madvfold', 'overlay'))
-    if opt.get('vfold_tests'):
-        roots.append(pjoin(MG5DIR, 'madvfold', 'overlay_test'))
-    return roots
-
-def vfold_file(opt, relpath, stockpath):
-    """Return the path of relpath (relative to the mg5amcnlo tree) in the last
-    overlay tree that contains it, or else stockpath"""
-    relpath = os.path.normpath(relpath)
-    for root in reversed(vfold_overlays(opt)):
-        if os.path.isfile(pjoin(root, relpath)):
-            return pjoin(root, relpath)
-    return stockpath
-
-def vfold_linkfiles(opt):
-    """Files of SubProcesses that the P directories must also link, if --vfold"""
-    if not opt.get('vfold'):
-        return []
-    return ['vfold_tests.inc', 'vfold_mode.f90', 'vfold_cpu_time.c',
-            'vfold_rng_hash.c', 'vfold_rng_slots.f90', 'vfold_born_batch.f90',
-            'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp', 'vfold_limits.h']
-
-def vfold_limit(opt, name):
-    """Return the integer value of '#define <name> <value>' in vfold_limits.h
-    (step 16k: the limits shared by C++, Fortran and python are defined only
-    there, e.g. VFOLD_MAX_REAL_LIBS)"""
-    relpath = pjoin('Template', 'NLO', 'SubProcesses', 'vfold_limits.h')
-    path = vfold_file(opt, relpath, None)
-    if path is None:
-        raise MadGraph5Error('MadVfold: %s not found in the overlay trees' % relpath)
-    for line in open(path):
-        match = re.match(r'\s*#\s*define\s+%s\s+(\d+)\b' % name, line)
-        if match:
-            return int(match.group(1))
-    raise MadGraph5Error('MadVfold: no #define %s in %s' % (name, path))
-
-def vfold_copy_template(opt, dir_path):
-    """Overlay the Template/NLO files of the overlay trees on dir_path"""
-    for root in vfold_overlays(opt):
-        if os.path.isdir(pjoin(root, 'Template', 'NLO')):
-            logger.info('MadVfold: overlay %s' % pjoin(root, 'Template', 'NLO'))
-            misc.copytree(pjoin(root, 'Template', 'NLO'), dir_path)
-
-
-#=================================================================================
 # Class for used of the (non-optimized) Loop process
 #=================================================================================
 class ProcessExporterFortranFKS(loop_exporters.LoopProcessExporterFortranSA):
@@ -180,8 +126,10 @@ class ProcessExporterFortranFKS(loop_exporters.LoopProcessExporterFortranSA):
             misc.copytree(os.path.join(mgme_dir, 'Template', 'NLO'), dir_path, True)
             # misc.copytree since dir_path already exists
             misc.copytree(pjoin(self.mgme_dir, 'Template', 'Common'),dir_path)
-            # MadVfold: overlay the vfold Template/NLO files, if requested
-            vfold_copy_template(self.opt, dir_path)
+            # MadVfold: overlay the vfold Template/NLO files
+            if self.opt.get('vfold'):
+                from madvfold.python import vfold_codegen
+                vfold_codegen.copy_template(self.opt, dir_path)
             
         elif not os.path.isfile(os.path.join(dir_path, 'TemplateVersion.txt')):
             if not mgme_dir:
@@ -335,11 +283,12 @@ class ProcessExporterFortranFKS(loop_exporters.LoopProcessExporterFortranSA):
     # I put it here not in optimized one, because I want to use the same make_opts.inc
     def write_make_opts(self, writer, link_tir_libs,tir_libs):
         """ Create the file make_opts which links to the TIR libraries."""
-        # MadVfold: use the vfold version of the file, if requested
-        file = open(vfold_file(self.opt,
-                               pjoin('Template','NLO','Source','make_opts.inc'),
-                               os.path.join(self.mgme_dir,'Template','NLO',
-                                            'Source','make_opts.inc'))).read()
+        file = open(os.path.join(self.mgme_dir,'Template','NLO',
+                                 'Source','make_opts.inc')).read()  
+        # MadVfold: the vfold version of the file
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            file = vfold_codegen.overlay_text(self.opt, pjoin('Template','NLO','Source','make_opts.inc'), file)
         replace_dict={}
         replace_dict['link_tir_libs']=' '.join(link_tir_libs)
         if 'collier' in replace_dict['link_tir_libs']:
@@ -396,23 +345,28 @@ class ProcessExporterFortranFKS(loop_exporters.LoopProcessExporterFortranSA):
                                  self.dir_path+'/bin/internal/me5_logging.conf')
         
         for cp_file in files_to_copy:
-            # MadVfold: use the vfold version of the file, if requested
-            cp(vfold_file(self.opt, pjoin('madgraph', cp_file),
-                          pjoin(_file_path,cp_file)),
+            cp(pjoin(_file_path,cp_file),
                 pjoin(self.dir_path,'bin','internal',os.path.basename(cp_file)))
+        # MadVfold: the vfold versions of the files
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            vfold_codegen.copy_internal_files(self.opt, files_to_copy, pjoin(self.dir_path,'bin','internal'))
 
     def convert_model(self, model, wanted_lorentz = [], 
                                             wanted_couplings = [], **opts):
 
-        # MadVfold (step 16s): write Source/MODEL with the vfold subclass of
-        # UFO_model_to_mg4 (alphaS memo), if requested
+        # MadVfold: write Source/MODEL with the vfold model class (alphaS memo)
         if self.opt.get('vfold'):
-            import madgraph.iolibs.export_v4_vfold as export_v4_vfold
-            self.create_model_class = export_v4_vfold.VfoldUFO_model_to_mg4
+            from madvfold.python import vfold_codegen
+            vfold_codegen.use_vfold_model_class()
         # npwave (if any) is deliberately not forwarded: the FKS output has no
         # dual-number HELAS library.
         super(ProcessExporterFortranFKS,self).convert_model(model, 
                                                wanted_lorentz, wanted_couplings)
+        # MadVfold: back to the stock model class
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            vfold_codegen.use_stock_model_class()
         
         IGNORE_PATTERNS = ('*.pyc','*.dat','*.py~')
         try:
@@ -737,10 +691,10 @@ class ProcessExporterFortranFKS(loop_exporters.LoopProcessExporterFortranSA):
                                  writers.FortranWriter(filename_lum),
                                    matrix_element, sqsorders_list,
                                    fortran_model)
-        # MadVfold: the cudacpp Real library of each nFKSprocess, if requested
+        # MadVfold: the cudacpp Real library of each nFKSprocess
         if self.opt.get('vfold'):
-            self.write_vfold_real_me_chooser(
-                writers.FortranWriter('vfold_real_me_chooser.f'), matrix_element)
+            from madvfold.python import vfold_codegen
+            vfold_codegen.write_real_me_chooser(self.opt, writers.FortranWriter('vfold_real_me_chooser.f'), matrix_element)
 
         filename = 'nexternal.inc'
         (nexternal, ninitial) = matrix_element.get_nexternal_ninitial()
@@ -888,9 +842,10 @@ class ProcessExporterFortranFKS(loop_exporters.LoopProcessExporterFortranSA):
         else:
             linkfiles.append('ewsudakov_functions_dummy.f')
 
-        # MadVfold: also link the vfold files, if requested
-        linkfiles += vfold_linkfiles(self.opt)
-
+        # MadVfold: also link the vfold files
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            linkfiles += vfold_codegen.linkfiles()
         for file in linkfiles:
             ln('../' + file , '.')
         os.system("ln -s ../../Cards/param_card.dat .")
@@ -2021,44 +1976,6 @@ This typically happens when using the 'low_mem_multicore_nlo_generation' NLO gen
         return 0
 
 
-    def write_vfold_real_me_chooser(self, writer, matrix_element):
-        """MadVfold: write vfold_real_me_chooser.f, where NFKS_REAL_LIBRARY(n)
-        is the index N of the cudacpp library real<N> (built from matrix_<N>.f,
-        see vfold/genCudacppSpec.sh) which computes in mode C the real-emission
-        ME of nFKSprocess n: same loop as SMATRIX_REAL in write_real_wrappers"""
-        # Step 16k: fail if there are more real processes than cudacpp libraries
-        if matrix_element.real_processes:
-            n_me_max = max(info['n_me'] for info in matrix_element.get_fks_info_list())
-            max_real_libs = vfold_limit(self.opt, 'VFOLD_MAX_REAL_LIBS')
-            if n_me_max > max_real_libs:
-                raise MadGraph5Error('MadVfold: %s has %d real-emission processes,'
-                    ' but at most %d are supported (VFOLD_MAX_REAL_LIBS in vfold_limits.h)' % (
-                    matrix_element.born_me.get('processes')[0].shell_string(),
-                    n_me_max, max_real_libs))
-        text = """integer function nfks_real_library(nfksprocess)
-            implicit none
-            integer nfksprocess
-            """
-        if matrix_element.real_processes:
-            for n, info in enumerate(matrix_element.get_fks_info_list()):
-                text += """if (nfksprocess.eq.%(n)d) then
-                    nfks_real_library = %(n_me)d
-                    else""" % {'n': n + 1, 'n_me' : info['n_me']}
-            text += """
-                write(*,*) 'ERROR: invalid n in NFKS_REAL_LIBRARY :', nfksprocess
-                stop\n endif
-                return \n end
-                """
-        else:
-            text += """
-                nfks_real_library = 0
-                return
-                end
-                """
-        writer.writelines(text)
-        return 0
-
-
     def draw_feynman_diagrams(self, matrix_element):
         """Create the ps files containing the feynman diagrams for the born process,
         as well as for all the real emission processes"""
@@ -2444,17 +2361,19 @@ This typically happens when using the 'low_mem_multicore_nlo_generation' NLO gen
             file = open(pjoin(_file_path, \
             'iolibs/template_files/bornmatrix_splitorders_fks.inc')).read()
         elif proc_type=='born_links':
-            # MadVfold: use the vfold version of the file, if requested
-            file = open(vfold_file(self.opt,
-            pjoin('madgraph','iolibs','template_files','bornmatrix_colorlinks_fks.inc'),
-            pjoin(_file_path, \
-            'iolibs/template_files/bornmatrix_colorlinks_fks.inc'))).read()
+            file = open(pjoin(_file_path, \
+            'iolibs/template_files/bornmatrix_colorlinks_fks.inc')).read()
+            # MadVfold: the vfold version of the file
+            if self.opt.get('vfold'):
+                from madvfold.python import vfold_codegen
+                file = vfold_codegen.overlay_text(self.opt, pjoin('madgraph','iolibs','template_files','bornmatrix_colorlinks_fks.inc'), file)
         elif proc_type=='bhel':
-            # MadVfold: use the vfold version of the file, if requested
-            file = open(vfold_file(self.opt,
-            pjoin('madgraph','iolibs','template_files','born_hel_splitorders_fks.inc'),
-            pjoin(_file_path, \
-            'iolibs/template_files/born_hel_splitorders_fks.inc'))).read()
+            file = open(pjoin(_file_path, \
+            'iolibs/template_files/born_hel_splitorders_fks.inc')).read()
+            # MadVfold: the vfold version of the file
+            if self.opt.get('vfold'):
+                from madvfold.python import vfold_codegen
+                file = vfold_codegen.overlay_text(self.opt, pjoin('madgraph','iolibs','template_files','born_hel_splitorders_fks.inc'), file)
         elif proc_type=='real':
             file = open(pjoin(_file_path, \
             'iolibs/template_files/realmatrix_splitorders_fks.inc')).read()
@@ -3213,29 +3132,27 @@ Parameters              %(params)s\n\
             call = 'call sb_sf_link(p_born,%(ilink)d,wgt_col)'
         else:
             call = 'call sb_sf_%(ilink)3.3d(p_born,wgt_col)'
+        # MadVfold: link ilink from the served points if available (step 11y)
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            call = vfold_codegen.sborn_sf_link_call(call)
          
         for i, c_link in enumerate(color_links):
             ilink = i+1
             iff = {True : 'if', False : 'elseif'}[i==0]
             m, n = c_link['link']
-            # MadVfold: link ilink from the served points if available (step 11y)
-            if self.opt.get('vfold'):
-                call_sb_sf = ("if (bsf_served) then\n\
-                    call vfold_bsf_served_link(%(ilink)d,wgt_col)\n\
-                    else\n" + call + "\n\
-                    endif\n") % {'ilink': ilink}
-            else:
-                call_sb_sf = call % {'ilink': ilink} + "\n"
             if m != n:
                 replace_dict['iflines_col'] += \
                 "c link partons %(m)d and %(n)d \n\
-                    %(iff)s ((m.eq.%(m)d .and. n.eq.%(n)d).or.(m.eq.%(n)d .and. n.eq.%(m)d)) then \n" \
-                    % {'m':m, 'n': n, 'iff': iff} + call_sb_sf
+                    %(iff)s ((m.eq.%(m)d .and. n.eq.%(n)d).or.(m.eq.%(n)d .and. n.eq.%(m)d)) then \n\
+                    " % {'m':m, 'n': n, 'iff': iff} + \
+                    call % {'ilink': ilink} + "\n"
             else:
                 replace_dict['iflines_col'] += \
                 "c link partons %(m)d and %(n)d \n\
-                    %(iff)s (m.eq.%(m)d .and. n.eq.%(n)d) then \n" \
-                    % {'m':m, 'n': n, 'iff': iff} + call_sb_sf
+                    %(iff)s (m.eq.%(m)d .and. n.eq.%(n)d) then \n\
+                    " % {'m':m, 'n': n, 'iff': iff} + \
+                    call % {'ilink': ilink} + "\n"
 
         
         if replace_dict['iflines_col']:
@@ -3244,40 +3161,18 @@ Parameters              %(params)s\n\
             # this is when no color links are there
             replace_dict['iflines_col'] += 'write(*,*) \'Error in sborn_sf, no color links\'\nstop\n'
 
-        # MadVfold: use the vfold version of the file, if requested
-        file = open(vfold_file(self.opt,
-                          pjoin('madgraph','iolibs','template_files','sborn_sf_fks.inc'),
-                          os.path.join(_file_path, \
-                          'iolibs/template_files/sborn_sf_fks.inc'))).read()
+        file = open(os.path.join(_file_path, \
+                          'iolibs/template_files/sborn_sf_fks.inc')).read()
+        # MadVfold: the vfold version of the file
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            file = vfold_codegen.overlay_text(self.opt, pjoin('madgraph','iolibs','template_files','sborn_sf_fks.inc'), file)
         file = file % replace_dict
         writer.writelines(file)
-
-        # MadVfold: the number of colour-linked Borns, i.e. of the links in the
-        # served points (vfold_born_batch.f90), if requested: it must be the
-        # number of links computed by the cudacpp Born library (both from
-        # fks_common.find_color_links on the Born legs, in the same order)
-        # Step 14g: also the index, for each Born leg, of its ANS(2) in the served
-        # points, for the possible massless mothers of an FKS splitting, i.e.
-        # the massless coloured legs, also in the initial state (0 for the other legs): these
-        # must be the same legs as in the cudacpp Born library (vfold_bornextras.py)
+        # MadVfold: the colour links in the served points (vfold_born_batch.f90)
         if self.opt.get('vfold'):
-            process = me.get('processes')[0]
-            model = process.get('model')
-            ans2_index = []
-            nans2 = 0
-            for leg in process.get('legs'):
-                particle = model.get_particle(leg.get('id'))
-                if particle.get('mass').lower() == 'zero' \
-                        and particle.get('color') != 1:
-                    nans2 += 1
-                    ans2_index.append(nans2)
-                else:
-                    ans2_index.append(0)
-            writers.FortranWriter('vfold_bsf.inc').writelines(
-                'integer vfold_nbsf\nparameter (vfold_nbsf=%d)\n' % nlinks + \
-                'integer vfold_nans2\nparameter (vfold_nans2=%d)\n' % nans2 + \
-                'integer vfold_ans2_index(%d)\n' % len(ans2_index) + \
-                'data vfold_ans2_index /%s/\n' % ','.join(['%d' % i for i in ans2_index]))
+            from madvfold.python import vfold_codegen
+            vfold_codegen.write_bsf_inc(me, nlinks)
 
     
     def get_born_color_link_dict(self, matrix_element):
@@ -5339,8 +5234,10 @@ class ProcessOptimizedExporterFortranFKS(loop_exporters.LoopProcessOptimizedExpo
             # misc.copytree since dir_path already exists
             misc.copytree(pjoin(self.mgme_dir, 'Template', 'Common'),
                                dir_path)
-            # MadVfold: overlay the vfold Template/NLO files, if requested
-            vfold_copy_template(self.opt, dir_path)
+            # MadVfold: overlay the vfold Template/NLO files
+            if self.opt.get('vfold'):
+                from madvfold.python import vfold_codegen
+                vfold_codegen.copy_template(self.opt, dir_path)
 
         elif not os.path.isfile(os.path.join(dir_path, 'TemplateVersion.txt')):
             if not mgme_dir:

@@ -24,5 +24,5 @@ The Fortran test hooks are not in this tree, but in the files of
 
 The copy of `Template/NLO/Source/make_opts.inc` in this tree only adds
 build options for the timing tests (`-Wa,-mbranches-within-32B-boundaries`,
-see road B step 11t), which `write_make_opts` in `export_fks.py` uses to
-write `Source/make_opts`.
+see road B step 11t), which `write_make_opts` in `export_fks.py` uses
+(through its MadVfold hook) to write `Source/make_opts`.

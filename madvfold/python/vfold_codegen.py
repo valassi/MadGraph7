@@ -1,0 +1,253 @@
+################################################################################
+#
+# Copyright (C) 2026 CERN.
+# Licensed under the GNU Lesser General Public License (version 3 or later).
+# Created by A. Valassi (Nov 2026) for project MadVfold (arXiv:2609.23500).
+#
+# MadVfold code generation (step 16t): all the vfold code of the stock code
+# generator. This module is imported only by 'output DIR --vfold' (or
+# --vfold-with-tests): the stock files only call it from short hooks marked
+# 'MadVfold', each inside an 'if vfold' block, in
+# - madgraph/interface/amcatnlo_interface.py (the new options of output),
+# - madgraph/iolibs/export_fks.py (the installation of the overlays).
+#
+# 'output DIR --vfold' overlays the files of madvfold/overlay on the stock
+# ones, and 'output DIR --vfold-with-tests' also those of madvfold/overlay_test
+# (development and test hooks). Both overlay trees mirror the paths of the
+# MadGraph7 tree.
+#
+################################################################################
+"""MadVfold code generation: the vfold code of the stock code generator"""
+
+import logging
+import os
+import re
+import subprocess
+
+import madgraph.various.misc as misc
+import madgraph.iolibs.file_writers as writers
+from madgraph.iolibs.files import cp
+from madgraph import MadGraph5Error, MG5DIR
+
+pjoin = os.path.join
+logger = logging.getLogger('madgraph.export_fks')
+
+#===============================================================================
+# The overlays
+#===============================================================================
+
+def overlays(opt):
+    """Return the overlay trees to apply, in order (later ones win)"""
+    roots = []
+    if opt.get('vfold'):
+        roots.append(pjoin(MG5DIR, 'madvfold', 'overlay'))
+    if opt.get('vfold_tests'):
+        roots.append(pjoin(MG5DIR, 'madvfold', 'overlay_test'))
+    return roots
+
+def overlay_file(opt, relpath, stockpath):
+    """Return the path of relpath (relative to the MadGraph7 tree) in the last
+    overlay tree that contains it, or else stockpath"""
+    relpath = os.path.normpath(relpath)
+    for root in reversed(overlays(opt)):
+        if os.path.isfile(pjoin(root, relpath)):
+            return pjoin(root, relpath)
+    return stockpath
+
+def overlay_text(opt, relpath, stocktext):
+    """Return the contents of relpath (relative to the MadGraph7 tree) in the
+    last overlay tree that contains it, or else stocktext (the contents of
+    the stock file, already read by the caller)"""
+    path = overlay_file(opt, relpath, None)
+    if path is None:
+        return stocktext
+    return open(path).read()
+
+def copy_template(opt, dir_path):
+    """Overlay the Template/NLO files of the overlay trees on dir_path"""
+    for root in overlays(opt):
+        if os.path.isdir(pjoin(root, 'Template', 'NLO')):
+            logger.info('MadVfold: overlay %s' % pjoin(root, 'Template', 'NLO'))
+            misc.copytree(pjoin(root, 'Template', 'NLO'), dir_path)
+
+def copy_internal_files(opt, files_to_copy, internal_dir):
+    """Overwrite the python files copied into bin/internal (files_to_copy,
+    relative to madgraph/) with their versions in the overlay trees"""
+    for cp_file in files_to_copy:
+        path = overlay_file(opt, pjoin('madgraph', cp_file), None)
+        if path is not None:
+            cp(path, pjoin(internal_dir, os.path.basename(cp_file)))
+
+def linkfiles():
+    """Files of SubProcesses that the P directories must also link"""
+    return ['vfold_tests.inc', 'vfold_mode.f90', 'vfold_cpu_time.c',
+            'vfold_rng_hash.c', 'vfold_rng_slots.f90', 'vfold_born_batch.f90',
+            'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp', 'vfold_limits.h']
+
+def limit(opt, name):
+    """Return the integer value of '#define <name> <value>' in vfold_limits.h
+    (step 16k: the limits shared by C++, Fortran and python are defined only
+    there, e.g. VFOLD_MAX_REAL_LIBS)"""
+    relpath = pjoin('Template', 'NLO', 'SubProcesses', 'vfold_limits.h')
+    path = overlay_file(opt, relpath, None)
+    if path is None:
+        raise MadGraph5Error('MadVfold: %s not found in the overlay trees' % relpath)
+    for line in open(path):
+        match = re.match(r'\s*#\s*define\s+%s\s+(\d+)\b' % name, line)
+        if match:
+            return int(match.group(1))
+    raise MadGraph5Error('MadVfold: no #define %s in %s' % (name, path))
+
+#===============================================================================
+# The model (Source/MODEL, step 16s): see vfold_model.py
+#===============================================================================
+
+def use_vfold_model_class():
+    """Make export_v4.ProcessExporterFortran.convert_model write Source/MODEL
+    with the vfold subclass of UFO_model_to_mg4 (until use_stock_model_class
+    is called). The subclass also behaves as the stock class unless the
+    'vfold' option is set, so this is harmless if it is not undone"""
+    import madgraph.iolibs.export_v4 as export_v4
+    from madvfold.python import vfold_model
+    export_v4.UFO_model_to_mg4 = vfold_model.VfoldUFO_model_to_mg4
+
+def use_stock_model_class():
+    """Undo use_vfold_model_class"""
+    import madgraph.iolibs.export_v4 as export_v4
+    from madvfold.python import vfold_model
+    export_v4.UFO_model_to_mg4 = vfold_model.StockUFO_model_to_mg4
+
+#===============================================================================
+# The P directories
+#===============================================================================
+
+def write_real_me_chooser(opt, writer, matrix_element):
+    """Write vfold_real_me_chooser.f, where NFKS_REAL_LIBRARY(n) is the index
+    N of the cudacpp library real<N> (built from matrix_<N>.f, see
+    vfold/genCudacppSpec.sh) which computes in mode C the real-emission ME of
+    nFKSprocess n: same loop as SMATRIX_REAL in write_real_wrappers"""
+    # Step 16k: fail if there are more real processes than cudacpp libraries
+    if matrix_element.real_processes:
+        n_me_max = max(info['n_me'] for info in matrix_element.get_fks_info_list())
+        max_real_libs = limit(opt, 'VFOLD_MAX_REAL_LIBS')
+        if n_me_max > max_real_libs:
+            raise MadGraph5Error('MadVfold: %s has %d real-emission processes,'
+                ' but at most %d are supported (VFOLD_MAX_REAL_LIBS in vfold_limits.h)' % (
+                matrix_element.born_me.get('processes')[0].shell_string(),
+                n_me_max, max_real_libs))
+    text = """integer function nfks_real_library(nfksprocess)
+        implicit none
+        integer nfksprocess
+        """
+    if matrix_element.real_processes:
+        for n, info in enumerate(matrix_element.get_fks_info_list()):
+            text += """if (nfksprocess.eq.%(n)d) then
+                nfks_real_library = %(n_me)d
+                else""" % {'n': n + 1, 'n_me' : info['n_me']}
+        text += """
+            write(*,*) 'ERROR: invalid n in NFKS_REAL_LIBRARY :', nfksprocess
+            stop\n endif
+            return \n end
+            """
+    else:
+        text += """
+            nfks_real_library = 0
+            return
+            end
+            """
+    writer.writelines(text)
+    return 0
+
+def sborn_sf_link_call(call):
+    """The call of colour-linked Born ilink in sborn_sf.f: from the served
+    points if available (step 11y), else the stock call"""
+    return "if (bsf_served) then\n\
+        call vfold_bsf_served_link(%(ilink)d,wgt_col)\n\
+        else\n" + call + "\n\
+        endif"
+
+def write_bsf_inc(me, nlinks):
+    """Write vfold_bsf.inc: the number of colour-linked Borns, i.e. of the
+    links in the served points (vfold_born_batch.f90), which must be the
+    number of links computed by the cudacpp Born library (both from
+    fks_common.find_color_links on the Born legs, in the same order).
+    Step 14g: also the index, for each Born leg, of its ANS(2) in the served
+    points, for the possible massless mothers of an FKS splitting, i.e. the
+    massless coloured legs, also in the initial state (0 for the other legs):
+    these must be the same legs as in the cudacpp Born library
+    (vfold_bornextras.py)"""
+    process = me.get('processes')[0]
+    model = process.get('model')
+    ans2_index = []
+    nans2 = 0
+    for leg in process.get('legs'):
+        particle = model.get_particle(leg.get('id'))
+        if particle.get('mass').lower() == 'zero' \
+                and particle.get('color') != 1:
+            nans2 += 1
+            ans2_index.append(nans2)
+        else:
+            ans2_index.append(0)
+    writers.FortranWriter('vfold_bsf.inc').writelines(
+        'integer vfold_nbsf\nparameter (vfold_nbsf=%d)\n' % nlinks + \
+        'integer vfold_nans2\nparameter (vfold_nans2=%d)\n' % nans2 + \
+        'integer vfold_ans2_index(%d)\n' % len(ans2_index) + \
+        'data vfold_ans2_index /%s/\n' % ','.join(['%d' % i for i in ans2_index]))
+
+#===============================================================================
+# The output command (amcatnlo_interface.py)
+#===============================================================================
+
+def check_version():
+    """The overlays are patched copies of the MadGraph7 0.2.1 templates
+    (madvfold/overlay*), so they cannot be used with any other version"""
+    if misc.get_pkg_info()['version'] != '0.2.1':
+        raise MadGraph5Error('MadVfold: output --vfold requires '
+                             'MadGraph7 0.2.1, this is version %s'
+                             % misc.get_pkg_info()['version'])
+
+def after_output(cmd, vfold_tests):
+    """The vfold steps of the output command after the stock export: cmd is
+    the amcatnlo interface (with cmd._export_dir, cmd._curr_model and
+    cmd._fks_multi_proc)"""
+    # The widths of the coloured particles in the initial and final states
+    # are set to zero in the param_card: MG5 does the same when it launches an
+    # NLO run (see 'gauge cancellation' in common_run_interface.py), but only
+    # in the Fortran param_card.inc, while the cudacpp libraries of mode C read
+    # the param_card
+    zero_widths_in_param_card(cmd)
+    # Generate and build the cudacpp libraries for mode C
+    # (if the cudacpp plugin is installed, else only a warning)
+    gencc = pjoin(cmd._export_dir, 'vfold', 'generateCudacpp.sh')
+    logger_cmd.info('MadVfold: run %s' % gencc)
+    if subprocess.call([gencc] + (['-tests'] if vfold_tests else []) + [MG5DIR]) != 0:
+        raise MadGraph5Error('MadVfold: %s failed' % gencc)
+    # Prepare the directory for the vfold tests, if requested
+    if vfold_tests:
+        setup = pjoin(MG5DIR, 'madvfold', 'test', 'setupVfoldTests.sh')
+        logger_cmd.info('MadVfold: run %s %s' % (setup, cmd._export_dir))
+        if subprocess.call([setup, cmd._export_dir]) != 0:
+            raise MadGraph5Error('MadVfold: %s failed' % setup)
+
+logger_cmd = logging.getLogger('cmdprint') # as in amcatnlo_interface.py
+
+def zero_widths_in_param_card(cmd):
+    """Set to zero in the param_card the widths of the coloured particles
+    in the initial and final states, as MG5 does for the Fortran code of NLO
+    runs"""
+    pdgs = set()
+    for born in cmd._fks_multi_proc.get('born_processes'):
+        for leg in born.born_amp.get('process').get('legs'):
+            particle = cmd._curr_model.get_particle(leg.get('id'))
+            if particle.get('color') != 1 and particle.get('width').lower() != 'zero':
+                pdgs.add(abs(particle.get('pdg_code')))
+    for pdg in sorted(pdgs):
+        logger_cmd.info('MadVfold: the width of the particle with PDG id %d is set to zero' % pdg)
+    for card in ['param_card.dat', 'param_card_default.dat']:
+        path = pjoin(cmd._export_dir, 'Cards', card)
+        text = open(path).read()
+        for pdg in sorted(pdgs):
+            text, nsub = re.subn(r'(?mi)^(DECAY\s+%d\s+)\S+' % pdg, r'\g<1>0.000000e+00', text)
+            if nsub != 1:
+                raise MadGraph5Error('MadVfold: no width for PDG id %d in %s' % (pdg, path))
+        open(path, 'w').write(text)

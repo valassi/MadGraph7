@@ -98,7 +98,7 @@ module vfold_real_batch
   ! Step 16k: MAX_REAL_LIBS is VFOLD_MAX_REAL_LIBS in vfold_limits.h
   ! (included at the top of this file, which is preprocessed with -cpp),
   ! the same as kMaxRealLibs in vfold_cudacpp_dispatcher.cpp and as the
-  ! limit checked at code generation by madgraph/iolibs/export_fks.py.
+  ! limit checked at code generation by madvfold/python/vfold_codegen.py.
   integer, parameter, public :: MAX_REAL_LIBS = VFOLD_MAX_REAL_LIBS
   integer*8, public, save :: bridge_real_batch(MAX_REAL_LIBS) = 0
   ! Step 8c: memoised FBRIDGE_REAL_LIBRARY_EXISTS (missing libraries fall

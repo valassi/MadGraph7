@@ -2366,9 +2366,7 @@ param_card.inc: ../Cards/param_card.dat\n\t../bin/madevent --allow-stdin treatca
         model_opts = self.opt + self.proc_characteristic
         model_opts['onia'] = getattr(self, 'has_boundstates', False)
         model_opts['boundstates'] = getattr(self, 'boundstates', [])
-        # MadVfold: an exporter may choose its own subclass of UFO_model_to_mg4
-        # (as create_model_class in export_cpp.py), see export_fks.py
-        model_builder = getattr(self, 'create_model_class', UFO_model_to_mg4)(model, write_dir, model_opts)
+        model_builder = UFO_model_to_mg4(model, write_dir, model_opts)
         model_builder.build(wanted_couplings)
 
         # Backup the loop and dual modes, because they can be changed in what follows.
