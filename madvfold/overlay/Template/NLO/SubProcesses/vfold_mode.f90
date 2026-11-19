@@ -244,6 +244,25 @@ contains
     if (vfold_foldfirst_start.eq.0) vfold_foldfirst_start = huge(vfold_foldfirst_start)
   end function vfold_foldfirst_start
 
+  ! Step 16s: alphaS memo in UPDATE_AS_PARAM (Source/MODEL/vfold_asmemo.f):
+  ! on in F2, F and C, off in the reference modes F0/F1 (no switch, as for
+  ! the Born memo). Call after setup_av_me_mode.
+  subroutine setup_av_asmemo
+    implicit none
+    integer :: ion
+    ion = 1
+    if (vfold_is_reference_mode()) ion = 0
+    call vfold_asmemo_seton(ion)
+  end subroutine setup_av_asmemo
+
+  ! Step 16s: hits and misses of the alphaS memo (Source/MODEL/vfold_asmemo.f)
+  subroutine vfold_print_asmemo_stats
+    implicit none
+    integer(8) :: vfas_nhit, vfas_nmiss
+    common /vfold_asmemo_stats/ vfas_nhit, vfas_nmiss
+    write(6,*) 'AV: vfold_asmemo hits, misses: ', vfas_nhit, vfas_nmiss
+  end subroutine vfold_print_asmemo_stats
+
   subroutine setup_av_vecsize_used
     implicit none
     character(len=10) :: getenvvalue

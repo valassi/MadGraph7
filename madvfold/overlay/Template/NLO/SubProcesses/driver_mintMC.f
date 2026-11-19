@@ -178,6 +178,7 @@ c
       call setup_av_me_mode ! AV (road B step 1): F0/F1/F2/F/C
       call setup_av_mg7bornnoopt ! AV (step 15b): stock Born reuse off?
       call setup_av_sumident_hash ! AV (step 16p): hash in sum_identical_contributions
+      call setup_av_asmemo ! AV (step 16s): alphaS memo in UPDATE_AS_PARAM
       call setup_av_foldfirst ! AV (step 16p 2/2): fold-first loops in fks_singular.f
       call check_av_cpu_time ! AV (road B step 11b): timers vs reference modes
       call setup_av_vecsize_used ! AV (road B step 7b): cudacpp bridge chunk size
@@ -464,6 +465,7 @@ c but keep the original unconditional call in the reference modes F0/F1
       write(*,*) 'Time spent in Other_tasks : ',tOther
       write(*,*) 'Time spent in Total : ',tTot
       call vfold_print_warn_counters ! AV (step 16i): number of warnings
+      call vfold_print_asmemo_stats ! AV (step 16s): alphaS memo hits
 
 
       !MZ (AV: only if ENV_FVZ_NDUMP>0, no empty dump.dat otherwise)
