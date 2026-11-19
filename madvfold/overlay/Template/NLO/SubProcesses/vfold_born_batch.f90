@@ -235,6 +235,13 @@ module vfold_born_batch
   integer, public, save :: sde_channelid_batch(VECSIZE_SDE_PROTO)
   integer, public, save :: sde_nfks_batch(VECSIZE_SDE_PROTO) ! step 14l: as nfks_batch (step 14c)
   double precision, public, save :: sde_g_batch(VECSIZE_SDE_PROTO)
+  ! Step 16q: for an initial-state FKS splitting of leg 2 (j_fks=2), the
+  ! MC counterterms (get_mbar in montecarlocounter.f) evaluate the Born at
+  ! the momenta of the SDE entry rotated by R_y(pi) (px and pz flipped),
+  ! unless a matrix-element frame is used or the Born is 2->1. In served
+  ! mode these rotated points are also bridge-evaluated with the SDE batch
+  ! (vfold_served_evaluate_sde): else each get_mbar call is a scalar SBORN.
+  logical, public, save :: sde_rot_batch(VECSIZE_SDE_PROTO)
   double precision, public, save :: sde_nomc_mes_batch(VECSIZE_SDE_PROTO)
   double precision, public, save :: sde_mc_mes_batch(VECSIZE_SDE_PROTO)
   integer, public, save :: sde_batch_count = 0
@@ -603,6 +610,8 @@ contains
     double precision, intent(in) :: g_in
     integer :: nfksprocess
     common/c_nfksprocess/nfksprocess
+    integer :: i_fks, j_fks ! step 16q
+    common/fks_indices/i_fks, j_fks
     integer :: islot
     if (sde_batch_count.ge.VECSIZE_SDE_PROTO) then
       write(6,*) 'ERROR vfold_stash_sde: batch full, VECSIZE_SDE_PROTO=', &
@@ -615,6 +624,7 @@ contains
     sde_channelid_batch(islot) = channelid
     sde_nfks_batch(islot) = nfksprocess
     sde_g_batch(islot) = g_in
+    sde_rot_batch(islot) = (j_fks.eq.2 .and. nexternal-1.ne.3) ! step 16q (as in get_mbar)
   end subroutine vfold_stash_sde
 
   ! Road B step 7c+7d: evaluate numerators and denominators of all
@@ -1097,8 +1107,10 @@ contains
     double precision :: gg(VECSIZE_BORN_PROTO), mes(VECSIZE_BORN_PROTO)
     double precision :: rnd(VECSIZE_BORN_PROTO), x(SV_NBX, VECSIZE_BORN_PROTO)
     integer :: isel(VECSIZE_BORN_PROTO)
-    integer :: i, k, n, ipad, status
-    logical :: dup
+    integer :: i, k, n, ipad, status, irot
+    logical :: dup, boosted
+    double precision :: pc(0:3, nexternal-1), pboost(0:3,2)
+    external me_frame_born_boost
     if (bridge_born_batch.eq.0) then
       call vfold_tbridge_start ! step 11j
       call FBRIDGE_BORN_CREATE(bridge_born_batch, vfold_vecsize_used, nexternal-1, 4)
@@ -1108,28 +1120,42 @@ contains
     isel(1:vfold_vecsize_used) = 0
     n = 0
     do i = 1, sde_batch_count
-      if (vfold_served_find(sde_p_batch(0:3,1:nexternal-1,i), sde_g_batch(i))) cycle
-      ! Step 10b: served by rescaling (see vfold_sborn_gscale in vfold_mode.f90)
-      if (vfold_sborn_gscale.gt.0) then
-        if (vfold_served_find(sde_p_batch(0:3,1:nexternal-1,i), sde_g_batch(i), .true.)) cycle
-      endif
-      dup = .false.
-      do k = 1, n ! (the list is short: a few points per chunk)
-        if (gg(k).eq.sde_g_batch(i)) then
-          if (all(pp(0:3,1:nexternal-1,k).eq.sde_p_batch(0:3,1:nexternal-1,i))) then
-            dup = .true.
-            exit
+      ! step 16q: irot=1 is the rotated point of get_mbar (see sde_rot_batch)
+      do irot = 0, 1
+        if (irot.eq.0) then
+          pc(0:3,1:nexternal-1) = sde_p_batch(0:3,1:nexternal-1,i)
+        else
+          if (.not.sde_rot_batch(i)) cycle
+          call me_frame_born_boost(sde_p_batch(0:3,1:nexternal-1,i), pboost, boosted)
+          if (boosted) cycle
+          pc(0,1:nexternal-1) = sde_p_batch(0,1:nexternal-1,i)
+          pc(1,1:nexternal-1) = -sde_p_batch(1,1:nexternal-1,i)
+          pc(2,1:nexternal-1) = sde_p_batch(2,1:nexternal-1,i)
+          pc(3,1:nexternal-1) = -sde_p_batch(3,1:nexternal-1,i)
+        endif
+        if (vfold_served_find(pc, sde_g_batch(i))) cycle
+        ! Step 10b: served by rescaling (see vfold_sborn_gscale in vfold_mode.f90)
+        if (vfold_sborn_gscale.gt.0) then
+          if (vfold_served_find(pc, sde_g_batch(i), .true.)) cycle
+        endif
+        dup = .false.
+        do k = 1, n ! (the list is short: a few points per chunk)
+          if (gg(k).eq.sde_g_batch(i)) then
+            if (all(pp(0:3,1:nexternal-1,k).eq.pc(0:3,1:nexternal-1))) then
+              dup = .true.
+              exit
+            endif
           endif
+        enddo
+        if (dup) cycle
+        n = n + 1
+        pp(0:3,1:nexternal-1,n) = pc(0:3,1:nexternal-1)
+        gg(n) = sde_g_batch(i)
+        if (n.eq.vfold_vecsize_used) then
+          call flush_chunk
+          if (vfold_sborn_bridge.eq.0) return
         endif
       enddo
-      if (dup) cycle
-      n = n + 1
-      pp(0:3,1:nexternal-1,n) = sde_p_batch(0:3,1:nexternal-1,i)
-      gg(n) = sde_g_batch(i)
-      if (n.eq.vfold_vecsize_used .or. i.eq.sde_batch_count) then
-        call flush_chunk
-        if (vfold_sborn_bridge.eq.0) return
-      endif
     enddo
     if (n.gt.0) call flush_chunk
   contains
