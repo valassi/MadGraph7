@@ -2184,6 +2184,7 @@ c        contribution
       use extra_weights
       use FKSParams
       use mint_module, only: fixed_order
+      use vfold_mode, only: vfold_foldfirst_record ! AV step 16p (2/2)
       implicit none
       include 'nexternal.inc'
       include 'run.inc'
@@ -2320,6 +2321,7 @@ C for UPC processes set scale to Ellis-Sexton scale
       y_bst(icontr)=ybst_til_tolab
       shower_scale(icontr)=-99d9
       ifold_cnt(icontr)=ifold_counter
+      call vfold_foldfirst_record(icontr,ifold_counter) ! AV step 16p (2/2)
       icolour_con(1,1,icontr)=-1
       qcdpower(icontr)=QCD_power
       cpower(icontr)=wgtcpower
@@ -3460,12 +3462,15 @@ c icolour_con() information for that contribution equal to -1 (i.e., some
 c bogus value). We can check if complete_xmcsubt has been called by
 c checking if the first element of icolup_s is positive.
       use weight_lines
+      use vfold_mode, only: vfold_foldfirst_start ! AV step 16p (2/2)
       implicit none
       include 'nexternal.inc'
       integer i,iFKS,ifold_counter,ii,jj
       integer icolup_s(2,nexternal-1),icolup_h(2,nexternal)
       common /colour_connections/ icolup_s,icolup_h
-      do i=1,icontr
+c     AV step 16p (2/2): start from the first contribution of this fold
+c     (all the stock tests below are kept, so the result is the same)
+      do i=vfold_foldfirst_start(ifold_counter),icontr
          if (ifold_cnt(i).ne.ifold_counter) cycle
          if (nFKS(i).ne.iFKS) cycle
          if (H_event(i)) then
@@ -3497,6 +3502,7 @@ c Includes the shape function from the MC counter terms in the shower
 c starting scale. This function needs to be called (at least) once per
 c FKS configuration that is included in the current PS point.
       use weight_lines
+      use vfold_mode, only: vfold_foldfirst_start ! AV step 16p (2/2)
       implicit none
       include 'nexternal.inc'
       include 'run.inc'
@@ -3516,7 +3522,9 @@ c     Compute the shower starting scale including the shape function
       call set_shower_scale(p,iFKS*2,.true.)
 c loop over all the contributions and update the relevant ones
 c (i.e. when nFKS(i)=iFKS and ifold_cnt(i)=ifold_counter)
-      do i=1,icontr
+c     AV step 16p (2/2): start from the first contribution of this fold
+c     (all the stock tests below are kept, so the result is the same)
+      do i=vfold_foldfirst_start(ifold_counter),icontr
          if (ifold_cnt(i).ne.ifold_counter) cycle
          if (nFKS(i).ne.iFKS) cycle
          if (H_event(i)) then

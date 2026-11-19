@@ -102,6 +102,18 @@ module vfold_mode
   ! reference modes F0/F1, with no switch (see setup_av_sumident_hash).
   integer, public, save :: vfold_sumident_hash = 1
 
+  ! Step 16p (part 2/2): fold-first loops in fks_singular.f. The routines
+  ! set_colour_connections and include_shape_in_shower_scale are called once
+  ! per fold (and FKS configuration) and loop over all the contributions of
+  ! the kpoint so far, keeping those of the current fold: O(nfold^2) per
+  ! kpoint. add_wgt records the first contribution of each fold, and the two
+  ! loops start from it (all the stock tests are kept, so the result is the
+  ! same). 1 = on, 0 = off (stock loops): on in modes F2, F and C, off in
+  ! the reference modes F0/F1, with no switch (see setup_av_foldfirst).
+  integer, public, save :: vfold_foldfirst = 1
+  integer, parameter :: vfold_foldfirst_maxfold = 8192
+  integer, save :: vfold_foldfirst_icontr(vfold_foldfirst_maxfold) = 0
+
   ! Step 16i: quieter warnings. Some stock warnings may be printed very many
   ! times per job (e.g. 'Warning in get_cms_costh_fks' in fks_Sij.f, hundreds
   ! of thousands of times for p p > t t~ g). ENV_VFOLD_QUIETWARN: 0 = print
@@ -196,6 +208,41 @@ contains
     if (vfold_is_reference_mode()) vfold_sumident_hash = 0
     write(6,*) 'AV: vfold_sumident_hash=', vfold_sumident_hash
   end subroutine setup_av_sumident_hash
+
+  ! Step 16p (part 2/2): fold-first loops in fks_singular.f (see above):
+  ! on in F2, F and C, off in the reference modes F0/F1 (no switch, as for
+  ! the Born memo). Call after setup_av_me_mode.
+  subroutine setup_av_foldfirst
+    implicit none
+    vfold_foldfirst = 1
+    if (vfold_is_reference_mode()) vfold_foldfirst = 0
+    write(6,*) 'AV: vfold_foldfirst=', vfold_foldfirst
+  end subroutine setup_av_foldfirst
+
+  ! Step 16p (part 2/2): record that contribution icontr (added by add_wgt)
+  ! belongs to fold ifold (the contributions restart from 1 at each kpoint)
+  subroutine vfold_foldfirst_record(icontr, ifold)
+    implicit none
+    integer, intent(in) :: icontr, ifold
+    if (vfold_foldfirst.eq.0) return
+    if (icontr.eq.1) vfold_foldfirst_icontr(:) = 0
+    if (ifold.ge.1 .and. ifold.le.vfold_foldfirst_maxfold) then
+      if (vfold_foldfirst_icontr(ifold).eq.0) vfold_foldfirst_icontr(ifold) = icontr
+    endif
+  end subroutine vfold_foldfirst_record
+
+  ! Step 16p (part 2/2): the first contribution to loop over for fold ifold
+  ! (1 if fold-first is off or ifold is out of range; a fold without any
+  ! contribution yet gives an empty loop)
+  integer function vfold_foldfirst_start(ifold)
+    implicit none
+    integer, intent(in) :: ifold
+    vfold_foldfirst_start = 1
+    if (vfold_foldfirst.eq.0) return
+    if (ifold.lt.1 .or. ifold.gt.vfold_foldfirst_maxfold) return
+    vfold_foldfirst_start = vfold_foldfirst_icontr(ifold)
+    if (vfold_foldfirst_start.eq.0) vfold_foldfirst_start = huge(vfold_foldfirst_start)
+  end function vfold_foldfirst_start
 
   subroutine setup_av_vecsize_used
     implicit none
