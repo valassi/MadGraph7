@@ -404,6 +404,11 @@ class ProcessExporterFortranFKS(loop_exporters.LoopProcessExporterFortranSA):
     def convert_model(self, model, wanted_lorentz = [], 
                                             wanted_couplings = [], **opts):
 
+        # MadVfold (step 16s): write Source/MODEL with the vfold subclass of
+        # UFO_model_to_mg4 (alphaS memo), if requested
+        if self.opt.get('vfold'):
+            import madgraph.iolibs.export_v4_vfold as export_v4_vfold
+            self.create_model_class = export_v4_vfold.VfoldUFO_model_to_mg4
         # npwave (if any) is deliberately not forwarded: the FKS output has no
         # dual-number HELAS library.
         super(ProcessExporterFortranFKS,self).convert_model(model, 
