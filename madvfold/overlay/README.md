@@ -1,15 +1,22 @@
 # MadVfold overlay: vfold code
 
 Files installed by `output DIR --vfold` (and `--vfold-with-tests`), instead
-of the stock mg5amcnlo ones or in addition to them (see `vfold_overlays` in
-`madgraph/iolibs/export_fks.py`). Paths mirror the mg5amcnlo tree:
+of the stock mg5amcnlo ones or in addition to them (see `overlays` in
+`madvfold/python/vfold_codegen.py`). Paths mirror the mg5amcnlo tree:
 - `Template/NLO/...` is overlaid on the generated process directory;
 - `madgraph/<subdir>/<file>.py` replaces the copy in `bin/internal`;
 - `madgraph/iolibs/template_files/<file>` replaces the template used to
-  write the files of the P directories (only where `export_fks.py` asks
-  `vfold_file` for it: `born_hel_splitorders_fks.inc` for `born_hel.f`,
+  write the files of the P directories (only where a MadVfold hook in
+  `export_fks.py` asks `vfold_codegen.overlay_text` for it: `born_hel_splitorders_fks.inc` for `born_hel.f`,
   `bornmatrix_colorlinks_fks.inc` for `born.f`, `sborn_sf_fks.inc` for
   `sborn_sf.f`).
+
+All the vfold Python code of the code generator (step 16t) is in
+`madvfold/python` (`vfold_codegen.py`, and `vfold_model.py` for
+`Source/MODEL`), which is imported only by `output DIR --vfold`: the stock
+files `madgraph/interface/amcatnlo_interface.py` and
+`madgraph/iolibs/export_fks.py` only call it from short hooks marked
+`MadVfold`, each inside an `if vfold` block.
 
 Each patched stock file is first added here as a verbatim copy of the
 mg5amcnlo version it is based on, so that `git diff` against that commit

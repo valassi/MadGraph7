@@ -1,9 +1,16 @@
 ################################################################################
 #
-# MadVfold (arXiv:2609.23500): vfold extensions of the Fortran model export
-# (export_v4.UFO_model_to_mg4), used by 'output DIR --vfold' through the
-# create_model_class hook of export_v4.ProcessExporterFortran.convert_model
-# (set in export_fks.ProcessExporterFortranFKS.convert_model).
+# Copyright (C) 2026 CERN.
+# Licensed under the GNU Lesser General Public License (version 3 or later).
+# Created by A. Valassi (Nov 2026) for project MadVfold (arXiv:2609.23500).
+#
+# MadVfold: vfold extensions of the Fortran model export (Source/MODEL), i.e.
+# of export_v4.UFO_model_to_mg4 (step 16s). Imported only by 'output DIR
+# --vfold', whose convert_model hook in export_fks.py replaces the class
+# UFO_model_to_mg4 of export_v4.py by VfoldUFO_model_to_mg4 while the stock
+# convert_model writes Source/MODEL (see vfold_codegen.use_vfold_model_class).
+# VfoldUFO_model_to_mg4 behaves exactly as the stock class unless the
+# 'vfold' option is set.
 #
 # The methods overloaded here call the stock ones first and then add to, or
 # patch, the files that they have written: they never copy stock code, and
@@ -20,8 +27,12 @@ import madgraph.iolibs.export_v4 as export_v4
 
 pjoin = os.path.join
 
+# The stock class (export_v4.UFO_model_to_mg4 may later be replaced by the
+# vfold class, see vfold_codegen.use_vfold_model_class)
+StockUFO_model_to_mg4 = export_v4.UFO_model_to_mg4
 
-class VfoldUFO_model_to_mg4(export_v4.UFO_model_to_mg4):
+
+class VfoldUFO_model_to_mg4(StockUFO_model_to_mg4):
     """UFO_model_to_mg4 with the MadVfold alphaS memo (step 16s).
 
     UPDATE_AS_PARAM (couplings.f) recomputes the alpha_S dependent model
@@ -44,6 +55,8 @@ class VfoldUFO_model_to_mg4(export_v4.UFO_model_to_mg4):
         """Write couplings.f (stock), then add the memo calls to
         UPDATE_AS_PARAM and write vfold_asmemo.f"""
         super(VfoldUFO_model_to_mg4, self).create_couplings_main(nb_def_by_file)
+        if not self.opt.get('vfold'):
+            return
         if self.vfold_asmemo_supported():
             self.vfold_patch_update_as_param()
         self.vfold_write_asmemo()
@@ -51,6 +64,8 @@ class VfoldUFO_model_to_mg4(export_v4.UFO_model_to_mg4):
     def create_makeinc(self):
         """Write makeinc.inc (stock), then add vfold_asmemo.o"""
         super(VfoldUFO_model_to_mg4, self).create_makeinc()
+        if not self.opt.get('vfold'):
+            return
         path = pjoin(self.dir_path, 'makeinc.inc')
         text = open(path).read()
         assert text.count('MODEL = ') == 1, 'MadVfold: no unique MODEL list in makeinc.inc'
@@ -196,7 +211,7 @@ VFOLD_ASMEMO_COMMON = """      INTEGER VFAS_NSLOT, VFAS_NR, VFAS_NC
 """
 
 VFOLD_ASMEMO_CODE = """C     MadVfold (step 16s): memo of UPDATE_AS_PARAM (see couplings.f),
-C     written by madgraph/iolibs/export_v4_vfold.py.
+C     written by madvfold/python/vfold_model.py.
 C     The last VFAS_NSLOT calls are kept in slots keyed on (G, MU_R,
 C     UPDATELOOP): on a hit, VFOLD_ASMEMO_FIND restores the %(nvar)d variables
 C     that UPDATE_AS_PARAM assigns (%(nreal)d real, %(ncplx)d complex)
@@ -272,7 +287,7 @@ C     parameters (param_card) do not change after the first call.
 
 VFOLD_ASMEMO_STUB = """C     MadVfold (step 16s): no memo of UPDATE_AS_PARAM for this model (running
 C     parameters or LO vector API: the key G, MU_R, UPDATELOOP is incomplete),
-C     written by madgraph/iolibs/export_v4_vfold.py.
+C     written by madvfold/python/vfold_model.py.
 
       SUBROUTINE VFOLD_ASMEMO_SETON(ION)
       IMPLICIT NONE

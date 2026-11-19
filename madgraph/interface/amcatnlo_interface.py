@@ -934,15 +934,13 @@ Please also cite ref. 'arXiv:1804.10017' when using results from this code.
         noclean = '-noclean' in args
         force = '-f' in args 
         nojpeg = '-nojpeg' in args
-        # MadVfold (arXiv:2609.23500): vfold code (and development/test hooks)
+        # MadVfold (arXiv:2609.23500): the options --vfold and --vfold-with-tests
+        # (the vfold code generation is in madvfold/python/vfold_codegen.py)
         vfold_tests = '--vfold-with-tests' in args
         vfold = '--vfold' in args or vfold_tests
-        # MadVfold: the overlays are patched copies of the MadGraph7 0.2.1 templates
-        # (madvfold/overlay*), so they cannot be used with any other version
-        if vfold and misc.get_pkg_info()['version'] != '0.2.1':
-            raise MadGraph5Error('MadVfold: output --vfold requires '
-                                 'MadGraph7 0.2.1, this is version %s'
-                                 % misc.get_pkg_info()['version'])
+        if vfold:
+            from madvfold.python import vfold_codegen
+            vfold_codegen.check_version()
         main_file_name = ""
         try:
             main_file_name = args[args.index('-name') + 1]
@@ -960,8 +958,10 @@ Please also cite ref. 'arXiv:1804.10017' when using results from this code.
                       group_subprocesses=group_processes)
 
             self._curr_exporter.pass_information_from_cmd(self)
-            self._curr_exporter.opt['vfold'] = vfold
-            self._curr_exporter.opt['vfold_tests'] = vfold_tests
+            # MadVfold: the vfold options of the exporter
+            if vfold:
+                self._curr_exporter.opt['vfold'] = vfold
+                self._curr_exporter.opt['vfold_tests'] = vfold_tests
 
         # check if a dir with the same name already exists
         if not force and not noclean and os.path.isdir(self._export_dir)\
@@ -1000,53 +1000,15 @@ Please also cite ref. 'arXiv:1804.10017' when using results from this code.
             self._curr_exporter.generate_virtuals_from_OLP(
               self.born_processes_for_olp,self._export_dir,self.options['OLP'])
                 
-        # MadVfold: the widths of the coloured particles in the initial and final states
-        # are set to zero in the param_card: MG5 does the same when it launches an NLO run
-        # (see 'gauge cancellation' in common_run_interface.py), but only in the Fortran
-        # param_card.inc, while the cudacpp libraries of mode C read the param_card
+        # MadVfold: the param_card widths, the cudacpp libraries and the tests
         if vfold:
-            self.vfold_zero_widths_in_param_card()
-
-        # MadVfold: generate and build the cudacpp libraries for mode C
-        # (if the cudacpp plugin is installed, else only a warning)
-        if vfold:
-            gencc = pjoin(self._export_dir, 'vfold', 'generateCudacpp.sh')
-            logger.info('MadVfold: run %s' % gencc)
-            if subprocess.call([gencc] + (['-tests'] if vfold_tests else []) + [MG5DIR]) != 0:
-                raise MadGraph5Error('MadVfold: %s failed' % gencc)
-
-        # MadVfold: prepare the directory for the vfold tests, if requested
-        if vfold_tests:
-            setup = pjoin(MG5DIR, 'madvfold', 'test', 'setupVfoldTests.sh')
-            logger.info('MadVfold: run %s %s' % (setup, self._export_dir))
-            if subprocess.call([setup, self._export_dir]) != 0:
-                raise MadGraph5Error('MadVfold: %s failed' % setup)
+            vfold_codegen.after_output(self, vfold_tests)
 
         # Remember that we have done export
         self._done_export = (self._export_dir, self._export_format)
 
         # Reset _export_dir, so we don't overwrite by mistake later
         self._export_dir = None
-
-    def vfold_zero_widths_in_param_card(self):
-        """MadVfold: set to zero in the param_card the widths of the coloured particles
-        in the initial and final states, as MG5 does for the Fortran code of NLO runs"""
-        pdgs = set()
-        for born in self._fks_multi_proc.get('born_processes'):
-            for leg in born.born_amp.get('process').get('legs'):
-                particle = self._curr_model.get_particle(leg.get('id'))
-                if particle.get('color') != 1 and particle.get('width').lower() != 'zero':
-                    pdgs.add(abs(particle.get('pdg_code')))
-        for pdg in sorted(pdgs):
-            logger.info('MadVfold: the width of the particle with PDG id %d is set to zero' % pdg)
-        for card in ['param_card.dat', 'param_card_default.dat']:
-            path = pjoin(self._export_dir, 'Cards', card)
-            text = open(path).read()
-            for pdg in sorted(pdgs):
-                text, nsub = re.subn(r'(?mi)^(DECAY\s+%d\s+)\S+' % pdg, r'\g<1>0.000000e+00', text)
-                if nsub != 1:
-                    raise MadGraph5Error('MadVfold: no width for PDG id %d in %s' % (pdg, path))
-            open(path, 'w').write(text)
 
     # Export a matrix element  
     def export(self, nojpeg = False, main_file_name = "", group_processes=False):
