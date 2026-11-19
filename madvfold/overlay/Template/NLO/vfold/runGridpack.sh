@@ -93,6 +93,10 @@ if [ "${mode}" == "C" ]; then
 fi
 # The external libraries (Ninja, COLLIER) copied into the gridpack by genGridpack.sh
 export LD_LIBRARY_PATH=${procdir}/lib/ext:${LD_LIBRARY_PATH}
+# Read the cudacpp libraries once before the timed jobs: on a node with little free memory
+# they may have been dropped from the page cache since the last run, and reading them again
+# from disk at the first dlopen in each P directory adds up to ~1 s to Bridge_create_delete
+if [ "${mode}" == "C" ]; then find ${bld} -name '*.so' -exec cat {} + > /dev/null; fi
 
 # The run_card: number of events, seed and events per job (MINT0/MINT1 parameters are irrelevant with -o)
 # The configuration: number of cores (multicore mode)
