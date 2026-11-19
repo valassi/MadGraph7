@@ -90,6 +90,18 @@ module vfold_mode
   ! Born coupling orders. Opt-in as the rescaled values differ by rounding.
   integer, public, save :: vfold_sborn_gscale = 0
 
+  ! Step 16p: hash lookup of the identical H-event contributions in
+  ! sum_identical_contributions (fks_singular.f), instead of the stock loop
+  ! over all the previous contributions (quadratic in their number, i.e. in
+  ! the number of folds). The candidates are only those in the same bucket
+  ! of the fields that must be equal (niproc, shower scale, PDG codes) and
+  ! in the same or a neighbouring bin of the energy of particle 3; the bins
+  ! are wider than the tolerance of momenta_equal, and all the stock tests
+  ! are still applied in the stock order, so the result is the same.
+  ! 1 = on, 0 = off (stock loop): on in modes F2, F and C, off in the
+  ! reference modes F0/F1, with no switch (see setup_av_sumident_hash).
+  integer, public, save :: vfold_sumident_hash = 1
+
   ! Step 16i: quieter warnings. Some stock warnings may be printed very many
   ! times per job (e.g. 'Warning in get_cms_costh_fks' in fks_Sij.f, hundreds
   ! of thousands of times for p p > t t~ g). ENV_VFOLD_QUIETWARN: 0 = print
@@ -174,6 +186,16 @@ contains
     endif
     write(6,*) 'AV: born_checks_amps=', born_checks_amps
   end subroutine setup_av_mg7bornnoopt
+
+  ! Step 16p: set vfold_sumident_hash from the mode: on in F2, F and C, off
+  ! in the reference modes F0/F1 (no switch, as for the Born memo). Call
+  ! after setup_av_me_mode.
+  subroutine setup_av_sumident_hash
+    implicit none
+    vfold_sumident_hash = 1
+    if (vfold_is_reference_mode()) vfold_sumident_hash = 0
+    write(6,*) 'AV: vfold_sumident_hash=', vfold_sumident_hash
+  end subroutine setup_av_sumident_hash
 
   subroutine setup_av_vecsize_used
     implicit none
