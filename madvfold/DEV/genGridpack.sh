@@ -294,11 +294,7 @@ else
     echo "aS(MZ):   $(cat ${gp}/grids/aS.txt)"
     echo "code:     $(cd ${mg5dir}; git rev-parse --abbrev-ref HEAD) $(cd ${mg5dir}; git log -1 --abbrev=10 --format='%h "%s"')$( [ -n "$(cd ${mg5dir}; git status --porcelain -uno)" ] && echo ' (with local changes)')"
   } > ${gp}/grids/grids.txt
-  # Per channel: res_1.dat (ABS integral, error, integral, error) and the sum
-  for pgf in $(cd ${gp}/grids; ls -d P*/GF* | sort -V); do
-    awk -v c=${pgf} '{printf("%-20s ABS %.4e +- %.4e | Integral %.4e +- %.4e\n",c,$1,$2,$3,$4)}' ${gp}/grids/${pgf}/res_1.dat
-  done > ${gp}/grids/summary.txt
-  cat ${gp}/grids/*/*/res_1.dat | awk '{a+=$1; ea+=$2*$2; i+=$3; ei+=$4*$4} END{printf("%-20s ABS %.4e +- %.4e | Integral %.4e +- %.4e\n","SUM",a,sqrt(ea),i,sqrt(ei))}' >> ${gp}/grids/summary.txt
+  ${mg5dir}/madvfold/test/gridsSummary.sh ${gp}/grids > ${gp}/grids/summary.txt
 fi
 if [ -f ${gp}/grids/summary.txt ]; then cat ${gp}/grids/summary.txt; fi
 
