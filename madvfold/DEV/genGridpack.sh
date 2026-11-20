@@ -25,11 +25,15 @@
 # does not depend on LHAPDF. The folding is fixed in the gridpack.
 #
 # The process directory is copied into a work directory, by default
-# madvfold/DEV/<name>_gridpack_<mode>[<backend>] where <name> is the process
-# directory name without _vfgen (the same depth as the process directory, for
-# the relative paths to HEPTools used in the compilation); the gridpack is
-# madvfold/DEV/<name>_gridpack_<mode>[<backend>].tar.gz. The work directory is
-# removed at the end, unless -keep is given.
+# madvfold/DEV/<name>_gridpack_<mode>[<backend>]_f<folding> where <name> is the
+# process directory name without _vfgen and <folding> is e.g. 841 (the same
+# depth as the process directory, for the relative paths to HEPTools used in
+# the compilation); the gridpack is <work directory>.tar.gz and unpacks into
+# <name>_gridpack_<mode>[<backend>]_f<folding>. The work directory is removed
+# at the end, unless -keep is given. Different foldings of the same process
+# can be built at the same time (they use different work directories). If the
+# work directory or the gridpack exist, the script fails, unless -force is
+# given (then they are removed first).
 #
 # Step 16h: the MINT0/MINT1 grids of a gridpack (vfold/gridpack/grids) have the
 # same layout as the grids of the MINT2-only tests (madvfold/test/grids/README):
@@ -48,10 +52,11 @@ set -o pipefail
 
 usage() {
   echo "Usage:   $0 [-mode F0|F1|F2|F|C] [-backend none|sse4|avx2|512y|512z|cuda] [-reqacc <acc>] [-folding <f1,f2,f3>]"
-  echo "            [-seed <iseed>] [-j <ncores>] [-keep] [-savegrids|-usegrids[=<griddir>]] <procdir>|<alias> [<gridpack.tar.gz>]"
+  echo "            [-seed <iseed>] [-j <ncores>] [-keep] [-force] [-savegrids|-usegrids[=<griddir>]] <procdir>|<alias> [<gridpack.tar.gz>]"
   echo "         (default mode: F0, i.e. the reference Fortran mode; default backend in mode C: avx2)"
   echo "         (default reqacc: 0.01, the required accuracy of MINT0/MINT1; default folding: 8,4,1)"
   echo "         (default seed: 84100; default ncores: all cores)"
+  echo "         (-force: first remove the work directory and the gridpack, if they exist)"
   echo "         (-savegrids: also install the grids in madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
   echo "         (-usegrids: do not run MINT0/MINT1, compile only and use the grids of madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
   echo "         (<alias>: e.g. pptt for madvfold/DEV/pptt_vfgen, generated with genProc.sh if it does not exist)"
@@ -68,6 +73,7 @@ folding=8,4,1
 seed=84100
 ncores=
 keep=0
+force=0
 savegrids=0
 usegrids=0
 griddir=
@@ -79,6 +85,7 @@ while [ "$1" != "" ]; do
   elif [ "$1" == "-seed" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then seed=$2; shift 2
   elif [ "$1" == "-j" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then ncores=$2; shift 2
   elif [ "$1" == "-keep" ]; then keep=1; shift
+  elif [ "$1" == "-force" ]; then force=1; shift
   elif [ "$1" == "-savegrids" ]; then savegrids=1; shift
   elif [ "$1" == "-usegrids" ]; then usegrids=1; shift
   elif [ "${1%%=*}" == "-usegrids" ] && [ "${1#*=}" != "" ]; then usegrids=1; griddir=${1#*=}; shift
@@ -180,11 +187,15 @@ if [ "${usegrids}" == "1" ]; then
     if [ "${gmode}" != "" ]; then tag=${gmode}; fi
   fi
 fi
-work=$(dirname ${procdir})/${name}_gridpack_${tag}
-tarball=${2:-$(dirname ${procdir})/${name}_gridpack_${tag}.tar.gz}
+work=$(dirname ${procdir})/${name}_gridpack_${tag}_f${folding//,/}
+tarball=${2:-${work}.tar.gz}
 case ${tarball} in /*) ;; *) tarball=$(pwd -P)/${tarball};; esac
-if [ -e ${work} ]; then echo "ERROR! The work directory ${work} exists"; exit 1; fi
-if [ -e ${tarball} ]; then echo "ERROR! The gridpack ${tarball} exists"; exit 1; fi
+if [ "${force}" == "1" ]; then
+  if [ -d ${work} ]; then echo "INFO: -force: remove the work directory ${work}"; rm -rf ${work}; fi
+  if [ -f ${tarball} ]; then echo "INFO: -force: remove the gridpack ${tarball}"; rm -f ${tarball}; fi
+fi
+if [ -e ${work} ]; then echo "ERROR! The work directory ${work} exists (use -force to remove it)"; exit 1; fi
+if [ -e ${tarball} ]; then echo "ERROR! The gridpack ${tarball} exists (use -force to remove it)"; exit 1; fi
 if [ "${usegrids}" == "1" ]; then
   echo "INFO: genGridpack.sh procdir=${procdir} folding=${folding} grids=${griddir} (MINT0 and MINT1 are not run)"
 else
