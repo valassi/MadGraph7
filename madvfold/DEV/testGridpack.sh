@@ -12,21 +12,29 @@
 # its output (Events/run_01) is moved to <outdir>/<mode>. The MINT2 order of the
 # events is kept in events.lhe (ENV_VFOLDTEST_NOSHUFFLE=1), so that the LHE files
 # of different modes can be compared event by event. The variables that depend on
-# the mode (ENV_VFOLD_ME_MODE, ENV_VFOLD_CUDACPP_BACKEND, ENV_VFOLD_VECSIZE_USED)
-# are unset and set by vfold/runGridpack.sh for each mode; all the other variables
-# set in the environment (e.g. ENV_VFOLD_KPOINT_BATCH) are used in all modes, the
-# others take the defaults of vfold/setupVfoldDefaults.sh.
+# the mode (ENV_VFOLD_ME_MODE, ENV_VFOLD_CUDACPP_BACKEND, ENV_VFOLD_VECSIZE_USED
+# and ENV_VFOLD_MG7BORNNOOPT) are unset and set for each mode; all the other
+# variables set in the environment (e.g. ENV_VFOLD_KPOINT_BATCH) are used in all
+# modes, the others take the defaults of vfold/setupVfoldDefaults.sh.
+#
+# Mode F1u (step 16w) is F1 with ENV_VFOLD_MG7BORNNOOPT=1, i.e. without the
+# MadGraph7 Born amplitude cache, as F1 in mg5amcnlo (it gives the same events
+# as F1, and its timings are in the same table).
+#
+# The output of this script (with its command line) is also written to
+# <outdir>/testGridpack.log (appended, if it exists).
 
 set -e
 set -o pipefail
 
 usage() {
   echo "Usage:   $0 [-seed <iseed>] [-j <ncores>] [-nevtjob <n>] [-kbatch <n>] [-keep] <gridpack.tar.gz> <outdir> <nevents> <mode1> [<mode2> ...]"
-  echo "         (modes: F0, F1, F2, F, Cnone, Csse4, Cavx2, C512y, C512z, Ccuda, or Ccuda<vecsize> e.g. Ccuda512; default seed: 1001)"
+  echo "         (modes: F0, F1, F1u, F2, F, Cnone, Csse4, Cavx2, C512y, C512z, Ccuda, or Ccuda<vecsize> e.g. Ccuda512; default seed: 1001)"
   echo "         (-kbatch: ENV_VFOLD_KPOINT_BATCH for all modes [default: that of the environment, else that of vfold/setupVfoldDefaults.sh])"
   echo "Example: $0 madvfold/DEV/pptt_gridpack_F0_f841.tar.gz madvfold/DEV/LOCALCLAUDE/gridpacks/pptt_F0_f841 10000 F1 Cavx2"
   exit 1
 }
+cmdline="$0 $*"
 seed=1001
 ncores=
 nevtjob=
@@ -49,11 +57,17 @@ outdir=$(cd $2; pwd -P)
 nevents=$3
 shift 3
 modes="$*"
+# Also write the output of this script to <outdir>/testGridpack.log (after the checks of the arguments)
+exec > >(tee -a ${outdir}/testGridpack.log) 2>&1
+echo "INFO: ${cmdline}"
+echo "INFO: started $(date) on $(hostname)"
 for m in ${modes}; do
-  if ! [[ "${m}" =~ ^(F0|F1|F2|F|Cnone|Csse4|Cavx2|C512y|C512z|Ccuda[0-9]*)$ ]]; then echo "ERROR! Invalid mode ${m}"; usage; fi
+  if ! [[ "${m}" =~ ^(F0|F1|F1u|F2|F|Cnone|Csse4|Cavx2|C512y|C512z|Ccuda[0-9]*)$ ]]; then echo "ERROR! Invalid mode ${m}"; usage; fi
   if [ -e ${outdir}/${m} ]; then echo "ERROR! ${outdir}/${m} exists"; exit 1; fi
 done
-top=$(tar -tzf ${tarball} | awk -F/ 'NR==1{print $1}') # (not head -1: SIGPIPE fails the pipe with pipefail)
+if ! top=$(tar -tzf ${tarball} | awk -F/ 'NR==1{print $1}'); then # (not head -1: SIGPIPE fails the pipe with pipefail)
+  echo "ERROR! The gridpack ${tarball} could not be read"; exit 1
+fi
 opts="-seed ${seed}"
 if [ "${ncores}" != "" ]; then opts="${opts} -j ${ncores}"; fi
 if [ "${nevtjob}" != "" ]; then opts="${opts} -nevtjob ${nevtjob}"; fi
@@ -63,15 +77,21 @@ export ENV_VFOLDTEST_NOSHUFFLE=1
 for m in ${modes}; do
   if [[ "${m}" =~ ^Ccuda([0-9]+)$ ]]; then mopts="-mode C -backend cuda -vecsize ${BASH_REMATCH[1]}"
   elif [ "${m:0:1}" == "C" ]; then mopts="-mode C -backend ${m:1}"
+  elif [ "${m}" == "F1u" ]; then mopts="-mode F1"
   else mopts="-mode ${m}"; fi
   unp=${outdir}/unpack_${m}
   rm -rf ${unp}; mkdir -p ${unp}
-  tar -C ${unp} -xzf ${tarball}
+  # (an explicit error if the unpack fails, e.g. tar cannot set the time of the symlinks whose
+  # target is not yet unpacked, on a sshfs file system: use an <outdir> on a local disk)
+  if ! tar -C ${unp} -xzf ${tarball}; then
+    echo "ERROR! ${m}: the gridpack could not be unpacked in ${unp} (on a sshfs file system? use a local <outdir>)"; exit 1
+  fi
   echo "INFO: ${m}: vfold/runGridpack.sh ${mopts} ${opts} ${nevents} (in ${unp}/${top}), started $(date)"
   st=0
   # (unset only the variables that depend on the mode: the other ENV_VFOLD_ variables of the environment are
   # used in all modes, the others take the defaults of vfold/setupVfoldDefaults.sh)
-  if ! (unset ENV_VFOLD_ME_MODE ENV_VFOLD_CUDACPP_BACKEND ENV_VFOLD_VECSIZE_USED; \
+  if ! (unset ENV_VFOLD_ME_MODE ENV_VFOLD_CUDACPP_BACKEND ENV_VFOLD_VECSIZE_USED ENV_VFOLD_MG7BORNNOOPT; \
+        if [ "${m}" == "F1u" ]; then export ENV_VFOLD_MG7BORNNOOPT=1; fi; \
         setsid -w ${unp}/${top}/vfold/runGridpack.sh ${mopts} ${opts} ${nevents} < /dev/null > ${outdir}/${m}.out 2>&1); then st=1; fi
   run=$(ls -1trd ${unp}/${top}/Events/run_* 2>/dev/null | tail -1)
   if [ "${run}" != "" ]; then command mv ${run} ${outdir}/${m}; fi
@@ -84,3 +104,4 @@ done
 # The timing tables and LHE comparison (the table script is in the vfold directory of the codegen overlay)
 tbl=$(cd $(dirname $0)/../overlay_test/Template/NLO/vfold; pwd -P)/myGridpackTable.py
 python3 ${tbl} $(for m in ${modes}; do echo ${outdir}/${m}; done) | tee ${outdir}/gridpackTable_$(echo ${modes} | tr ' ' '_').txt
+echo "INFO: completed $(date)"

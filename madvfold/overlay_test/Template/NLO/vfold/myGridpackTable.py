@@ -117,6 +117,8 @@ def read_run(rundir):
     d['name'] = mode + ('/' + backend if mode == 'C' and backend else '')
     if mode == 'C' and backend == 'cuda':  # e.g. C/cuda512 (vecsize scans)
         d['name'] += env.get('ENV_VFOLD_VECSIZE_USED', '')
+    if mode != 'C' and env.get('ENV_VFOLD_MG7BORNNOOPT') == '1':  # e.g. F1u (step 16w)
+        d['name'] += 'u'
     d['lhe'] = None
     for name in ('events.lhe.gz', 'events.lhe'):
         if os.path.isfile(os.path.join(rundir, name)):
