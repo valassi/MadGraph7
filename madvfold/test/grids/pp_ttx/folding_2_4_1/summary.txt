@@ -1,6 +1,6 @@
-P0_gg_ttx/GF1.0      ABS 9.9075e+01 +- 3.4114e-01 | Integral 6.0774e+01 +- 3.1116e-01
-P0_gg_ttx/GF2.0      ABS 4.5404e+02 +- 2.2367e+00 | Integral 2.7199e+02 +- 1.7459e+00
-P0_gg_ttx/GF3.0      ABS 4.5005e+02 +- 2.3553e+00 | Integral 2.6965e+02 +- 1.8609e+00
-P0_uux_ttx/GF1.0     ABS 5.8972e+01 +- 2.9083e-01 | Integral 4.1751e+01 +- 2.6907e-01
-P0_uxu_ttx/GF1.0     ABS 5.9311e+01 +- 3.0516e-01 | Integral 4.2095e+01 +- 2.7962e-01
-SUM                  ABS 1.1215e+03 +- 3.2931e+00 | Integral 6.8626e+02 +- 2.5997e+00
+P0_gg_ttx/GF1.0      ABS 9.9075e+01 +- 3.4114e-01 | Integral 6.0774e+01 +- 3.1116e-01 | f- 19.33%
+P0_gg_ttx/GF2.0      ABS 4.5404e+02 +- 2.2367e+00 | Integral 2.7199e+02 +- 1.7459e+00 | f- 20.05%
+P0_gg_ttx/GF3.0      ABS 4.5005e+02 +- 2.3553e+00 | Integral 2.6965e+02 +- 1.8609e+00 | f- 20.04%
+P0_uux_ttx/GF1.0     ABS 5.8972e+01 +- 2.9083e-01 | Integral 4.1751e+01 +- 2.6907e-01 | f- 14.60%
+P0_uxu_ttx/GF1.0     ABS 5.9311e+01 +- 3.0516e-01 | Integral 4.2095e+01 +- 2.7962e-01 | f- 14.51%
+SUM                  ABS 1.1215e+03 +- 3.2931e+00 | Integral 6.8626e+02 +- 2.5997e+00 | f- 19.40%
