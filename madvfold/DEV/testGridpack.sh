@@ -24,7 +24,7 @@ usage() {
   echo "Usage:   $0 [-seed <iseed>] [-j <ncores>] [-nevtjob <n>] [-kbatch <n>] [-keep] <gridpack.tar.gz> <outdir> <nevents> <mode1> [<mode2> ...]"
   echo "         (modes: F0, F1, F2, F, Cnone, Csse4, Cavx2, C512y, C512z, Ccuda, or Ccuda<vecsize> e.g. Ccuda512; default seed: 1001)"
   echo "         (-kbatch: ENV_VFOLD_KPOINT_BATCH for all modes [default: that of the environment, else that of vfold/setupVfoldDefaults.sh])"
-  echo "Example: $0 madvfold/DEV/pptt_gridpack_F0.tar.gz madvfold/DEV/LOCALCLAUDE/gridpacks/pptt_F0 10000 F1 Cavx2"
+  echo "Example: $0 madvfold/DEV/pptt_gridpack_F0_f841.tar.gz madvfold/DEV/LOCALCLAUDE/gridpacks/pptt_F0_f841 10000 F1 Cavx2"
   exit 1
 }
 seed=1001
