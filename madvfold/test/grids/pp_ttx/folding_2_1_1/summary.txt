@@ -1,0 +1,6 @@
+P0_gg_ttx/GF1.0      ABS 1.0957e+02 +- 5.8976e-01 | Integral 6.2106e+01 +- 4.9299e-01
+P0_gg_ttx/GF2.0      ABS 4.8979e+02 +- 3.0604e+00 | Integral 2.7237e+02 +- 2.5788e+00
+P0_gg_ttx/GF3.0      ABS 4.8802e+02 +- 3.0008e+00 | Integral 2.7257e+02 +- 2.5698e+00
+P0_uux_ttx/GF1.0     ABS 5.9217e+01 +- 3.2666e-01 | Integral 4.0970e+01 +- 3.0069e-01
+P0_uxu_ttx/GF1.0     ABS 5.8651e+01 +- 3.0289e-01 | Integral 4.1189e+01 +- 3.1717e-01
+SUM                  ABS 1.2053e+03 +- 4.3493e+00 | Integral 6.8921e+02 +- 3.6997e+00

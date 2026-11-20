@@ -27,14 +27,15 @@ INFO: ************************************************************
 *               Type 'help' for in-line help.              *
 *                                                          *
 ************************************************************ 
-INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttj_gridpack_Cavx2/Cards/amcatnlo_configuration.txt  
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttj_vfgen_16m_LOCALCLAUDE_gridpack_Cavx2/Cards/amcatnlo_configuration.txt  
 INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/input/mg7_configuration.txt  
-INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttj_gridpack_Cavx2/Cards/amcatnlo_configuration.txt  
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttj_vfgen_16m_LOCALCLAUDE_gridpack_Cavx2/Cards/amcatnlo_configuration.txt  
 Using default text editor "vi". Set another one in ./input/mg7_configuration.txt
 No valid eps viewer found. Please set in ./input/mg7_configuration.txt
 No valid web browser found. Please set in ./input/mg7_configuration.txt
 Using default gzip "gzip". Set another one in ./input/mg7_configuration.txt
 launch -f -p
+[1;34mWARNING: bc command not available. Forbids to run the shower. please install it if you want to run the shower. (sudo apt-get install bc) [0m
 stty: 'standard input': Inappropriate ioctl for device
 stty: 'standard input': Inappropriate ioctl for device
 INFO: will run in mode: noshower 
@@ -52,14 +53,14 @@ INFO:  Compiling P0_gux_ttxux...
 INFO:  Compiling P0_ug_ttxu... 
 INFO:     P0_gu_ttxu done. 
 INFO:  Compiling P0_uux_ttxg... 
-INFO:     P0_ug_ttxu done. 
-INFO:  Compiling P0_uxg_ttxux... 
 INFO:     P0_gux_ttxux done. 
+INFO:  Compiling P0_uxg_ttxux... 
+INFO:     P0_ug_ttxu done. 
 INFO:  Compiling P0_uxu_ttxg... 
-INFO:     P0_gg_ttxg done. 
-INFO:     P0_uxu_ttxg done. 
 INFO:     P0_uux_ttxg done. 
+INFO:     P0_uxu_ttxg done. 
 INFO:     P0_uxg_ttxux done. 
+INFO:     P0_gg_ttxg done. 
 INFO: Checking test output: 
 INFO: P0_gg_ttxg 
 INFO:  Result for test_ME: 
@@ -117,52 +118,52 @@ INFO: Generating events without running the shower.
 DEBUG! mint_step=0
 DEBUG! status=Setting up grids
 INFO: Setting up grids 
-INFO:  Idle: 41,  Running: 4,  Completed: 0 [ current time: 11h24 ] 
-INFO:  Idle: 40,  Running: 4,  Completed: 1 [  42.5s  ] 
-INFO:  Idle: 39,  Running: 4,  Completed: 2 [  50.2s  ] 
-INFO:  Idle: 38,  Running: 4,  Completed: 3 [  57.9s  ] 
-INFO:  Idle: 37,  Running: 4,  Completed: 4 [  1m 0s  ] 
-INFO:  Idle: 36,  Running: 4,  Completed: 5 [  1m 34s  ] 
-INFO:  Idle: 35,  Running: 4,  Completed: 6 [  1m 49s  ] 
-INFO:  Idle: 34,  Running: 4,  Completed: 7 [  1m 59s  ] 
-INFO:  Idle: 33,  Running: 4,  Completed: 8 [  2m 4s  ] 
-INFO:  Idle: 32,  Running: 4,  Completed: 9 [  2m 39s  ] 
-INFO:  Idle: 31,  Running: 4,  Completed: 10 [  3m 20s  ] 
-INFO:  Idle: 30,  Running: 4,  Completed: 11 [  3m 21s  ] 
-INFO:  Idle: 29,  Running: 4,  Completed: 12 [  3m 25s  ] 
-INFO:  Idle: 28,  Running: 4,  Completed: 13 [  3m 27s  ] 
-INFO:  Idle: 27,  Running: 4,  Completed: 14 [  3m 38s  ] 
-INFO:  Idle: 26,  Running: 4,  Completed: 15 [  3m 55s  ] 
-INFO:  Idle: 25,  Running: 4,  Completed: 16 [  4m 12s  ] 
-INFO:  Idle: 24,  Running: 4,  Completed: 17 [  4m 13s  ] 
-INFO:  Idle: 23,  Running: 4,  Completed: 18 [  4m 14s  ] 
-INFO:  Idle: 22,  Running: 4,  Completed: 19 [  4m 27s  ] 
-INFO:  Idle: 21,  Running: 4,  Completed: 20 [  4m 29s  ] 
-INFO:  Idle: 20,  Running: 4,  Completed: 21 [  4m 40s  ] 
-INFO:  Idle: 19,  Running: 4,  Completed: 22 [  4m 46s  ] 
-INFO:  Idle: 18,  Running: 4,  Completed: 23 [  4m 47s  ] 
-INFO:  Idle: 17,  Running: 4,  Completed: 24 [  5m 0s  ] 
-INFO:  Idle: 16,  Running: 4,  Completed: 25 [  5m 1s  ] 
-INFO:  Idle: 15,  Running: 4,  Completed: 26 [  5m 19s  ] 
-INFO:  Idle: 14,  Running: 4,  Completed: 27 [  5m 20s  ] 
-INFO:  Idle: 13,  Running: 4,  Completed: 28 [  5m 32s  ] 
-INFO:  Idle: 12,  Running: 4,  Completed: 29 [  5m 37s  ] 
-INFO:  Idle: 11,  Running: 4,  Completed: 30 [  5m 44s  ] 
-INFO:  Idle: 10,  Running: 4,  Completed: 31 [  5m 45s  ] 
-INFO:  Idle: 9,  Running: 4,  Completed: 32 [  5m 48s  ] 
-INFO:  Idle: 8,  Running: 4,  Completed: 33 [  5m 55s  ] 
-INFO:  Idle: 7,  Running: 4,  Completed: 34 [  5m 56s  ] 
-INFO:  Idle: 6,  Running: 4,  Completed: 35 [  6m 2s  ] 
-INFO:  Idle: 5,  Running: 4,  Completed: 36 [  6m 20s  ] 
-INFO:  Idle: 4,  Running: 4,  Completed: 37 [  6m 21s  ] 
-INFO:  Idle: 3,  Running: 4,  Completed: 38 [  6m 25s  ] 
-INFO:  Idle: 2,  Running: 4,  Completed: 39 [  6m 32s  ] 
-INFO:  Idle: 1,  Running: 4,  Completed: 40 [  6m 33s  ] 
-INFO:  Idle: 0,  Running: 4,  Completed: 41 [  6m 34s  ] 
-INFO:  Idle: 0,  Running: 3,  Completed: 42 [  6m 38s  ] 
-INFO:  Idle: 0,  Running: 2,  Completed: 43 [  6m 43s  ] 
-INFO:  Idle: 0,  Running: 1,  Completed: 44 [  6m 53s  ] 
-INFO:  Idle: 0,  Running: 0,  Completed: 45 [  7m 4s  ] 
+INFO:  Idle: 41,  Running: 4,  Completed: 0 [ current time: 06h34 ] 
+INFO:  Idle: 40,  Running: 4,  Completed: 1 [  38.9s  ] 
+INFO:  Idle: 39,  Running: 4,  Completed: 2 [  47.1s  ] 
+INFO:  Idle: 38,  Running: 4,  Completed: 3 [  54.5s  ] 
+INFO:  Idle: 37,  Running: 4,  Completed: 4 [  54.6s  ] 
+INFO:  Idle: 36,  Running: 4,  Completed: 5 [  1m 28s  ] 
+INFO:  Idle: 35,  Running: 4,  Completed: 6 [  1m 43s  ] 
+INFO:  Idle: 34,  Running: 4,  Completed: 7 [  1m 50s  ] 
+INFO:  Idle: 33,  Running: 4,  Completed: 8 [  1m 53s  ] 
+INFO:  Idle: 32,  Running: 4,  Completed: 9 [  2m 28s  ] 
+INFO:  Idle: 31,  Running: 4,  Completed: 10 [  3m 0s  ] 
+INFO:  Idle: 30,  Running: 4,  Completed: 11 [  3m 4s  ] 
+INFO:  Idle: 29,  Running: 4,  Completed: 12 [  3m 10s  ] 
+INFO:  Idle: 28,  Running: 4,  Completed: 13 [  3m 10s  ] 
+INFO:  Idle: 27,  Running: 4,  Completed: 14 [  3m 23s  ] 
+INFO:  Idle: 26,  Running: 4,  Completed: 15 [  3m 37s  ] 
+INFO:  Idle: 25,  Running: 4,  Completed: 16 [  3m 51s  ] 
+INFO:  Idle: 24,  Running: 4,  Completed: 17 [  3m 55s  ] 
+INFO:  Idle: 23,  Running: 4,  Completed: 18 [  3m 56s  ] 
+INFO:  Idle: 22,  Running: 4,  Completed: 19 [  4m 8s  ] 
+INFO:  Idle: 21,  Running: 4,  Completed: 20 [  4m 8s  ] 
+INFO:  Idle: 20,  Running: 4,  Completed: 21 [  4m 22s  ] 
+INFO:  Idle: 19,  Running: 4,  Completed: 22 [  4m 25s  ] 
+INFO:  Idle: 18,  Running: 4,  Completed: 23 [  4m 27s  ] 
+INFO:  Idle: 17,  Running: 4,  Completed: 24 [  4m 38s  ] 
+INFO:  Idle: 16,  Running: 4,  Completed: 25 [  4m 40s  ] 
+INFO:  Idle: 15,  Running: 4,  Completed: 26 [  4m 56s  ] 
+INFO:  Idle: 14,  Running: 4,  Completed: 27 [  5m 0s  ] 
+INFO:  Idle: 13,  Running: 4,  Completed: 28 [  5m 11s  ] 
+INFO:  Idle: 12,  Running: 4,  Completed: 29 [  5m 14s  ] 
+INFO:  Idle: 11,  Running: 4,  Completed: 30 [  5m 20s  ] 
+INFO:  Idle: 10,  Running: 4,  Completed: 31 [  5m 24s  ] 
+INFO:  Idle: 9,  Running: 4,  Completed: 32 [  5m 24s  ] 
+INFO:  Idle: 8,  Running: 4,  Completed: 33 [  5m 31s  ] 
+INFO:  Idle: 7,  Running: 4,  Completed: 34 [  5m 35s  ] 
+INFO:  Idle: 6,  Running: 4,  Completed: 35 [  5m 38s  ] 
+INFO:  Idle: 5,  Running: 4,  Completed: 36 [  5m 55s  ] 
+INFO:  Idle: 4,  Running: 4,  Completed: 37 [  5m 58s  ] 
+INFO:  Idle: 3,  Running: 4,  Completed: 38 [  5m 59s  ] 
+INFO:  Idle: 2,  Running: 4,  Completed: 39 [  6m 7s  ] 
+INFO:  Idle: 1,  Running: 4,  Completed: 40 [  6m 8s  ] 
+INFO:  Idle: 0,  Running: 4,  Completed: 41 [  6m 9s  ] 
+INFO:  Idle: 0,  Running: 3,  Completed: 42 [  6m 12s  ] 
+INFO:  Idle: 0,  Running: 2,  Completed: 43 [  6m 17s  ] 
+INFO:  Idle: 0,  Running: 1,  Completed: 44 [  6m 28s  ] 
+INFO:  Idle: 0,  Running: 0,  Completed: 45 [  6m 37s  ] 
 sum of cpu time of last step: 0 second
 DEBUG! step=0
 DEBUG! nevents=0
@@ -170,59 +171,59 @@ INFO: Determining the number of unweighted events per channel
 
       Intermediate results:
       Random seed: 84100
-      Total cross section:      7.755e+02 +- 2.0e+01 pb
+      Total cross section:      7.750e+02 +- 2.0e+01 pb
       Total abs(cross section): 3.453e+03 +- 2.4e+01 pb 
 
  
 DEBUG! mint_step=1
 DEBUG! status=Computing upper envelope
 INFO: Computing upper envelope 
-INFO:  Idle: 41,  Running: 4,  Completed: 0 [ current time: 11h31 ] 
-INFO:  Idle: 40,  Running: 4,  Completed: 1 [  15.1s  ] 
-INFO:  Idle: 39,  Running: 4,  Completed: 2 [  24s  ] 
-INFO:  Idle: 38,  Running: 4,  Completed: 3 [  28.4s  ] 
-INFO:  Idle: 37,  Running: 4,  Completed: 4 [  43.3s  ] 
-INFO:  Idle: 36,  Running: 4,  Completed: 5 [  48.6s  ] 
-INFO:  Idle: 35,  Running: 4,  Completed: 6 [  55.5s  ] 
-INFO:  Idle: 34,  Running: 4,  Completed: 7 [  1m 3s  ] 
-INFO:  Idle: 33,  Running: 4,  Completed: 8 [  1m 8s  ] 
-INFO:  Idle: 32,  Running: 4,  Completed: 9 [  1m 18s  ] 
-INFO:  Idle: 31,  Running: 4,  Completed: 10 [  1m 19s  ] 
-INFO:  Idle: 30,  Running: 4,  Completed: 11 [  1m 25s  ] 
-INFO:  Idle: 29,  Running: 4,  Completed: 12 [  1m 40s  ] 
-INFO:  Idle: 28,  Running: 4,  Completed: 13 [  1m 47s  ] 
-INFO:  Idle: 27,  Running: 4,  Completed: 14 [  1m 50s  ] 
-INFO:  Idle: 26,  Running: 4,  Completed: 15 [  1m 52s  ] 
-INFO:  Idle: 25,  Running: 4,  Completed: 16 [  1m 53s  ] 
-INFO:  Idle: 24,  Running: 4,  Completed: 17 [  1m 59s  ] 
-INFO:  Idle: 23,  Running: 4,  Completed: 18 [  2m 5s  ] 
-INFO:  Idle: 22,  Running: 4,  Completed: 19 [  2m 6s  ] 
-INFO:  Idle: 21,  Running: 4,  Completed: 20 [  2m 7s  ] 
-INFO:  Idle: 20,  Running: 4,  Completed: 21 [  2m 14s  ] 
-INFO:  Idle: 19,  Running: 4,  Completed: 22 [  2m 20s  ] 
-INFO:  Idle: 18,  Running: 4,  Completed: 23 [  2m 21s  ] 
-INFO:  Idle: 17,  Running: 4,  Completed: 24 [  2m 22s  ] 
-INFO:  Idle: 16,  Running: 4,  Completed: 25 [  2m 29s  ] 
-INFO:  Idle: 15,  Running: 4,  Completed: 26 [  2m 34s  ] 
-INFO:  Idle: 14,  Running: 4,  Completed: 27 [  2m 36s  ] 
-INFO:  Idle: 13,  Running: 4,  Completed: 28 [  2m 36s  ] 
-INFO:  Idle: 12,  Running: 4,  Completed: 29 [  2m 48s  ] 
-INFO:  Idle: 11,  Running: 4,  Completed: 30 [  2m 49s  ] 
-INFO:  Idle: 10,  Running: 4,  Completed: 31 [  2m 52s  ] 
-INFO:  Idle: 9,  Running: 4,  Completed: 32 [  2m 55s  ] 
-INFO:  Idle: 8,  Running: 4,  Completed: 33 [  2m 59s  ] 
-INFO:  Idle: 7,  Running: 4,  Completed: 34 [  3m 2s  ] 
-INFO:  Idle: 6,  Running: 4,  Completed: 35 [  3m 4s  ] 
-INFO:  Idle: 5,  Running: 4,  Completed: 36 [  3m 13s  ] 
-INFO:  Idle: 4,  Running: 4,  Completed: 37 [  3m 14s  ] 
-INFO:  Idle: 3,  Running: 4,  Completed: 38 [  3m 16s  ] 
-INFO:  Idle: 2,  Running: 4,  Completed: 39 [  3m 17s  ] 
-INFO:  Idle: 1,  Running: 4,  Completed: 40 [  3m 27s  ] 
-INFO:  Idle: 0,  Running: 4,  Completed: 41 [  3m 27s  ] 
-INFO:  Idle: 0,  Running: 3,  Completed: 42 [  3m 30s  ] 
-INFO:  Idle: 0,  Running: 2,  Completed: 43 [  3m 30s  ] 
-INFO:  Idle: 0,  Running: 1,  Completed: 44 [  3m 38s  ] 
-INFO:  Idle: 0,  Running: 0,  Completed: 45 [  3m 39s  ] 
+INFO:  Idle: 41,  Running: 4,  Completed: 0 [ current time: 06h40 ] 
+INFO:  Idle: 40,  Running: 4,  Completed: 1 [  12.5s  ] 
+INFO:  Idle: 39,  Running: 4,  Completed: 2 [  19.9s  ] 
+INFO:  Idle: 38,  Running: 4,  Completed: 3 [  24.2s  ] 
+INFO:  Idle: 37,  Running: 4,  Completed: 4 [  38.3s  ] 
+INFO:  Idle: 36,  Running: 4,  Completed: 5 [  40s  ] 
+INFO:  Idle: 35,  Running: 4,  Completed: 6 [  47.9s  ] 
+INFO:  Idle: 34,  Running: 4,  Completed: 7 [  54.1s  ] 
+INFO:  Idle: 33,  Running: 4,  Completed: 8 [  59.2s  ] 
+INFO:  Idle: 32,  Running: 4,  Completed: 9 [  1m 5s  ] 
+INFO:  Idle: 31,  Running: 4,  Completed: 10 [  1m 7s  ] 
+INFO:  Idle: 30,  Running: 4,  Completed: 11 [  1m 11s  ] 
+INFO:  Idle: 29,  Running: 4,  Completed: 12 [  1m 26s  ] 
+INFO:  Idle: 28,  Running: 4,  Completed: 13 [  1m 32s  ] 
+INFO:  Idle: 27,  Running: 4,  Completed: 14 [  1m 37s  ] 
+INFO:  Idle: 26,  Running: 4,  Completed: 15 [  1m 38s  ] 
+INFO:  Idle: 25,  Running: 4,  Completed: 16 [  1m 38s  ] 
+INFO:  Idle: 24,  Running: 4,  Completed: 17 [  1m 43s  ] 
+INFO:  Idle: 23,  Running: 4,  Completed: 18 [  1m 49s  ] 
+INFO:  Idle: 22,  Running: 4,  Completed: 19 [  1m 51s  ] 
+INFO:  Idle: 21,  Running: 4,  Completed: 20 [  1m 54s  ] 
+INFO:  Idle: 20,  Running: 4,  Completed: 21 [  1m 57s  ] 
+INFO:  Idle: 19,  Running: 4,  Completed: 22 [  2m 3s  ] 
+INFO:  Idle: 18,  Running: 4,  Completed: 23 [  2m 6s  ] 
+INFO:  Idle: 17,  Running: 4,  Completed: 24 [  2m 7s  ] 
+INFO:  Idle: 16,  Running: 4,  Completed: 25 [  2m 12s  ] 
+INFO:  Idle: 15,  Running: 4,  Completed: 26 [  2m 17s  ] 
+INFO:  Idle: 14,  Running: 4,  Completed: 27 [  2m 18s  ] 
+INFO:  Idle: 13,  Running: 4,  Completed: 28 [  2m 19s  ] 
+INFO:  Idle: 12,  Running: 4,  Completed: 29 [  2m 29s  ] 
+INFO:  Idle: 11,  Running: 4,  Completed: 30 [  2m 31s  ] 
+INFO:  Idle: 10,  Running: 4,  Completed: 31 [  2m 34s  ] 
+INFO:  Idle: 9,  Running: 4,  Completed: 32 [  2m 37s  ] 
+INFO:  Idle: 8,  Running: 4,  Completed: 33 [  2m 39s  ] 
+INFO:  Idle: 7,  Running: 4,  Completed: 34 [  2m 43s  ] 
+INFO:  Idle: 6,  Running: 4,  Completed: 35 [  2m 46s  ] 
+INFO:  Idle: 5,  Running: 4,  Completed: 36 [  2m 51s  ] 
+INFO:  Idle: 4,  Running: 4,  Completed: 37 [  2m 54s  ] 
+INFO:  Idle: 3,  Running: 4,  Completed: 38 [  2m 56s  ] 
+INFO:  Idle: 2,  Running: 4,  Completed: 39 [  2m 57s  ] 
+INFO:  Idle: 1,  Running: 4,  Completed: 40 [  3m 4s  ] 
+INFO:  Idle: 0,  Running: 4,  Completed: 41 [  3m 6s  ] 
+INFO:  Idle: 0,  Running: 3,  Completed: 42 [  3m 9s  ] 
+INFO:  Idle: 0,  Running: 2,  Completed: 43 [  3m 9s  ] 
+INFO:  Idle: 0,  Running: 1,  Completed: 44 [  3m 14s  ] 
+INFO:  Idle: 0,  Running: 0,  Completed: 45 [  3m 17s  ] 
 sum of cpu time of last step: 0 second
 DEBUG! step=1
 DEBUG! nevents=0
@@ -230,7 +231,7 @@ INFO: Updating the number of unweighted events per channel
 
       Intermediate results:
       Random seed: 84100
-      Total cross section:      7.530e+02 +- 2.0e+01 pb
+      Total cross section:      7.528e+02 +- 2.0e+01 pb
       Total abs(cross section): 3.542e+03 +- 2.1e+01 pb 
 
  
@@ -240,7 +241,7 @@ INFO:
       Process p p > t t~ j [QCD]
       Run at p-p collider (6500.0 + 6500.0 GeV)
       Number of events generated: 0
-      Total cross section: 7.530e+02 +- 2.0e+01 pb
+      Total cross section: 7.528e+02 +- 2.0e+01 pb
    --------------------------------------------------------------
  
 INFO: No event file generated: grids have been set-up with a relative precision of 0.02 
