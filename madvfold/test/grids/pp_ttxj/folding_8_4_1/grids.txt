@@ -1,9 +1,9 @@
-process:  ppttj_vfgen (P0_gg_ttxg P0_gu_ttxu P0_gux_ttxux P0_ug_ttxu P0_uux_ttxg P0_uxg_ttxux P0_uxu_ttxg)
-created:  Mon Nov 16 11:15:32 CET 2026 on aicoral92.cern.ch, MINT0+MINT1 in 4356 seconds
+process:  ppttj_vfgen_16m_LOCALCLAUDE (P0_gg_ttxg P0_gu_ttxu P0_gux_ttxux P0_ug_ttxu P0_uux_ttxg P0_uxg_ttxux P0_uxu_ttxg)
+created:  Wed Nov 18 00:02:54 CET 2026 on aicoral92.cern.ch, MINT0+MINT1 in 4397 seconds
 mode:     Cavx2 (ENV_VFOLD_ME_MODE=C ENV_VFOLD_CUDACPP_BACKEND=avx2, kpoint batch 64)
 req_acc:  0.02
 folding:  8,4,1
 seed:     84100
 pdlabel:  nn23nlo
 aS(MZ):   0.118
-code:     vfold7dev a063b303fb (with local changes)
+code:     vfold7dev step 16m

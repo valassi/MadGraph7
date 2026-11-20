@@ -1,0 +1,9 @@
+process:  pptt_vfgen_16m_LOCALCLAUDE (P0_gg_ttx P0_uux_ttx P0_uxu_ttx)
+created:  Wed Nov 18 08:00:33 CET 2026 on aicoral92.cern.ch, MINT0+MINT1 in 37 seconds
+mode:     F0 (ENV_VFOLD_ME_MODE=F0, kpoint batch 64)
+req_acc:  0.01
+folding:  2,2,1
+seed:     84100
+pdlabel:  nn23nlo
+aS(MZ):   0.118
+code:     vfold7dev step 16m
