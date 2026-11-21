@@ -88,6 +88,10 @@ C
 
       INCLUDE 'input.inc'
       INCLUDE 'coupl.inc'
+C     MadVfold (step 16s): alphaS memo (see vfold_asmemo.f)
+      LOGICAL VFOLD_ASMEMO_FIND
+      EXTERNAL VFOLD_ASMEMO_FIND
+      IF (VFOLD_ASMEMO_FIND()) RETURN
       READLHA = .FALSE.
 
       INCLUDE 'intparam_definition.inc'
@@ -99,6 +103,7 @@ couplings needed to be evaluated points by points
 C     
       CALL COUP3()
 
+      CALL VFOLD_ASMEMO_STORE()
       RETURN
       END
 

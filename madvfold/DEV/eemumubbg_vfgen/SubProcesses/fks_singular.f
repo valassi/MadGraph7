@@ -1913,7 +1913,7 @@ c would carry an invalid SAVEAMP): there the SBORN call is served
       elseif (vfold_born_memo_hit(p_born_in,g_in)) then
         call vfold_born_memo_restore
       else
-        call vfold_born_memo_missed ! step 15j
+        call vfold_born_memo_missed ! step 15b
         call sborn(p_born_in,wgt_c)
         call vfold_born_memo_store(p_born_in,g_in)
       endif
@@ -2184,6 +2184,7 @@ c        contribution
       use extra_weights
       use FKSParams
       use mint_module, only: fixed_order
+      use vfold_mode, only: vfold_foldfirst_record ! AV step 16p (2/2)
       implicit none
       include 'nexternal.inc'
       include 'run.inc'
@@ -2320,6 +2321,7 @@ C for UPC processes set scale to Ellis-Sexton scale
       y_bst(icontr)=ybst_til_tolab
       shower_scale(icontr)=-99d9
       ifold_cnt(icontr)=ifold_counter
+      call vfold_foldfirst_record(icontr,ifold_counter) ! AV step 16p (2/2)
       icolour_con(1,1,icontr)=-1
       qcdpower(icontr)=QCD_power
       cpower(icontr)=wgtcpower
@@ -3460,12 +3462,15 @@ c icolour_con() information for that contribution equal to -1 (i.e., some
 c bogus value). We can check if complete_xmcsubt has been called by
 c checking if the first element of icolup_s is positive.
       use weight_lines
+      use vfold_mode, only: vfold_foldfirst_start ! AV step 16p (2/2)
       implicit none
       include 'nexternal.inc'
       integer i,iFKS,ifold_counter,ii,jj
       integer icolup_s(2,nexternal-1),icolup_h(2,nexternal)
       common /colour_connections/ icolup_s,icolup_h
-      do i=1,icontr
+c     AV step 16p (2/2): start from the first contribution of this fold
+c     (all the stock tests below are kept, so the result is the same)
+      do i=vfold_foldfirst_start(ifold_counter),icontr
          if (ifold_cnt(i).ne.ifold_counter) cycle
          if (nFKS(i).ne.iFKS) cycle
          if (H_event(i)) then
@@ -3497,6 +3502,7 @@ c Includes the shape function from the MC counter terms in the shower
 c starting scale. This function needs to be called (at least) once per
 c FKS configuration that is included in the current PS point.
       use weight_lines
+      use vfold_mode, only: vfold_foldfirst_start ! AV step 16p (2/2)
       implicit none
       include 'nexternal.inc'
       include 'run.inc'
@@ -3516,7 +3522,9 @@ c     Compute the shower starting scale including the shape function
       call set_shower_scale(p,iFKS*2,.true.)
 c loop over all the contributions and update the relevant ones
 c (i.e. when nFKS(i)=iFKS and ifold_cnt(i)=ifold_counter)
-      do i=1,icontr
+c     AV step 16p (2/2): start from the first contribution of this fold
+c     (all the stock tests below are kept, so the result is the same)
+      do i=vfold_foldfirst_start(ifold_counter),icontr
          if (ifold_cnt(i).ne.ifold_counter) cycle
          if (nFKS(i).ne.iFKS) cycle
          if (H_event(i)) then
@@ -3549,6 +3557,7 @@ c configuration, while for the S-events also contributions from the
 c various FKS configurations can be summed together.
       use weight_lines
       use mint_module
+      use vfold_mode, only: vfold_sumident_hash ! AV step 16p
       implicit none
       include 'nexternal.inc'
       include 'genps.inc'
@@ -3556,6 +3565,12 @@ c various FKS configurations can be summed together.
       include 'fks_info.inc'
       include 'timing_variables.inc'
       integer i,j,ii,jj,i_soft
+c AV step 16p: hash lookup of the identical H-event contributions
+      integer, allocatable, save :: vsh_head(:),vsh_tail(:),vsh_next(:)
+      integer, allocatable, save :: vsh_cand(:)
+      integer vsh_nb,ih,kk,jp,ip,ib,nc,ic,jc,itmp
+      integer*8 vsh_h,vsh_hx,vsh_bin
+      double precision vsh_w
       logical momenta_equal,pdg_equal,equal,found_S,colour_con_equal
       external momenta_equal,pdg_equal,colour_con_equal
       integer iproc_save(fks_configs),eto(maxproc,fks_configs),
@@ -3596,9 +3611,118 @@ c while for the S-events we can sum it to the 'i_soft' one.
          enddo
       enddo
       icontr_sum(0,1:icontr)=0
+c AV step 16p: with vfold_sumident_hash=1, the candidates ii for each H
+c contribution i are not all the previous ones, but only those with the
+c same niproc, shower scale and PDG codes (hash buckets), and with the
+c energy of particle 3 in the same or a neighbouring bin. The bin width
+c vsh_w is above the largest difference that momenta_equal accepts
+c (1d-8 relative, or absolute for a zero, and Emax = max(E1+E2) bounds
+c all the energies), so no ii that passes all the tests below is missed.
+c The candidates are sorted, and all the tests are still applied, so the
+c first ii found is the same as in the stock loop.
+      if (vfold_sumident_hash.eq.1) then
+         vsh_nb=64
+         do while (vsh_nb.lt.2*icontr)
+            vsh_nb=2*vsh_nb
+         enddo
+         if (allocated(vsh_head)) then
+            if (size(vsh_head).lt.vsh_nb .or.
+     &           size(vsh_next).lt.icontr) then
+               deallocate(vsh_head,vsh_tail,vsh_next,vsh_cand)
+            endif
+         endif
+         if (.not.allocated(vsh_head)) then
+            allocate(vsh_head(0:vsh_nb-1),vsh_tail(0:vsh_nb-1),
+     &           vsh_next(max(icontr,1024)),
+     &           vsh_cand(3*max(icontr,1024)))
+         endif
+         vsh_nb=size(vsh_head)
+         vsh_head(0:vsh_nb-1)=0
+         vsh_tail(0:vsh_nb-1)=0
+         vsh_w=1d0
+         do i=1,icontr
+            if (H_event(i)) vsh_w=max(vsh_w,
+     &           abs(momenta(0,1,i))+abs(momenta(0,2,i)))
+         enddo
+         vsh_w=1.01d-8*vsh_w
+      endif
       do i=1,icontr
          if (H_event(i)) then
-            do ii=1,i
+            if (vfold_sumident_hash.eq.1) then
+c AV hash of the fields that must be equal (31 bits, no overflow)
+               vsh_hx=niproc(i)
+               vsh_hx=iand(vsh_hx*1000003_8+
+     &              iand(transfer(shower_scale(i),vsh_hx),2147483647_8),
+     &              2147483647_8)
+               vsh_hx=iand(vsh_hx*1000003_8+
+     &              iand(ishft(transfer(shower_scale(i),vsh_hx),-31),
+     &              2147483647_8),2147483647_8)
+               do jp=1,niproc(i)
+                  do ip=1,nexternal
+                     vsh_hx=iand(vsh_hx*1000003_8+
+     &                    int(parton_pdg(ip,jp,i),8)+100000_8,
+     &                    2147483647_8)
+                  enddo
+               enddo
+               vsh_bin=int(floor(momenta(0,3,i)/vsh_w),8)
+c AV add i to the bucket of its bin b, then collect the candidates of
+c the buckets of b, b+1 and b-1
+               nc=0
+               do ib=0,2
+                  if (ib.eq.0) then
+                     vsh_h=iand(vsh_hx*1000003_8+
+     &                    iand(vsh_bin,2147483647_8),2147483647_8)
+                  else
+                     vsh_h=iand(vsh_hx*1000003_8+
+     &                    iand(vsh_bin+3-2*ib,2147483647_8),
+     &                    2147483647_8)
+                  endif
+                  ih=int(iand(vsh_h,int(vsh_nb-1,8)))
+                  if (ib.eq.0) then
+                     vsh_next(i)=0
+                     if (vsh_tail(ih).eq.0) then
+                        vsh_head(ih)=i
+                     else
+                        vsh_next(vsh_tail(ih))=i
+                     endif
+                     vsh_tail(ih)=i
+                  endif
+                  ii=vsh_head(ih)
+                  do while (ii.ne.0)
+                     nc=nc+1
+                     vsh_cand(nc)=ii
+                     ii=vsh_next(ii)
+                  enddo
+               enddo
+c AV sort the candidates (short lists) and drop the duplicates (two of
+c the three buckets may be the same)
+               do ic=2,nc
+                  itmp=vsh_cand(ic)
+                  jc=ic-1
+                  do while (jc.ge.1)
+                     if (vsh_cand(jc).le.itmp) exit
+                     vsh_cand(jc+1)=vsh_cand(jc)
+                     jc=jc-1
+                  enddo
+                  vsh_cand(jc+1)=itmp
+               enddo
+               jc=0
+               do ic=1,nc
+                  if (jc.gt.0) then
+                     if (vsh_cand(ic).eq.vsh_cand(jc)) cycle
+                  endif
+                  jc=jc+1
+                  vsh_cand(jc)=vsh_cand(ic)
+               enddo
+               nc=jc
+            endif
+            do kk=1,i
+               if (vfold_sumident_hash.eq.1) then
+                  if (kk.gt.nc) exit
+                  ii=vsh_cand(kk)
+               else
+                  ii=kk
+               endif
                if (.not.H_event(ii)) cycle
 c H-event. If PDG codes, shower starting scale and momenta are equal, we
 c can sum them before taking ABS value.

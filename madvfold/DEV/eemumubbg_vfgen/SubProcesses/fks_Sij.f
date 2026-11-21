@@ -424,6 +424,10 @@ c
 c Given the momenta p1 and p2 in the \tilde{k}_1+\tilde{k}_2 c.m. frame, 
 c returns the velocities beta1 and beta2, and the 3-angle between p1 and p2
 c in the k_1+k_2 c.m. frame. Here, ka=\tilde{k}_1, ,kb=\tilde{k}_2
+c MadVfold step 16i: count the warnings, and print fewer of them if
+c ENV_VFOLD_QUIETWARN=1 (see vfold_mode.f90)
+      use vfold_mode, only: vfold_nwarn_costh, vfold_warn_print,
+     #                      vfold_quietwarn
       implicit none
       real*8 p1(0:3),p2(0:3),ka(0:3),kb(0:3)
       real*8 E1,E2,xm1,xm2,beta1,beta2,costhfks
@@ -446,7 +450,15 @@ c
         beta2=sqrt(1-(xm2/E2)**2)
         tmp=(1-dot(p1,p2)/(E1*E2))/(beta1*beta2)
         if((abs(tmp)-1.d0).gt.tiny)then
-          write(*,*)'Warning in get_cms_costh_fks',tmp
+          vfold_nwarn_costh=vfold_nwarn_costh+1
+          if(.not.vfold_quietwarn)then
+            write(*,*)'Warning in get_cms_costh_fks',tmp
+          elseif(vfold_warn_print(vfold_nwarn_costh))then
+            write(*,'(a,es24.16,a,i0,a)')
+     #        ' Warning in get_cms_costh_fks',tmp,
+     #        ' (occurrence ',vfold_nwarn_costh,
+     #        ': only 1-9,10,20..90,100,200.. are printed)'
+          endif
           tmp=sign(1.d0,tmp)
         elseif( (abs(tmp)-1.d0).le.tiny .and.
      #          (abs(tmp)-1.d0).ge.0.d0 )then

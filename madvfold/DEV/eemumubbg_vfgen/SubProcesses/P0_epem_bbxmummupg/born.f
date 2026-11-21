@@ -555,7 +555,7 @@ C
       SAVE BORN_CACHE_ANS
       LOGICAL CHECK_BORN_AMPS, BORN_CHECKS_AMPS
       COMMON /C_BORN_AMPS_CHECK/ CHECK_BORN_AMPS, BORN_CHECKS_AMPS
-C     AV step 15j: in a common (not SAVE), see BORN_AMPS_RESTORED
+C     AV step 15b: in a common (not SAVE), see BORN_AMPS_RESTORED
       DOUBLE PRECISION SAVEMOM4(0:3,NEXTERNAL-1)
       DOUBLE COMPLEX SAVED_COUP(8)
       DOUBLE PRECISION SAVED_G
@@ -570,9 +570,55 @@ C     and the powers RPOW(K) = (G/SAVED_G)**K used by BORN_GSCALE
       PARAMETER (GSCALE_TOL=1D-12)
       DOUBLE PRECISION RG, RPOW(0:MAXQCDPOW)
       LOGICAL COUP_CHANGED, GSCALED
+C     MadVfold: the good-helicity test (ENV_VFOLD_BORN_DIAGGOODHEL,
+C      read
+C     on the first call): 0 = the old test, a helicity is good if its
+C     Born is not zero (as in stock MadGraph7); 1 = the diagram-level
+C     test, a helicity is good if its Born or its sum over diagrams of
+C     |AMP|**2 (BORN_AMPSQ, filled by BORN only for this test) is not
+C     zero; unset or empty = the default of the mode
+C      (ENV_VFOLD_ME_MODE,
+C     read here as in vfold_cpu_time.c), 0 in F0 (the stock reference)
+C     and 1 in F1, F2, F and C; any other value = fatal error. Some
+C     helicities have a zero
+C     Born through a cancellation between non-zero diagrams (e.g. 4 of
+C     the 16 of g g > t t~): their Born is ~1d-31 or exactly 0
+C     depending on rounding, but they contribute to AMP2 (the
+C     multichannel weights), which therefore depend on the first point
+C     of each job (and FKS configuration) with the old test. The
+C     cudacpp --vfold Born reads the same variable (unset or empty = 1,
+C     as the cudacpp libraries are only used in mode C).
+      INTEGER VFOLD_DIAGGOODHEL
+      SAVE VFOLD_DIAGGOODHEL
+      DATA VFOLD_DIAGGOODHEL /-1/
+      CHARACTER*10 GETENVVALUE
+      DOUBLE PRECISION BORN_AMPSQ(2)
+      LOGICAL BORN_AMPSQ_ON
+      COMMON /C_VFOLD_BORN_AMPSQ/ BORN_AMPSQ, BORN_AMPSQ_ON
 C     ----------
 C     BEGIN CODE
 C     ----------
+      IF (VFOLD_DIAGGOODHEL.LT.0) THEN
+        CALL GETENV('ENV_VFOLD_BORN_DIAGGOODHEL', GETENVVALUE)
+        IF (LEN_TRIM(GETENVVALUE).EQ.0) THEN
+          CALL GETENV('ENV_VFOLD_ME_MODE', GETENVVALUE)
+          IF (GETENVVALUE.EQ.'F0') THEN
+            VFOLD_DIAGGOODHEL = 0
+          ELSE
+            VFOLD_DIAGGOODHEL = 1
+          ENDIF
+        ELSEIF (GETENVVALUE.EQ.'0') THEN
+          VFOLD_DIAGGOODHEL = 0
+        ELSEIF (GETENVVALUE.EQ.'1') THEN
+          VFOLD_DIAGGOODHEL = 1
+        ELSE
+          WRITE(6,*) 'ERROR: invalid ENV_VFOLD_BORN_DIAGGOODHEL: ',
+     $      TRIM(GETENVVALUE)
+          STOP 1
+        ENDIF
+        WRITE(6,*) 'AV: vfold_born_diaggoodhel=', VFOLD_DIAGGOODHEL
+        BORN_AMPSQ_ON = (VFOLD_DIAGGOODHEL.EQ.1)
+      ENDIF
       IDEN=IDEN_VALUES(NFKSPROCESS)
       GLU_IJ = IJ_VALUES(NFKSPROCESS)
 C     set_ren_scale (or sreal_deg) kept the cached amplitudes instead
@@ -736,11 +782,13 @@ C       .0) then
               ANS(2,I)=ANS(2,I)+T(2,I)
             ENDDO
             IF (BMODE.EQ.1) THEN
-              IF ( BORNS(1,0).NE.0D0 .AND. .NOT. GOODHEL(IHEL
+              IF ( (BORNS(1,0).NE.0D0 .OR. (VFOLD_DIAGGOODHEL.EQ.1
+     $          .AND. BORN_AMPSQ(1).NE.0D0)) .AND. .NOT. GOODHEL(IHEL
      $         ,NFKSPROCESS) ) THEN
                 GOODHEL(IHEL,NFKSPROCESS)=.TRUE.
               ENDIF
-              IF ( BORNS(2,0).NE.0D0 .AND. .NOT. GOODHEL(IHEL
+              IF ( (BORNS(2,0).NE.0D0 .OR. (VFOLD_DIAGGOODHEL.EQ.1
+     $          .AND. BORN_AMPSQ(2).NE.0D0)) .AND. .NOT. GOODHEL(IHEL
      $         +SKIP(NFKSPROCESS),NFKSPROCESS) ) THEN
                 GOODHEL(IHEL+SKIP(NFKSPROCESS),NFKSPROCESS)=.TRUE.
               ENDIF
@@ -763,7 +811,7 @@ C       .0) then
 
 
       SUBROUTINE BORN_AMPS_RESTORED(P1)
-C     AV step 15j: SAVEAMP was just restored to the amplitudes at the
+C     AV step 15b: SAVEAMP was just restored to the amplitudes at the
 C      momenta
 C     P1 and the current couplings, by a vfold memo or replay and not
 C      by
@@ -957,6 +1005,12 @@ C
       LOGICAL BORN_CACHE_OK
       INTEGER BORN_CACHE_NFKS
       COMMON /C_BORN_CACHE/ BORN_CACHE_OK, BORN_CACHE_NFKS
+C     MadVfold: the sum over diagrams of |AMP|**2 of the two helicities
+C     (as BORNS), for the good-helicity test in SBORN_SPLITORDERS, only
+C     if this test is used (BORN_AMPSQ_ON, set by SBORN_SPLITORDERS)
+      DOUBLE PRECISION BORN_AMPSQ(2)
+      LOGICAL BORN_AMPSQ_ON
+      COMMON /C_VFOLD_BORN_AMPSQ/ BORN_AMPSQ, BORN_AMPSQ_ON
 
       INTEGER IJ_VALUES(5)
       DATA IJ_VALUES /0, 0, 7, 7, 7/
@@ -967,6 +1021,7 @@ C     a single-helicity call (SBORN_ONEHEL) adds to AMP2/JAMP2 and may
 C     overwrite saved amplitudes: the cached SBORN result is stale
       IF (IMODE.EQ.0) BORN_CACHE_OK=.FALSE.
       BORNS(:,:) =0D0
+      IF (BORN_AMPSQ_ON) BORN_AMPSQ(:) = 0D0
       ANS(:,:) = (0D0, 0D0)
       JAMPH(:,:,:) = (0D0, 0D0)
 
@@ -1021,6 +1076,8 @@ C           the Born of this helicity: the Born colour matrix
           ENDIF
           DO I = 1, NGRAPHS
             AMP2(I)=AMP2(I)+AMP(I)*DCONJG(AMP(I))
+            IF (BORN_AMPSQ_ON) BORN_AMPSQ(IFLIP)=BORN_AMPSQ(IFLIP)
+     $       +DBLE(AMP(I)*DCONJG(AMP(I)))
           ENDDO
           DO J = 1,NAMPSO
             DO I = 1, NCOLOR
@@ -1661,7 +1718,7 @@ C     integers over DENOM)
       LOGICAL CHECK_BORN_AMPS, BORN_CHECKS_AMPS
       COMMON /C_BORN_AMPS_CHECK/ CHECK_BORN_AMPS, BORN_CHECKS_AMPS
       DATA CHECK_BORN_AMPS /.FALSE./
-C     AV step 15j: from SBORN_SPLITORDERS (no amplitudes yet:
+C     AV step 15b: from SBORN_SPLITORDERS (no amplitudes yet:
 C      SAVED_G=0)
       INCLUDE 'nexternal.inc'
       DOUBLE PRECISION SAVEMOM4(0:3,NEXTERNAL-1)

@@ -16,13 +16,15 @@
 # - CUDACPP_RUNTIME_BLASCOLORSUM* and CUDACPP_RUNTIME_CUBLASTF32TENSOR*: the
 #   cudacpp variables of the BLAS colour sums, also read with a _VFOLD<group>
 #   suffix by the vfold cudacpp dispatcher
+# - CUDACPP_RUNTIME_HELPAIR*: the cudacpp variables of the helicity-flip pairing
+#   (step 16l)
 
 if [ "${BASH_SOURCE[0]}" == "$0" ]; then
   echo "ERROR! This script must be sourced: source $0"
   exit 1
 fi
 
-vfold_vars=$(compgen -e | grep -E '^(ENV_VFOLD_|ENV_VFOLDTEST_|ENV_FVZ_|ENV_AV_|CUDACPP_RUNTIME_BLASCOLORSUM|CUDACPP_RUNTIME_CUBLASTF32TENSOR)|^ENV_(NEVENTS|FOLDING|MCATNLODELTA|PHYSICS|REQACC|ISEED)$')
+vfold_vars=$(compgen -e | grep -E '^(ENV_VFOLD_|ENV_VFOLDTEST_|ENV_FVZ_|ENV_AV_|CUDACPP_RUNTIME_BLASCOLORSUM|CUDACPP_RUNTIME_CUBLASTF32TENSOR|CUDACPP_RUNTIME_HELPAIR)|^ENV_(NEVENTS|FOLDING|MCATNLODELTA|PHYSICS|REQACC|ISEED)$')
 if [ "${vfold_vars}" == "" ]; then
   echo "MadVfold: no vfold environment variables are set"
 else
