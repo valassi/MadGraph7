@@ -6,7 +6,7 @@
 """Timing tables and LHE comparison for runs of a MadVfold gridpack in several modes.
 
 Usage:
-    vfold/myGridpackTable.py [-g GROUPING] [--no-lhe] RUNDIR1 [RUNDIR2 ...]
+    vfold/myGridpackTable.py [-g GROUPING] [-f FORMAT] [--no-lhe] RUNDIR1 [RUNDIR2 ...]
 
 Example:
     madvfold/overlay_test/Template/NLO/vfold/myGridpackTable.py \\
@@ -45,6 +45,11 @@ Four tables are printed:
     4. LHE: the cross section and events in each events.lhe and an event-by-event
        comparison to the F1 column if there is one, else to the first column (the
        MINT2 order of the events is only kept with ENV_VFOLDTEST_NOSHUFFLE=1).
+
+With -f tex1 or -f tex2, only the FORTRAN TIMERS table is printed, as a LaTeX
+tabular with 1 or 2 decimals (the LHE files are not read): the rows outside the
+Fortran timers are summed into a single row. As for vfold/myTimingTable.py, the
+column width \tmtwidth must be defined in the main tex file.
 """
 
 import argparse
@@ -232,21 +237,34 @@ def orchestration_table(runs):
     return _table('ORCHESTRATION (bash/python of MG5aMC vs MINT2 jobs)', cols, table, notes=notes)
 
 
-def fortran_table(runs, grouping):
+def fortran_table(runs, grouping, fmt='txt'):
+    isTex = fmt != 'txt'
     data = {}
     for r in runs:
-        name = r['name']
+        # Column names as in the vecsize scans of vfold/myTimingTable.py (e.g. C/cuda#512):
+        # the column is named C/cuda and its vecsize is in the cudacpp_vecsize row (narrower)
+        name = re.sub(r'^(C/cuda)(\d+)$', r'\1#\2', r['name'])
         while name in data:
             name += "'"
         data[name] = r
-    table = mtt.build_table(data, 'gridpack', grouping, rescale=False)
+    table = mtt.build_table(data, 'gridpack', grouping, rescale=False, isTex=isTex)
+    # Say what the F1u column is (step 16w, as F1[u] in vfold/myTimingTable.py)
+    if 'F1u' in data:
+        table['subtitles'].append('F1u: F1 without two stock MadGraph7 optimizations (cache and %s'
+                                  ' rescaling of Born amplitudes)' % ('$\\alpha\\sb{S}$' if isTex else 'alphaS'))
     # Step 16o: add the time outside the Fortran timers, so that the rows add up
     # to the wall time of generate_events -o (single-core runs: with -j N, N>1, the
     # jobs overlap and the rows add up to the sum of the job wall times instead)
     orch = [_orchestration(r) for r in runs]
     if all(o is not None for o in orch):
         single = all(r['ncores'] == 1 for r in runs)
-        if single:
+        if single and isTex:
+            # In tex, the four rows outside the Fortran timers are summed into one
+            top = ('WALL (generate_events -o)', [o['wall'] for o in orch])
+            extra = [('Outside Fortran', [o['wall'] - o['fortran'] for o in orch])]
+            table['subtitles'].append('single-core run: WALL = TOTAL + Outside Fortran'
+                                      ' (job start/exit, gaps between jobs, python before/after the jobs)')
+        elif single:
             top = ('WALL (generate_events -o)', [o['wall'] for o in orch])
             extra = [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch]),
                      ('Gaps between jobs', [o['span'] - o['jobwall'] for o in orch]),
@@ -258,11 +276,20 @@ def fortran_table(runs, grouping):
             top = ('SUM OF JOB WALL TIMES', [o['jobwall'] for o in orch])
             extra = [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch])]
             table['subtitles'].append('multi-core run: SUM OF JOB WALL TIMES = TOTAL + Job start/exit'
-                                      ' (the python before/after the jobs is in the ORCHESTRATION table)')
-        table['subtitles'].append('Job start/exit: job wall time (ajob script) minus Fortran Total, summed over jobs;'
-                                  ' in F0/F1 it also includes the difference between CPU and wall time')
+                                      + (' (without the python before/after the jobs)' if isTex else
+                                         ' (the python before/after the jobs is in the ORCHESTRATION table)'))
+        if isTex and single:
+            table['subtitles'].append('in the getrusage modes, Outside Fortran also includes'
+                                      ' the difference between wall and CPU time')
+        else:
+            table['subtitles'].append('Job start/exit: job wall time (ajob script) minus Fortran Total, summed over jobs;'
+                                      ' in F0/F1 it also includes the difference between CPU and wall time')
         table['rows'] = [top] + table['rows'] + extra
-    return mtt.render_text(table, prefix='FORTRAN TIMERS (summed over all channels)')
+    if isTex:
+        procs = sorted(set(os.path.dirname(ch) for r in runs for ch in r['channels']))
+        table['title'] = '+'.join(p.replace('P0_', '') for p in procs) + ' | ' + table['title']
+        return mtt.render_tex(table, fmt='%.1f' if fmt == 'tex1' else '%.2f')
+    return mtt.render_text(table, fmt='%.1f', prefix='FORTRAN TIMERS (summed over all channels)')
 
 
 def _orchestration(r):
@@ -360,9 +387,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('rundirs', nargs='+', help='run directories of vfold/runGridpack.sh (Events/run_xx)')
     ap.add_argument('-g', '--grouping', default='default', choices=sorted(mtt.GROUPINGS))
+    ap.add_argument('-f', '--format', default='txt', choices=['txt', 'tex1', 'tex2'],
+                    help='txt: all tables; tex1/tex2: only the FORTRAN TIMERS table in LaTeX (1/2 decimals)')
     ap.add_argument('--no-lhe', action='store_true', help='skip the LHE table')
     args = ap.parse_args()
     runs = [read_run(d.rstrip('/')) for d in args.rundirs]
+    if args.format != 'txt':
+        sys.stdout.write(fortran_table(runs, args.grouping, args.format))
+        return
     procs = sorted(set(os.path.dirname(ch) for r in runs for ch in r['channels']))
     print('==================== %s ====================' % '+'.join(p.replace('P0_', '') for p in procs))
     print('runs: ' + ', '.join('%s=%s' % (r['name'], r['dir']) for r in runs))
