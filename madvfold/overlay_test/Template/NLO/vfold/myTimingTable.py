@@ -516,6 +516,12 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
                          % (MODE_BASELINE, MODE_BASELINE, MODE_BATCHED))
         columns = [n + '*' if n == MODE_BASELINE else n for n in columns]
         times = {(n + '*' if n == MODE_BASELINE else n): t for n, t in times.items()}
+    # Step 15g (part 2/2): say what the F1[u] column is (myStepTest.sh --noopt7 or --only-noopt7,
+    # i.e. ENV_VFOLD_MG7BORNNOOPT=1 in mode F1, see setup_av_mg7bornnoopt in vfold_mode.f90)
+    if any(n.split('#')[0] == 'F1[u]' for n in data):
+        subtitles.append('F1[u]: F1 without two stock MadGraph7 optimizations (cache and %s'
+                         ' rescaling of Born amplitudes)' % ('$\\alpha\\sb{S}$' if isTex else 'alphaS'))
+        # (in tex: \sb{S} is _{S}, as all underscores are escaped)
     # Rows
     allraw = []
     for n in data:
