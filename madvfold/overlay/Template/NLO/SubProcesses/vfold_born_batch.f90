@@ -489,7 +489,7 @@ contains
         if (vfold_born_memo_hit(p_born,g)) then
           call vfold_born_memo_restore
         else
-          call vfold_born_memo_missed ! genuine re-evaluation for a new point (step 15j)
+          call vfold_born_memo_missed ! genuine re-evaluation for a new point (step 15b)
           call sborn(p_born, wgt_c)
           call vfold_born_memo_store(p_born,g)
         endif
@@ -541,7 +541,7 @@ contains
     ! Step 8o: skip the copy if the cache already holds these momenta.
     ! Step 9i+9j: in served mode there is no snapshot, so invalidate the cache
     ! instead (a later genuine SBORN recomputes it).
-    ! Step 15j: with the stock Born reuse, CALCULATEDBORN stays set when only g
+    ! Step 15b: with the stock Born reuse, CALCULATEDBORN stays set when only g
     ! changed, so equal momenta are not enough to skip the copy.
     if (vfold_use_cudacpp() .and. vfold_sborn_bridge.gt.0) then
       calculatedBorn = .false.
@@ -552,12 +552,12 @@ contains
       endif
       calculatedBorn = .true.
       call vfold_mark_born_rho_stale
-      if (born_checks_amps) & ! step 15j
+      if (born_checks_amps) & ! step 15b
         call born_amps_restored(p_born_batch(0:3,1:nexternal-1,born_retrieve_idx))
     endif
   end subroutine vfold_retrieve_born
 
-  ! Step 15j: the Born memo missed for the current (p,g). With the stock Born reuse,
+  ! Step 15b: the Born memo missed for the current (p,g). With the stock Born reuse,
   ! let SBORN compare them with its cached amplitudes: at the same momenta it only
   ! rescales them to the new g (gscale). Otherwise, recompute everything.
   subroutine vfold_born_memo_missed
@@ -984,7 +984,7 @@ contains
     savemom(1:nexternal-1,1:2) = born_memo_savemom(1:nexternal-1,1:2,k)
     calculatedBorn = .true.
     call vfold_mark_born_rho_stale
-    call born_amps_restored(born_memo_p(0:3,1:nexternal-1,k)) ! step 15j
+    call born_amps_restored(born_memo_p(0:3,1:nexternal-1,k)) ! step 15b
   end subroutine vfold_born_memo_restore
 
   ! Road B step 9i+9j: keep one bridge-evaluated Born point for VFOLD_SBORN_SERVE.
@@ -1453,7 +1453,7 @@ subroutine vfold_ensure_saveamp(p)
     if (j.gt.nexternal-1) then ! valid
       if (vfold_sborn_bridge.le.0 .or. sv_saveamp_nfks.eq.nfksprocess) then
         ! step 15d: RHO from SAVEAMP, if stale
-        ! step 15j: or if the stock Born reuse has a pending check (e.g. g changed)
+        ! step 15b: or if the stock Born reuse has a pending check (e.g. g changed)
         if (.not.born_cache_ok .or. born_cache_nfks.ne.nfksprocess .or. check_born_amps) then
           s_amp2b = amp2b
           s_jamp2b = jamp2b
