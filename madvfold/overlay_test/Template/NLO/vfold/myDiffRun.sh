@@ -98,8 +98,16 @@ fi
 # (ignore the GIT line of the banner: the two runs may come from different branches)
 # (ignore the formatting of the run_card in the banner: MG5 sometimes rewrites Cards/run_card.dat,
 # with lowercase names, tabs and other spacing, so compare only the lowercase values and names)
+# (step 15g: ignore pdlabel and lhaid in the run_card if neither run has hadron beams, i.e. both have
+# lpp1 = lpp2 = 0, as the PDF is then not used: e.g. eebbbb runs before and after step 15d part 2/2)
+nopdf() { # 0 if the run_card in the banner of $1/events.lhe has lpp1 = lpp2 = 0
+  local n=$(sed -n '/<MGRunCard>/,/<\/MGRunCard>/p' $1/events.lhe | grep -c -i -E '^[[:space:]]*0[[:space:]]*=[[:space:]]*lpp[12]([[:space:]]|$)')
+  [ "${n}" == "2" ]
+}
 if [ "${lhe}" == "1" ]; then
-  runcardfmt='/<MGRunCard>/,/<\/MGRunCard>/{s/!.*//;s/[[:space:]]\+/ /g;s/^ //;s/ $//;s/.*/\L&/}'
+  runcardpdf=
+  if nopdf ${runA} && nopdf ${runB}; then runcardpdf='/ = pdlabel$/d;/ = lhaid$/d'; fi
+  runcardfmt='/<MGRunCard>/,/<\/MGRunCard>/{s/!.*//;s/[[:space:]]\+/ /g;s/^ //;s/ $//;s/.*/\L&/;'${runcardpdf}'}'
   grep -v '^#\* *GIT ' ${runA}/events.lhe | sed "${runcardfmt}" > ${runA}/events.lhe.tmp
   grep -v '^#\* *GIT ' ${runB}/events.lhe | sed "${runcardfmt}" > ${runB}/events.lhe.tmp
   resfiles="events.lhe.tmp ${resfiles}"
