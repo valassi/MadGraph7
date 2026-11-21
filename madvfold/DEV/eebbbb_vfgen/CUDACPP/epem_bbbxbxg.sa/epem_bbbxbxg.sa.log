@@ -1,6 +1,5 @@
-fatal: No names found, cannot describe anything.
 Running MG7 in debug mode
-('WARNING: loading of madgraph too slow!!!', 0.5958836078643799)
+('WARNING: loading of madgraph too slow!!!', 0.5566411018371582)
 ********************************************************************************
 *                                                                              *
 *                               W E L C O M E to                               *
@@ -22,7 +21,7 @@ Running MG7 in debug mode
 *                                                [1;34m7[0m                             *
 *                                                                              *
 *                   VERSION 0.2.1                 2026-09-24                   *
-*                   GIT                             vfold7cg                   *
+*          GIT valassi_vfold7on20261112dev-38-g62dfdb0dd9  vfold7dev           *
 *                                                                              *
 *                 The MadGraph7 Development Team - Find us at                  *
 *                        http://madgraph.phys.ucl.ac.be/                       *
@@ -75,7 +74,7 @@ INFO: Please specify coupling orders to bypass this step.
 INFO: Trying coupling order WEIGHTED<=7: WEIGHTED IS QCD+2*QED 
 INFO: Trying process: e+ e- > b b b~ b~ g WEIGHTED<=7 @1  
 INFO: Process has 96 diagrams 
-1 processes with 96 diagrams generated in 0.783 s
+1 processes with 96 diagrams generated in 0.766 s
 Total: 1 processes with 96 diagrams
 output standalone_cudacpp /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/eebbbb_vfgen/CUDACPP/epem_bbbxbxg.sa
 Loading plugin PLUGIN.CUDACPP_OUTPUT
@@ -104,7 +103,7 @@ ALOHA: aloha creates FFV4 routines[0m
 ALOHA: aloha creates FFV3 routines[0m
 ALOHA: aloha creates FFV2_4 routines[0m
 ALOHA: aloha creates FFV2_3 routines[0m
-ALOHA: aloha creates 7 routines in  0.395 s
+ALOHA: aloha creates 7 routines in  0.384 s
 <class 'aloha.create_aloha.AbstractRoutine'> FFV1
 <class 'aloha.create_aloha.AbstractRoutine'> FFV1
 <class 'aloha.create_aloha.AbstractRoutine'> FFV1

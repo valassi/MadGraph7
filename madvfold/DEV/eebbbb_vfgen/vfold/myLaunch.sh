@@ -258,6 +258,18 @@ elif [ "${PROC}" != "${PROC/ggttg_}" ]; then
   # NB: may need to keep ENV_VFOLDTEST_CHANNELS unset to investigate bugs in channel mapping
   # Step 14o: GF10.0 is the largest channel with virtuals (the -o test grids are for this channel)
   if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="10.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
+elif [ "${PROC}" != "${PROC/pptt_}" ] || [ "${PROC}" != "${PROC/ppttg_}" ] || [ "${PROC}" != "${PROC/ppttj_}" ]; then
+  # Step 16a: p p > t t~ (P0_gg_ttx, P0_uux_ttx, P0_uxu_ttx) and p p > t t~ g, with several P directories
+  # (step 16j: also p p > t t~ j)
+  # (the channel filter applies to each of them: the default, since step 16b, "1.0 2.0" tests GF1.0 of each P
+  # directory plus GF2.0 of P0_gg_ttx, the channel with the largest ABS cross section for pptt)
+  if [ "${ENV_VFOLDTEST_NEVENTS}" == "" ]; then ENV_VFOLDTEST_NEVENTS=10; fi # default 10
+  if [ "${ENV_VFOLDTEST_MINT0_NITERS}" == "" ]; then export ENV_VFOLDTEST_MINT0_NITERS=2; fi    # MINT0 (grid setup) iterations [DEFAULT: 12]
+  if [ "${ENV_VFOLDTEST_MINT0_ACC}" == "" ]; then export ENV_VFOLDTEST_MINT0_ACC=0.5; fi        # MINT0 accuracy target [DEFAULT: 0.03]
+  if [ "${ENV_VFOLDTEST_MINT1_NITERS}" == "" ]; then export ENV_VFOLDTEST_MINT1_NITERS=2; fi    # MINT1 (upper envelope) iterations [DEFAULT: 12]
+  if [ "${ENV_VFOLDTEST_MINT0_NPOINTS}" == "" ]; then export ENV_VFOLDTEST_MINT0_NPOINTS=50; fi # MINT0 points/iter [DEFAULT: -1=auto, can grow to 1000s]
+  if [ "${ENV_VFOLDTEST_MINT1_NPOINTS}" == "" ]; then export ENV_VFOLDTEST_MINT1_NPOINTS=50; fi # MINT1 points/iter [DEFAULT: -1=auto, can grow to 1000s]
+  if [ "${ENV_VFOLDTEST_CHANNELS}" == "" ]; then export ENV_VFOLDTEST_CHANNELS="1.0 2.0"; fi # GF channels (space-separated) [DEFAULT: all channels]
 else
   echo "ERROR! Unknown PROC=${PROC}"
   exit 1
@@ -269,10 +281,22 @@ if [ "${ENV_VFOLDTEST_PHYSICS}" == "1" ]; then
 fi
 # All GF channels (step 14s, e.g. for madvfold/test/makeGrids.sh): the process blocks above set a default channel if unset
 if [ "${ENV_VFOLDTEST_CHANNELS}" == "all" ]; then unset ENV_VFOLDTEST_CHANNELS; fi
+# Step 16b: with several P directories, a selected channel is needed in a P directory only if this
+# has it (i.e. if it is in its channels.txt): e.g. for pptt, GF2.0 exists in P0_gg_ttx but not in
+# P0_uux_ttx (amcatnlo_run_interface.py also skips it there). Step 16g: if there is no channels.txt yet
+# (it is created by the first build of a new process directory), with -o the channels of the P directory
+# are those of its -o grids (makeGrids.sh saves all the selected channels that it has), else all channels
+function pdirHasChannel() {
+  local cfile=SubProcesses/$1/channels.txt
+  if [ -f ${cfile} ]; then grep -qw -- "$2" ${cfile}; return; fi
+  if [ "$oOpt" == "-o" ]; then [ -d ${refgen}/$1/GF$2 ]; return; fi
+  return 0
+}
 # Check that the -o grids exist for the selected channels (before changing any card)
 if [ "$oOpt" == "-o" ] && [ "${ENV_VFOLDTEST_CHANNELS}" != "" ]; then
   for Pdir in $(cd SubProcesses; ls -d P*); do
     for gf in ${ENV_VFOLDTEST_CHANNELS}; do
+      if ! pdirHasChannel ${Pdir} ${gf}; then continue; fi
       if [ ! -d ${refgen}/${Pdir}/GF${gf} ]; then
         echo "ERROR! No -o grids for channel GF${gf} (missing directory ${refgen}/${Pdir}/GF${gf})"
         echo "Available channels: $(ls ${refgen}/${Pdir} 2>/dev/null | tr '\n' ' ')"
@@ -332,7 +356,7 @@ if [ "$oOpt" == "-o" ]; then
   Pdirs=$(cd SubProcesses; ls -d P*)
   for Pdir in ${Pdirs}; do
     if [ "${ENV_VFOLDTEST_CHANNELS}" != "" ]; then
-      gfs="$(for gf in ${ENV_VFOLDTEST_CHANNELS}; do echo GF${gf}; done)"
+      gfs="$(for gf in ${ENV_VFOLDTEST_CHANNELS}; do if pdirHasChannel ${Pdir} ${gf}; then echo GF${gf}; fi; done)"
     else
       gfs=$(cd ${refgen}/${Pdir}; ls -d GF*)
     fi
@@ -428,11 +452,16 @@ if [ "${ENV_VFOLD_SBORN_BRIDGE}" == "" ]; then export ENV_VFOLD_SBORN_BRIDGE=1; 
 # Modes 1 and 2 measure wall time (not process CPU time) since the first call
 # Road B step 11b: -1 (-2) = 0 for the reference modes F0/F1, 1 (2) for F2/F/C
 if [ "${ENV_VFOLD_CPUTIME}" == "" ]; then export ENV_VFOLD_CPUTIME=-1; fi
+if [ "${ENV_VFOLD_QUIETWARN}" == "" ]; then export ENV_VFOLD_QUIETWARN=1; fi # step 16i: fewer repeated warnings
 
 # Road B step 11d: with ENV_VFOLD_KPOINT_BATCH>1, park the ME batch of a MINT2
 # queue (virt/novi) when another queue overwrites the buffers, instead of
 # regathering it later (0=regather as before, 1=park)
 if [ "${ENV_VFOLD_BATCH_PERVN}" == "" ]; then export ENV_VFOLD_BATCH_PERVN=1; fi
+
+# Step 16l: helicity-flip pairing in the cudacpp real-emission libraries (mode C),
+# as in vfold/setupVfoldDefaults.sh (unset or 0, the cudacpp default, means no pairing)
+if [ "${CUDACPP_RUNTIME_HELPAIR}" == "" ]; then export CUDACPP_RUNTIME_HELPAIR=1; fi
 
 # Step 14m: cache of the compilation of the MadLoop polynomial.f, by far the slowest Fortran file
 # (9 of the 13 minutes of the compilation of ggttg), for the regeneration of a process already built.
@@ -495,7 +524,10 @@ dumpENV() {
   echo "ENV_VFOLDTEST_MLREDUCTION=${ENV_VFOLDTEST_MLREDUCTION}" | tee -a $out
   echo "ENV_VFOLDTEST_POLYCACHE=${ENV_VFOLDTEST_POLYCACHE}" | tee -a $out
   echo "ENV_VFOLD_CPUTIME=${ENV_VFOLD_CPUTIME}" | tee -a $out
+  echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}" | tee -a $out # step 16f (unset: 0, fold slots per FKS configuration)
+  echo "ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN}" | tee -a $out # step 16i (unset: 0, all warnings printed)
   echo "ENV_VFOLD_BATCH_PERVN=${ENV_VFOLD_BATCH_PERVN}" | tee -a $out
+  echo "ENV_VFOLD_BORN_DIAGGOODHEL=${ENV_VFOLD_BORN_DIAGGOODHEL}" | tee -a $out # step 16m (unset: 0 in F0, else 1)
   echo "ENV_VFOLDTEST_MINT0_ACC=${ENV_VFOLDTEST_MINT0_ACC}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NITERS=${ENV_VFOLDTEST_MINT0_NITERS}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NPOINTS=${ENV_VFOLDTEST_MINT0_NPOINTS}" | tee -a $out
@@ -508,6 +540,8 @@ dumpENV() {
   echo "ENV_VFOLDTEST_REQACC=${ENV_VFOLDTEST_REQACC}" | tee -a $out
   echo "ENV_VFOLDTEST_ISEED=${ENV_VFOLDTEST_ISEED}" | tee -a $out
   echo "CUDACPP_RUNTIME_BLASCOLORSUM=${CUDACPP_RUNTIME_BLASCOLORSUM}" | tee -a $out
+  echo "CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR}" | tee -a $out # step 16l (unset: 0, no helicity pairing)
+  echo "CUDACPP_RUNTIME_HELPAIRDEBUG=${CUDACPP_RUNTIME_HELPAIRDEBUG}" | tee -a $out
   # Step 14n: the overrides for each library, only if defined (empty is not the same as unset)
   (env | grep -E '^CUDACPP_RUNTIME_(BLASCOLORSUM|CUBLASTF32TENSOR)_VFOLD' || true) | sort | tee -a $out
   echo "randinit=${randinit}" | tee -a $out

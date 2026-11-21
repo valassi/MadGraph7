@@ -16,15 +16,23 @@ if [ ! -f ${spec} ]; then
   echo "ERROR! ${spec} not found (create it using ./vfold/genCudacppSpec.sh)"
   exit 1
 fi
-ccBornProc=$(awk '$1=="born"{print $2}' ${spec})
-ccRealTags=$(awk '$1~/^real[0-9]+$/{print $1}' ${spec})
-if [ "${ccBornProc}" == "" ] || [ "${ccRealTags}" == "" ]; then
+# Step 16a: the spec has one line per library of each P directory, "<pdir> <tag> <ccproc> '<cmd>'",
+# and the libraries of each P directory are copied to lib/cudacpp/build.<backend>_d_inl0_hrd0/<pdir>
+# (vfold_cudacpp_dispatcher.cpp loads those of the P directory whose madevent_mintMC is running)
+pdirs=$(awk '$1!~/^#/{print $1}' ${spec} | awk '!seen[$0]++')
+if [ "${pdirs}" == "" ]; then
   echo "ERROR! Invalid ${spec}"
   exit 1
 fi
-# Print the cudacpp process for a given tag (e.g. real1 -> epem_bbxg)
+for pdir in ${pdirs}; do
+  if [ "$(awk -v p=${pdir} '$1==p && $2=="born"' ${spec} | wc -l)" != "1" ] || [ "$(awk -v p=${pdir} '$1==p && $2~/^real[0-9]+$/' ${spec})" == "" ]; then
+    echo "ERROR! Invalid ${spec} (${pdir} needs one born and at least one real<N> line)"
+    exit 1
+  fi
+done
+# Print the cudacpp process for a given P directory and tag (e.g. P0_epem_bbx real1 -> epem_bbxg)
 function ccProcForTag() {
-  awk -v tag=$1 '$1==tag{print $2}' ${spec}
+  awk -v pdir=$1 -v tag=$2 '$1==pdir && $2==tag{print $3}' ${spec}
 }
 # The cudacpp process directory for a cudacpp process (relative to the directory with
 # the cudacpp process directories): <ccproc>.vfold.sa for the Born (standalone_cudacpp
@@ -73,36 +81,43 @@ echo "Copy the cudacpp libraries from $(cd ${ccDir}; pwd)"
 # Copy cudacpp libraries
 targetDir=lib/cudacpp
 rm -rf ${targetDir}
-ccBornSa=$(cd ${ccDir}; ccProcDir ${ccBornProc} vfold.sa)
-ccBornDir=${ccDir}/${ccBornSa}/lib
-for bld in ${ccBornDir}/build.*; do
+# (the backends are those built for the Born library of the first P directory)
+firstBornProc=$(ccProcForTag $(echo ${pdirs} | cut -d' ' -f1) born)
+firstBornSa=$(cd ${ccDir}; ccProcDir ${firstBornProc} vfold.sa)
+for bld in ${ccDir}/${firstBornSa}/lib/build.*; do
   bld=$(basename ${bld})
-  mkdir -p ${targetDir}/${bld}
-  # Born
-  tag=born
-  mkdir ${targetDir}/${bld}/${tag}
-  cp -dpr ${ccBornDir}/${bld}/libmg5amc_common_*.so ${targetDir}/${bld}/${tag}
-  cp -dpr ${ccBornDir}/${bld}/libmg5amc_${ccBornProc}_*.so ${targetDir}/${bld}/${tag}
-  pushd ${targetDir}/${bld}/${tag} > /dev/null
-  ln -sf libmg5amc_${ccBornProc}_*.so libmg5amc_cudacpp_born.so
-  popd > /dev/null
-  renameCommonLib ${targetDir}/${bld}/${tag} ${tag} libmg5amc_cudacpp_born.so
-  echo ${targetDir}/${bld}/${tag}
-  ls -l ${targetDir}/${bld}/${tag}
-  # Real
-  for tag in ${ccRealTags}; do
-    ccRealProc=$(ccProcForTag ${tag})
-    ccRealSa=$(cd ${ccDir}; ccProcDir ${ccRealProc} sa)
-    ccRealDir=${ccDir}/${ccRealSa}/lib
-    mkdir ${targetDir}/${bld}/${tag}
-    cp -dpr ${ccRealDir}/${bld}/libmg5amc_common_*.so ${targetDir}/${bld}/${tag}
-    cp -dpr ${ccRealDir}/${bld}/libmg5amc_${ccRealProc}_*.so ${targetDir}/${bld}/${tag}
-    pushd ${targetDir}/${bld}/${tag} > /dev/null
-    ln -sf libmg5amc_${ccRealProc}_*.so libmg5amc_cudacpp_${tag}.so
+  for pdir in ${pdirs}; do
+    pdirTarget=${targetDir}/${bld}/${pdir}
+    mkdir -p ${pdirTarget}
+    # Born
+    tag=born
+    ccBornProc=$(ccProcForTag ${pdir} ${tag})
+    ccBornSa=$(cd ${ccDir}; ccProcDir ${ccBornProc} vfold.sa)
+    ccBornDir=${ccDir}/${ccBornSa}/lib
+    mkdir ${pdirTarget}/${tag}
+    cp -dpr ${ccBornDir}/${bld}/libmg5amc_common_*.so ${pdirTarget}/${tag}
+    cp -dpr ${ccBornDir}/${bld}/libmg5amc_${ccBornProc}_*.so ${pdirTarget}/${tag}
+    pushd ${pdirTarget}/${tag} > /dev/null
+    ln -sf libmg5amc_${ccBornProc}_*.so libmg5amc_cudacpp_born.so
     popd > /dev/null
-    renameCommonLib ${targetDir}/${bld}/${tag} ${tag} libmg5amc_cudacpp_${tag}.so
-    echo ${targetDir}/${bld}/${tag}
-    ls -l ${targetDir}/${bld}/${tag}
+    renameCommonLib ${pdirTarget}/${tag} ${tag} libmg5amc_cudacpp_born.so
+    echo ${pdirTarget}/${tag}
+    ls -l ${pdirTarget}/${tag}
+    # Real
+    for tag in $(awk -v p=${pdir} '$1==p && $2~/^real[0-9]+$/{print $2}' ${spec}); do
+      ccRealProc=$(ccProcForTag ${pdir} ${tag})
+      ccRealSa=$(cd ${ccDir}; ccProcDir ${ccRealProc} sa)
+      ccRealDir=${ccDir}/${ccRealSa}/lib
+      mkdir ${pdirTarget}/${tag}
+      cp -dpr ${ccRealDir}/${bld}/libmg5amc_common_*.so ${pdirTarget}/${tag}
+      cp -dpr ${ccRealDir}/${bld}/libmg5amc_${ccRealProc}_*.so ${pdirTarget}/${tag}
+      pushd ${pdirTarget}/${tag} > /dev/null
+      ln -sf libmg5amc_${ccRealProc}_*.so libmg5amc_cudacpp_${tag}.so
+      popd > /dev/null
+      renameCommonLib ${pdirTarget}/${tag} ${tag} libmg5amc_cudacpp_${tag}.so
+      echo ${pdirTarget}/${tag}
+      ls -l ${pdirTarget}/${tag}
+    done
   done
   echo
 done

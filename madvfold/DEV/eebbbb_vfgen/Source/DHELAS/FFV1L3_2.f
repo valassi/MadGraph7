@@ -8,12 +8,12 @@ C
       COMPLEX*16 CI
       PARAMETER (CI=(0D0,1D0))
       COMPLEX*16 COUP
+      TYPE(ALOHA) F1
+      REAL*8 M2
       INCLUDE 'coef_specs.inc'
       COMPLEX*16 COEFF(MAXLWFSIZE,0:VERTEXMAXCOEFS-1,MAXLWFSIZE)
-      TYPE(ALOHA) F1
-      COMPLEX*16 P3(0:3)
-      REAL*8 M2
       REAL*8 W2
+      COMPLEX*16 P3(0:3)
       COMPLEX*16 P2(0:3)
       P2(0) = +F1%P(0)+P3(0)
       P2(1) = +F1%P(1)+P3(1)

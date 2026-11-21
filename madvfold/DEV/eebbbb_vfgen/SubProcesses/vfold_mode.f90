@@ -89,6 +89,40 @@ module vfold_mode
   ! 0 = off (default), 1 = on. Set up in vfold_born_batch.f90, which knows the
   ! Born coupling orders. Opt-in as the rescaled values differ by rounding.
   integer, public, save :: vfold_sborn_gscale = 0
+
+  ! Step 16p: hash lookup of the identical H-event contributions in
+  ! sum_identical_contributions (fks_singular.f), instead of the stock loop
+  ! over all the previous contributions (quadratic in their number, i.e. in
+  ! the number of folds). The candidates are only those in the same bucket
+  ! of the fields that must be equal (niproc, shower scale, PDG codes) and
+  ! in the same or a neighbouring bin of the energy of particle 3; the bins
+  ! are wider than the tolerance of momenta_equal, and all the stock tests
+  ! are still applied in the stock order, so the result is the same.
+  ! 1 = on, 0 = off (stock loop): on in modes F2, F and C, off in the
+  ! reference modes F0/F1, with no switch (see setup_av_sumident_hash).
+  integer, public, save :: vfold_sumident_hash = 1
+
+  ! Step 16p (part 2/2): fold-first loops in fks_singular.f. The routines
+  ! set_colour_connections and include_shape_in_shower_scale are called once
+  ! per fold (and FKS configuration) and loop over all the contributions of
+  ! the kpoint so far, keeping those of the current fold: O(nfold^2) per
+  ! kpoint. add_wgt records the first contribution of each fold, and the two
+  ! loops start from it (all the stock tests are kept, so the result is the
+  ! same). 1 = on, 0 = off (stock loops): on in modes F2, F and C, off in
+  ! the reference modes F0/F1, with no switch (see setup_av_foldfirst).
+  integer, public, save :: vfold_foldfirst = 1
+  integer, parameter :: vfold_foldfirst_maxfold = 8192
+  integer, save :: vfold_foldfirst_icontr(vfold_foldfirst_maxfold) = 0
+
+  ! Step 16i: quieter warnings. Some stock warnings may be printed very many
+  ! times per job (e.g. 'Warning in get_cms_costh_fks' in fks_Sij.f, hundreds
+  ! of thousands of times for p p > t t~ g). ENV_VFOLD_QUIETWARN: 0 = print
+  ! each of them (default, as in stock MadGraph7), 1 = print only the
+  ! occurrences 1-9, 10, 20, ..., 90, 100, 200, ... (with their counter).
+  ! In both cases, the total number of each warning is printed at the end of
+  ! the job (driver_mintMC.f, vfold_print_warn_counters), if it is not zero.
+  logical, public, save :: vfold_quietwarn = .false.
+  integer(8), public, save :: vfold_nwarn_costh = 0 ! get_cms_costh_fks
 contains
 
   ! Road B step 11q: time a complete_xmcsubt call into vfold_tdelta.
@@ -140,9 +174,9 @@ contains
   end subroutine setup_av_me_mode
 
   ! Road B step 7b: read vfold_vecsize_used from ENV_VFOLD_VECSIZE_USED
-  ! Step 15i: stock MadGraph7 keeps the cached Born amplitudes if the momenta and the
+  ! Step 15b: stock MadGraph7 keeps the cached Born amplitudes if the momenta and the
   ! couplings are unchanged, and rescales them if only alpha_S changed (gscale).
-  ! Step 15j: this is on in F0, F1, F2 and F (the memo and the replay restore the cached
+  ! Step 15b: this is on in F0, F1, F2 and F (the memo and the replay restore the cached
   ! amplitudes, and tell SBORN so, see BORN_AMPS_RESTORED). It is off in C, where it makes
   ! no difference to the results (cudacpp serves the Borns).
   ! ENV_VFOLD_MG7BORNNOOPT=1 also switches it off in F0, F1, F2 and F at run time, for
@@ -164,6 +198,70 @@ contains
     endif
     write(6,*) 'AV: born_checks_amps=', born_checks_amps
   end subroutine setup_av_mg7bornnoopt
+
+  ! Step 16p: set vfold_sumident_hash from the mode: on in F2, F and C, off
+  ! in the reference modes F0/F1 (no switch, as for the Born memo). Call
+  ! after setup_av_me_mode.
+  subroutine setup_av_sumident_hash
+    implicit none
+    vfold_sumident_hash = 1
+    if (vfold_is_reference_mode()) vfold_sumident_hash = 0
+    write(6,*) 'AV: vfold_sumident_hash=', vfold_sumident_hash
+  end subroutine setup_av_sumident_hash
+
+  ! Step 16p (part 2/2): fold-first loops in fks_singular.f (see above):
+  ! on in F2, F and C, off in the reference modes F0/F1 (no switch, as for
+  ! the Born memo). Call after setup_av_me_mode.
+  subroutine setup_av_foldfirst
+    implicit none
+    vfold_foldfirst = 1
+    if (vfold_is_reference_mode()) vfold_foldfirst = 0
+    write(6,*) 'AV: vfold_foldfirst=', vfold_foldfirst
+  end subroutine setup_av_foldfirst
+
+  ! Step 16p (part 2/2): record that contribution icontr (added by add_wgt)
+  ! belongs to fold ifold (the contributions restart from 1 at each kpoint)
+  subroutine vfold_foldfirst_record(icontr, ifold)
+    implicit none
+    integer, intent(in) :: icontr, ifold
+    if (vfold_foldfirst.eq.0) return
+    if (icontr.eq.1) vfold_foldfirst_icontr(:) = 0
+    if (ifold.ge.1 .and. ifold.le.vfold_foldfirst_maxfold) then
+      if (vfold_foldfirst_icontr(ifold).eq.0) vfold_foldfirst_icontr(ifold) = icontr
+    endif
+  end subroutine vfold_foldfirst_record
+
+  ! Step 16p (part 2/2): the first contribution to loop over for fold ifold
+  ! (1 if fold-first is off or ifold is out of range; a fold without any
+  ! contribution yet gives an empty loop)
+  integer function vfold_foldfirst_start(ifold)
+    implicit none
+    integer, intent(in) :: ifold
+    vfold_foldfirst_start = 1
+    if (vfold_foldfirst.eq.0) return
+    if (ifold.lt.1 .or. ifold.gt.vfold_foldfirst_maxfold) return
+    vfold_foldfirst_start = vfold_foldfirst_icontr(ifold)
+    if (vfold_foldfirst_start.eq.0) vfold_foldfirst_start = huge(vfold_foldfirst_start)
+  end function vfold_foldfirst_start
+
+  ! Step 16s: alphaS memo in UPDATE_AS_PARAM (Source/MODEL/vfold_asmemo.f):
+  ! on in F2, F and C, off in the reference modes F0/F1 (no switch, as for
+  ! the Born memo). Call after setup_av_me_mode.
+  subroutine setup_av_asmemo
+    implicit none
+    integer :: ion
+    ion = 1
+    if (vfold_is_reference_mode()) ion = 0
+    call vfold_asmemo_seton(ion)
+  end subroutine setup_av_asmemo
+
+  ! Step 16s: hits and misses of the alphaS memo (Source/MODEL/vfold_asmemo.f)
+  subroutine vfold_print_asmemo_stats
+    implicit none
+    integer(8) :: vfas_nhit, vfas_nmiss
+    common /vfold_asmemo_stats/ vfas_nhit, vfas_nmiss
+    write(6,*) 'AV: vfold_asmemo hits, misses: ', vfas_nhit, vfas_nmiss
+  end subroutine vfold_print_asmemo_stats
 
   subroutine setup_av_vecsize_used
     implicit none
@@ -294,4 +392,48 @@ contains
     endif
     write(6,*) 'AV: vfold_batch_pervn=', vfold_batch_pervn
   end subroutine setup_av_batch_pervn
+
+  ! Step 16i: read ENV_VFOLD_QUIETWARN (0, the default: print all warnings;
+  ! 1: print only the occurrences 1-9, 10, 20, ..., 100, 200, ...)
+  subroutine setup_av_quietwarn
+    implicit none
+    character(len=10) :: getenvvalue
+    call getenv('ENV_VFOLD_QUIETWARN', getenvvalue)
+    if (len_trim(getenvvalue).gt.0) then
+      if (getenvvalue.eq.'1') then
+        vfold_quietwarn = .true.
+      elseif (getenvvalue.eq.'0') then
+        vfold_quietwarn = .false.
+      else
+        write(6,*) 'ERROR: invalid ENV_VFOLD_QUIETWARN: ', trim(getenvvalue)
+        stop 1
+      endif
+    endif
+    write(6,*) 'AV: vfold_quietwarn=', vfold_quietwarn
+  end subroutine setup_av_quietwarn
+
+  ! Step 16i: should the n-th occurrence of a warning be printed? Always if
+  ! ENV_VFOLD_QUIETWARN=0, else only if n is d*10**k with d in 1..9
+  logical function vfold_warn_print(n)
+    implicit none
+    integer(8), intent(in) :: n
+    integer(8) :: m
+    if (.not.vfold_quietwarn) then
+      vfold_warn_print = .true.
+      return
+    endif
+    m = n
+    do while (m.ge.10 .and. mod(m, 10_8).eq.0)
+      m = m / 10
+    end do
+    vfold_warn_print = (m.lt.10)
+  end function vfold_warn_print
+
+  ! Step 16i: print the number of occurrences of each warning (if not zero)
+  subroutine vfold_print_warn_counters
+    implicit none
+    if (vfold_nwarn_costh.gt.0) write(6,'(a,i0,a,l1,a)') &
+      ' AV: Warning in get_cms_costh_fks was issued ', vfold_nwarn_costh, &
+      ' times (vfold_quietwarn=', vfold_quietwarn, ')'
+  end subroutine vfold_print_warn_counters
 end module vfold_mode

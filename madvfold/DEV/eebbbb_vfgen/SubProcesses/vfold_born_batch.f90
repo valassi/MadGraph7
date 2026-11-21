@@ -235,6 +235,13 @@ module vfold_born_batch
   integer, public, save :: sde_channelid_batch(VECSIZE_SDE_PROTO)
   integer, public, save :: sde_nfks_batch(VECSIZE_SDE_PROTO) ! step 14l: as nfks_batch (step 14c)
   double precision, public, save :: sde_g_batch(VECSIZE_SDE_PROTO)
+  ! Step 16q: for an initial-state FKS splitting of leg 2 (j_fks=2), the
+  ! MC counterterms (get_mbar in montecarlocounter.f) evaluate the Born at
+  ! the momenta of the SDE entry rotated by R_y(pi) (px and pz flipped),
+  ! unless a matrix-element frame is used or the Born is 2->1. In served
+  ! mode these rotated points are also bridge-evaluated with the SDE batch
+  ! (vfold_served_evaluate_sde): else each get_mbar call is a scalar SBORN.
+  logical, public, save :: sde_rot_batch(VECSIZE_SDE_PROTO)
   double precision, public, save :: sde_nomc_mes_batch(VECSIZE_SDE_PROTO)
   double precision, public, save :: sde_mc_mes_batch(VECSIZE_SDE_PROTO)
   integer, public, save :: sde_batch_count = 0
@@ -489,7 +496,7 @@ contains
         if (vfold_born_memo_hit(p_born,g)) then
           call vfold_born_memo_restore
         else
-          call vfold_born_memo_missed ! genuine re-evaluation for a new point (step 15j)
+          call vfold_born_memo_missed ! genuine re-evaluation for a new point (step 15b)
           call sborn(p_born, wgt_c)
           call vfold_born_memo_store(p_born,g)
         endif
@@ -541,7 +548,7 @@ contains
     ! Step 8o: skip the copy if the cache already holds these momenta.
     ! Step 9i+9j: in served mode there is no snapshot, so invalidate the cache
     ! instead (a later genuine SBORN recomputes it).
-    ! Step 15j: with the stock Born reuse, CALCULATEDBORN stays set when only g
+    ! Step 15b: with the stock Born reuse, CALCULATEDBORN stays set when only g
     ! changed, so equal momenta are not enough to skip the copy.
     if (vfold_use_cudacpp() .and. vfold_sborn_bridge.gt.0) then
       calculatedBorn = .false.
@@ -552,12 +559,12 @@ contains
       endif
       calculatedBorn = .true.
       call vfold_mark_born_rho_stale
-      if (born_checks_amps) & ! step 15j
+      if (born_checks_amps) & ! step 15b
         call born_amps_restored(p_born_batch(0:3,1:nexternal-1,born_retrieve_idx))
     endif
   end subroutine vfold_retrieve_born
 
-  ! Step 15j: the Born memo missed for the current (p,g). With the stock Born reuse,
+  ! Step 15b: the Born memo missed for the current (p,g). With the stock Born reuse,
   ! let SBORN compare them with its cached amplitudes: at the same momenta it only
   ! rescales them to the new g (gscale). Otherwise, recompute everything.
   subroutine vfold_born_memo_missed
@@ -603,6 +610,8 @@ contains
     double precision, intent(in) :: g_in
     integer :: nfksprocess
     common/c_nfksprocess/nfksprocess
+    integer :: i_fks, j_fks ! step 16q
+    common/fks_indices/i_fks, j_fks
     integer :: islot
     if (sde_batch_count.ge.VECSIZE_SDE_PROTO) then
       write(6,*) 'ERROR vfold_stash_sde: batch full, VECSIZE_SDE_PROTO=', &
@@ -615,6 +624,7 @@ contains
     sde_channelid_batch(islot) = channelid
     sde_nfks_batch(islot) = nfksprocess
     sde_g_batch(islot) = g_in
+    sde_rot_batch(islot) = (j_fks.eq.2 .and. nexternal-1.ne.3) ! step 16q (as in get_mbar)
   end subroutine vfold_stash_sde
 
   ! Road B step 7c+7d: evaluate numerators and denominators of all
@@ -984,7 +994,7 @@ contains
     savemom(1:nexternal-1,1:2) = born_memo_savemom(1:nexternal-1,1:2,k)
     calculatedBorn = .true.
     call vfold_mark_born_rho_stale
-    call born_amps_restored(born_memo_p(0:3,1:nexternal-1,k)) ! step 15j
+    call born_amps_restored(born_memo_p(0:3,1:nexternal-1,k)) ! step 15b
   end subroutine vfold_born_memo_restore
 
   ! Road B step 9i+9j: keep one bridge-evaluated Born point for VFOLD_SBORN_SERVE.
@@ -1097,8 +1107,10 @@ contains
     double precision :: gg(VECSIZE_BORN_PROTO), mes(VECSIZE_BORN_PROTO)
     double precision :: rnd(VECSIZE_BORN_PROTO), x(SV_NBX, VECSIZE_BORN_PROTO)
     integer :: isel(VECSIZE_BORN_PROTO)
-    integer :: i, k, n, ipad, status
-    logical :: dup
+    integer :: i, k, n, ipad, status, irot
+    logical :: dup, boosted
+    double precision :: pc(0:3, nexternal-1), pboost(0:3,2)
+    external me_frame_born_boost
     if (bridge_born_batch.eq.0) then
       call vfold_tbridge_start ! step 11j
       call FBRIDGE_BORN_CREATE(bridge_born_batch, vfold_vecsize_used, nexternal-1, 4)
@@ -1108,28 +1120,42 @@ contains
     isel(1:vfold_vecsize_used) = 0
     n = 0
     do i = 1, sde_batch_count
-      if (vfold_served_find(sde_p_batch(0:3,1:nexternal-1,i), sde_g_batch(i))) cycle
-      ! Step 10b: served by rescaling (see vfold_sborn_gscale in vfold_mode.f90)
-      if (vfold_sborn_gscale.gt.0) then
-        if (vfold_served_find(sde_p_batch(0:3,1:nexternal-1,i), sde_g_batch(i), .true.)) cycle
-      endif
-      dup = .false.
-      do k = 1, n ! (the list is short: a few points per chunk)
-        if (gg(k).eq.sde_g_batch(i)) then
-          if (all(pp(0:3,1:nexternal-1,k).eq.sde_p_batch(0:3,1:nexternal-1,i))) then
-            dup = .true.
-            exit
+      ! step 16q: irot=1 is the rotated point of get_mbar (see sde_rot_batch)
+      do irot = 0, 1
+        if (irot.eq.0) then
+          pc(0:3,1:nexternal-1) = sde_p_batch(0:3,1:nexternal-1,i)
+        else
+          if (.not.sde_rot_batch(i)) cycle
+          call me_frame_born_boost(sde_p_batch(0:3,1:nexternal-1,i), pboost, boosted)
+          if (boosted) cycle
+          pc(0,1:nexternal-1) = sde_p_batch(0,1:nexternal-1,i)
+          pc(1,1:nexternal-1) = -sde_p_batch(1,1:nexternal-1,i)
+          pc(2,1:nexternal-1) = sde_p_batch(2,1:nexternal-1,i)
+          pc(3,1:nexternal-1) = -sde_p_batch(3,1:nexternal-1,i)
+        endif
+        if (vfold_served_find(pc, sde_g_batch(i))) cycle
+        ! Step 10b: served by rescaling (see vfold_sborn_gscale in vfold_mode.f90)
+        if (vfold_sborn_gscale.gt.0) then
+          if (vfold_served_find(pc, sde_g_batch(i), .true.)) cycle
+        endif
+        dup = .false.
+        do k = 1, n ! (the list is short: a few points per chunk)
+          if (gg(k).eq.sde_g_batch(i)) then
+            if (all(pp(0:3,1:nexternal-1,k).eq.pc(0:3,1:nexternal-1))) then
+              dup = .true.
+              exit
+            endif
           endif
+        enddo
+        if (dup) cycle
+        n = n + 1
+        pp(0:3,1:nexternal-1,n) = pc(0:3,1:nexternal-1)
+        gg(n) = sde_g_batch(i)
+        if (n.eq.vfold_vecsize_used) then
+          call flush_chunk
+          if (vfold_sborn_bridge.eq.0) return
         endif
       enddo
-      if (dup) cycle
-      n = n + 1
-      pp(0:3,1:nexternal-1,n) = sde_p_batch(0:3,1:nexternal-1,i)
-      gg(n) = sde_g_batch(i)
-      if (n.eq.vfold_vecsize_used .or. i.eq.sde_batch_count) then
-        call flush_chunk
-        if (vfold_sborn_bridge.eq.0) return
-      endif
     enddo
     if (n.gt.0) call flush_chunk
   contains
@@ -1233,6 +1259,30 @@ contains
     endif
     write(6,*) 'AV: vfold_sborn_gscale=', vfold_sborn_gscale
   end subroutine setup_av_sborn_gscale
+
+  ! Step 16e: mode C needs a single coupling combination, for the Born and
+  ! for the real emission (AMP_SPLIT_SIZE_BORN=1 and AMP_SPLIT_SIZE=2, as for
+  ! all [QCD] processes without mixed QCD and electroweak contributions).
+  ! The cudacpp bridges return one summed matrix element per event, with no
+  ! split by coupling order, which is put into a single amp_split slot (see
+  ! vfold_evaluate_born_batch and vfold_real_batch.f90): with several
+  ! combinations, all contributions would get the coupling orders of that
+  ! slot, so the weights for scale variations and the results split by
+  ! coupling order would be wrong without any error. Stop instead (mode F,
+  ! like F0/F1/F2, keeps the split of the Fortran code and is not affected).
+  ! This is more general than the check in setup_av_sborn_gscale (called
+  ! after this one), which only applies with ENV_VFOLD_SBORN_GSCALE=1.
+  subroutine setup_av_cudacpp_orders_check
+    implicit none
+    if (.not. vfold_use_cudacpp()) return
+    if (AMP_SPLIT_SIZE_BORN.ne.1 .or. AMP_SPLIT_SIZE.ne.2) then
+      write(6,*) 'ERROR: mode C requires a single coupling combination', &
+           ' (AMP_SPLIT_SIZE_BORN=', AMP_SPLIT_SIZE_BORN, ' AMP_SPLIT_SIZE=', AMP_SPLIT_SIZE, &
+           ', expected 1 and 2): the cudacpp matrix elements are not split by', &
+           ' coupling order, use a Fortran mode (e.g. F)'
+      stop 1
+    endif
+  end subroutine setup_av_cudacpp_orders_check
 
 end module vfold_born_batch
 
@@ -1453,7 +1503,7 @@ subroutine vfold_ensure_saveamp(p)
     if (j.gt.nexternal-1) then ! valid
       if (vfold_sborn_bridge.le.0 .or. sv_saveamp_nfks.eq.nfksprocess) then
         ! step 15d: RHO from SAVEAMP, if stale
-        ! step 15j: or if the stock Born reuse has a pending check (e.g. g changed)
+        ! step 15b: or if the stock Born reuse has a pending check (e.g. g changed)
         if (.not.born_cache_ok .or. born_cache_nfks.ne.nfksprocess .or. check_born_amps) then
           s_amp2b = amp2b
           s_jamp2b = jamp2b

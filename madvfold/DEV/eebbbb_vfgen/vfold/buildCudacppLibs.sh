@@ -26,16 +26,14 @@ if [ ! -f ${spec} ]; then
   echo "ERROR! ${spec} not found (create it using ./vfold/genCudacppSpec.sh)"
   exit 1
 fi
-ccBornProc=$(awk '$1=="born"{print $2}' ${spec})
-ccRealTags=$(awk '$1~/^real[0-9]+$/{print $1}' ${spec})
-if [ "${ccBornProc}" == "" ] || [ "${ccRealTags}" == "" ]; then
+# Step 16a: the spec has one line per library of each P directory, "<pdir> <tag> <ccproc> '<cmd>'";
+# each cudacpp process is built once, also if it is needed by several P directories
+ccBornProcs=$(awk '$1!~/^#/ && $2=="born"{print $3}' ${spec} | awk '!seen[$0]++')
+ccRealProcs=$(awk '$1!~/^#/ && $2~/^real[0-9]+$/{print $3}' ${spec} | awk '!seen[$0]++')
+if [ "${ccBornProcs}" == "" ] || [ "${ccRealProcs}" == "" ]; then
   echo "ERROR! Invalid ${spec}"
   exit 1
 fi
-# Print the cudacpp process for a given tag (e.g. real1 -> epem_bbxg)
-function ccProcForTag() {
-  awk -v tag=$1 '$1==tag{print $2}' ${spec}
-}
 # The cudacpp process directory for a cudacpp process (relative to the directory with
 # the cudacpp process directories): <ccproc>.vfold.sa for the Born (standalone_cudacpp
 # with --vfold) or <ccproc>.sa for the Real processes (standalone_cudacpp), as created
@@ -102,25 +100,28 @@ if [ -d $cuda_home ]; then
   export PATH=${CUDA_HOME}/bin:${PATH}
 fi
 
-# Build cudacpp Born libraries
-ccBornSa=$(ccProcDir ${ccBornProc} vfold.sa)
-echo "INFO:   build the Born library ${ccBornSa} (all backends) at $(date +%T)"
-pushd $(ls -d ${ccBornSa}/SubProcesses/P1_*) > /dev/null # P1_<ccproc> (.mad) or P1_Sigma_<model>_<ccproc> (.vfold.sa)
-if [ "$force" == "2" ]; then
-  make -f cudacpp.mk distclean
-elif [ "$force" == "1" ]; then
-  make -f cudacpp.mk cleanall
-fi
-if [ "${usegtest}" == "1" ]; then make -f cudacpp.mk gtestlibs; fi
+# Build cudacpp Born libraries (googletest is built by the first one, if needed)
 nj=$(( $(nproc)-1 ))
-make -f cudacpp.mk -j${nj} bldall
-popd > /dev/null
+gtestdone=0
+for ccBornProc in ${ccBornProcs}; do
+  ccBornSa=$(ccProcDir ${ccBornProc} vfold.sa)
+  echo "INFO:   build the Born library ${ccBornSa} (all backends) at $(date +%T)"
+  pushd $(ls -d ${ccBornSa}/SubProcesses/P1_*) > /dev/null # P1_<ccproc> (.mad) or P1_Sigma_<model>_<ccproc> (.vfold.sa)
+  if [ "$force" == "2" ]; then
+    make -f cudacpp.mk distclean
+  elif [ "$force" == "1" ]; then
+    make -f cudacpp.mk cleanall
+  fi
+  if [ "${usegtest}" == "1" ] && [ "${gtestdone}" == "0" ]; then make -f cudacpp.mk gtestlibs; gtestdone=1; fi
+  make -f cudacpp.mk -j${nj} bldall
+  popd > /dev/null
+done
 
 # Build cudacpp Real libraries
-for tag in ${ccRealTags}; do
-  ccRealProc=$(ccProcForTag ${tag})
+for ccRealProc in ${ccRealProcs}; do
   ccRealSa=$(ccProcDir ${ccRealProc} sa)
-  echo "INFO:   build the Real library ${ccRealSa} (${tag}, all backends) at $(date +%T)"
+  tags=$(awk -v cc=${ccRealProc} '$1!~/^#/ && $2~/^real[0-9]+$/ && $3==cc{printf("%s%s %s",(n++?", ":""),$1,$2)}' ${spec})
+  echo "INFO:   build the Real library ${ccRealSa} (${tags}, all backends) at $(date +%T)"
   pushd $(ls -d ${ccRealSa}/SubProcesses/P1_*) > /dev/null # P1_<ccproc> (.mad) or P1_Sigma_<model>_<ccproc> (.sa)
   if [ "$force" == "1" ]; then
     make -f cudacpp.mk cleanall
