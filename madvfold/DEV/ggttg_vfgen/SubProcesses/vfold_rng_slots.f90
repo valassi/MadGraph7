@@ -82,7 +82,8 @@ module vfold_rng_slots
   ! audit pass": they were already drawn for every fold, so using one does
   ! not change the random stream (nor any result of the other processes).
   ! As for all fold slots (e.g. ISLOT_FD_ASSIGN_EMSCA), all calls within one
-  ! fold (repeated calls, all FKS configurations) read the same value. This
+  ! fold (repeated calls, and all FKS configurations until step 16f, see
+  ! ENV_VFOLD_RNG_SHAREDFKS below) read the same value. This
   ! is a choice of the vfold design, not stock behaviour: the stock code
   ! draws a fresh ran2() at every call. Each call of complete_xmcsubt uses
   ! at most one such draw (one g>gg branch) and each choice is still 50/50,
@@ -90,7 +91,38 @@ module vfold_rng_slots
   ! (unlike the product of per-dipole Sudakov ratios, for which step 11m
   ! gave each Delta dipole its own slots). Not verified by a measurement.
   integer, parameter, public :: ISLOT_FD_ICOLOR_H         = 14 ! add_write_info.f fill_icolor_H (from complete_xmcsubt)
-  integer, parameter, public :: NSLOT_FOLD = 16 ! spares for anything missed in the first audit pass (15-16 still unused)
+  ! Step 16f: the seed of the fold slots of the FKS configurations other than
+  ! the first (the second of the three spare slots: it was already drawn for
+  ! every fold, so the RANMAR stream is unchanged), see vfold_newran2.
+  integer, parameter, public :: ISLOT_FD_FKS_SEED         = 15 ! vfold_newran2 (FKS configurations 2 to fks_configs)
+  integer, parameter, public :: NSLOT_FOLD = 16 ! spares for anything missed in the first audit pass (16 still unused)
+
+  ! --- Step 16f: fold slots per FKS configuration (ENV_VFOLD_RNG_SHAREDFKS) ---
+  ! The fold slots are filled once per fold, but some draw sites are called
+  ! once per FKS configuration within a fold (the driver loops over them):
+  ! e.g. the coin flip of generate_momenta, the colour partner choices and the
+  ! shower starting scale of the MC counterterms. Until step 16f, all FKS
+  ! configurations read the same value (the stock code draws a new ran2() at
+  ! every call): each draw was still uniform (no bias of the weights), but the
+  ! random choices of the FKS configurations of a fold were fully correlated.
+  ! By default (ENV_VFOLD_RNG_SHAREDFKS unset or 0), FKS configuration 1 reads the fold
+  ! slot as before, while FKS configuration k>1 reads an independent number,
+  ! computed from the fold slot ISLOT_FD_FKS_SEED, the slot and k by a
+  ! counter-based hash (vfold_rng_hash_u01 in vfold_rng_hash.c): this needs no
+  ! extra RANMAR draws and no extra memory, and a replayed fold gets the same
+  ! values. Repeated calls of a site for the same FKS configuration within a
+  ! fold still read the same value. The same applies to the Delta dipole slots.
+  ! ENV_VFOLD_RNG_SHAREDFKS=1 restores the previous behaviour (one value per fold,
+  ! shared by all FKS configurations). F0 is not affected (it always calls ran2()).
+  logical, public, save :: vfold_rng_sharedfks = .false.
+  interface
+    function vfold_rng_hash_u01(seed, islot, icfg) bind(C, name='vfold_rng_hash_u01')
+      use, intrinsic :: iso_c_binding, only: c_double, c_int
+      real(c_double) :: vfold_rng_hash_u01
+      real(c_double), value :: seed
+      integer(c_int), value :: islot, icfg
+    end function vfold_rng_hash_u01
+  end interface
 
   double precision, public, save :: event_slot(NSLOT_EVENT)
   double precision, public, save :: fold_slot(NSLOT_FOLD)
@@ -333,12 +365,51 @@ contains
     fold_slot_delta_history = 0d0
   end subroutine vfold_delta_slots_init
 
+  ! Step 16f: read ENV_VFOLD_RNG_SHAREDFKS (unset or 0, the default: fold slots per
+  ! FKS configuration; 1: one value per fold shared by all FKS configurations, as
+  ! before step 16f)
+  subroutine setup_av_rng_sharedfks
+    implicit none
+    character(len=10) :: getenvvalue
+    call getenv('ENV_VFOLD_RNG_SHAREDFKS', getenvvalue)
+    if (len_trim(getenvvalue).gt.0) then
+      if (getenvvalue.eq.'1') then
+        vfold_rng_sharedfks = .true.
+      elseif (getenvvalue.eq.'0') then
+        vfold_rng_sharedfks = .false.
+      else
+        write(6,*) 'ERROR: invalid ENV_VFOLD_RNG_SHAREDFKS: ', trim(getenvvalue)
+        stop 1
+      endif
+    endif
+    if (vfold_use_rng_slots()) then
+      write(6,*) 'AV: vfold_rng_sharedfks=', vfold_rng_sharedfks
+    else
+      write(6,*) 'AV: vfold_rng_sharedfks=', vfold_rng_sharedfks, ' (no fold slots in F0)'
+    endif
+  end subroutine setup_av_rng_sharedfks
+
+  ! Step 16f: the FKS configuration whose fold slot values are read, i.e. the
+  ! current nFKSprocess by default, or 1 for all of them (as before step 16f)
+  ! with ENV_VFOLD_RNG_SHAREDFKS=1
+  integer function vfold_rng_fks_cfg()
+    implicit none
+    integer :: nFKSprocess
+    common/c_nFKSprocess/nFKSprocess
+    vfold_rng_fks_cfg = 1
+    if (.not.vfold_rng_sharedfks .and. nFKSprocess.gt.1) vfold_rng_fks_cfg = nFKSprocess
+  end function vfold_rng_fks_cfg
+
   ! Road B step 11m: drop-in replacement for the two bare ran2() calls of
   ! dipole (i,j) in assign_emsca_array (k=1,2).
+  ! Step 16f: for FKS configurations other than the first, an independent
+  ! number from the counter-based hash (the slot numbers above NSLOT_FOLD
+  ! are those of the Delta dipole slots), see vfold_newran2.
   double precision function vfold_newran2_delta(k, i, j)
     implicit none
     integer, intent(in) :: k, i, j
     double precision, external :: ran2
+    integer :: islot, icfg
     if (.not. vfold_use_rng_slots() .or. vfold_delta_nslot.eq.0) then
       vfold_newran2_delta = ran2() ! F0, or a program without the slots (e.g. test_MC)
     else
@@ -347,7 +418,13 @@ contains
         write(6,*) 'ERROR vfold_newran2_delta: bad slot', k, i, j, vfold_delta_ndip
         stop 1
       endif
-      vfold_newran2_delta = fold_slot_delta(k + 2*((i-1) + vfold_delta_ndip*(j-1)))
+      islot = k + 2*((i-1) + vfold_delta_ndip*(j-1))
+      icfg = vfold_rng_fks_cfg()
+      if (icfg.eq.1) then
+        vfold_newran2_delta = fold_slot_delta(islot)
+      else
+        vfold_newran2_delta = vfold_rng_hash_u01(fold_slot(ISLOT_FD_FKS_SEED), NSLOT_FOLD + islot, icfg)
+      endif
     endif
   end function vfold_newran2_delta
 
@@ -366,15 +443,24 @@ contains
 
   ! Drop-in replacement for a bare ran2() call; is_fold selects which slot
   ! array islot indexes into (ignored in F0 mode).
+  ! Step 16f: a fold slot read for an FKS configuration other than the first
+  ! (unless ENV_VFOLD_RNG_SHAREDFKS=1) returns an independent number from the
+  ! counter-based hash of the fold seed, the slot and the FKS configuration.
   double precision function vfold_newran2(islot, is_fold)
     implicit none
     integer, intent(in) :: islot
     logical, intent(in) :: is_fold
     double precision, external :: ran2
+    integer :: icfg
     if (.not. vfold_use_rng_slots()) then
       vfold_newran2 = ran2()
     elseif (is_fold) then
-      vfold_newran2 = fold_slot(islot)
+      icfg = vfold_rng_fks_cfg()
+      if (icfg.eq.1) then
+        vfold_newran2 = fold_slot(islot)
+      else
+        vfold_newran2 = vfold_rng_hash_u01(fold_slot(ISLOT_FD_FKS_SEED), islot, icfg)
+      endif
     else
       vfold_newran2 = event_slot(islot)
     endif

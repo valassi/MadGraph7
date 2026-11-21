@@ -11,7 +11,8 @@
 #   the cudacpp plugin installed in <mg5dir>/PLUGIN/CUDACPP_OUTPUT (see
 #   madvfold/README_CUDACPP.md): the Born process <ccproc>.vfold.sa with the --vfold
 #   output option (which also adds the multichannel support needed for the Born),
-#   the real-emission processes <ccproc>.sa without it;
+#   the real-emission processes <ccproc>.sa without it (step 16a: with several P
+#   directories, a cudacpp process needed by more than one of them is generated once);
 # - only with -tests (for 'output --vfold-with-tests'): GTEST, the googletest
 #   installation shared by the cudacpp unit tests of all these process directories
 #   (their <ccproc>/test/GTEST is created as a symlink to it by 'make -f cudacpp.mk
@@ -53,7 +54,7 @@ fi
 # Read the cudacpp processes for this directory from cudacpp_spec.txt
 spec=${procdir}/vfold/cudacpp_spec.txt
 if [ ! -f ${spec} ]; then ./vfold/genCudacppSpec.sh; fi
-ccBornProc=$(awk '$1=="born"{print $2}' ${spec})
+ccBornProc=$(awk '$2=="born"{print $3}' ${spec})
 if [ "${ccBornProc}" == "" ]; then
   echo "ERROR! Invalid ${spec}"
   exit 1
@@ -76,10 +77,11 @@ fi
 if [ -f ${devdir}/.gitignore ]; then command cp -dp ${devdir}/.gitignore CUDACPP; fi
 
 # Generate the cudacpp process directories
-grep -v '^#' ${spec} | while read tag ccProc gencmd; do
+grep -v '^#' ${spec} | while read pdir tag ccProc gencmd; do
   gencmd=$(echo ${gencmd} | sed "s/^'//; s/'$//")
   if [ "${tag}" == "born" ]; then vfoldopt=--vfold; ccSa=${ccProc}.vfold.sa; else vfoldopt=; ccSa=${ccProc}.sa; fi
-  echo "Generate CUDACPP/${ccSa} (${tag}: '${gencmd}' ${vfoldopt})"
+  if [ -d CUDACPP/${ccSa} ]; then echo "CUDACPP/${ccSa} already generated (${pdir} ${tag})"; continue; fi
+  echo "Generate CUDACPP/${ccSa} (${pdir} ${tag}: '${gencmd}' ${vfoldopt})"
   mgfile=${procdir}/CUDACPP/${ccSa}.mg
   cat > ${mgfile} << EOF
 set stdout_level DEBUG

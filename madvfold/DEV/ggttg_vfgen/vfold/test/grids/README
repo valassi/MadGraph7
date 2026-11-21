@@ -7,8 +7,16 @@ README. <proc> is the name of the process used by MadGraph for its
 SubProcesses/P0_<proc> directory, whatever the name of the process
 directory and the order of the particles in the generate command (e.g.
 epem_bbbxbx for 'generate e+ e- > b b~ b b~ [QCD]', also in
-madvfold/DEV/eebbbb_vfgen; the grids are installed only for processes
-with a single P directory).
+madvfold/DEV/eebbbb_vfgen). For processes with several P directories
+(step 16b), each folding directory has the grids of each P directory, and
+<proc> is the name built from the generate command, as the default names
+of madvfold/DEV/genProc.sh (e.g. pp_ttx for 'generate p p > t t~ [QCD]';
+before step 16n, <proc> was the name of all P directories joined by '+',
+e.g. gg_ttx+uux_ttx+uxu_ttx). The name is computed by
+madvfold/test/gridsProcName.sh. As the same generate command may give
+different P directories (e.g. with another model or number of flavours),
+<proc>/pdirs.txt lists the P directories of the grids: setupVfoldTests.sh,
+makeGrids.sh and genGridpack.sh check that they are those of the process.
 
 MadGraph7: the grids are those of mg5amcnlo (branch vfold5381cg) at the same
 step, with their mint_grids converted by madvfold/test/convertGrids381to7.py
@@ -25,6 +33,20 @@ folding without/with MC@NLO-Delta, only what myLaunch.sh -o uses:
   param_card for MINT2
 - <Pdir>/GF<channel>: the grids of the GF channels used in the tests
   (res_1.dat, mint_grids, res_1, grid.MC_integer and results.dat)
+
+Step 16h: the grids of a gridpack (madvfold/DEV/genGridpack.sh) have the same
+layout, for all GF channels, with two more files: grids.txt (how they were
+computed: mode, req_acc, seed, code) and summary.txt (the results of each
+channel and their sum; since step 16v, also the fraction of negative weights
+f- = (1 - integral/ABS integral)/2 and its cost C(f-) = 1/(1-2f-)^2, i.e.
+the number of events needed for the statistical precision of one event with
+only positive weights, written by madvfold/test/gridsSummary.sh, with which
+the summary.txt files of the grids here were recomputed).
+'genGridpack.sh -savegrids' installs them here (and in the process
+directory), and 'genGridpack.sh -usegrids' builds a gridpack from the grids
+here without running MINT0 and MINT1 again (the binaries are only
+compiled). The grids from a gridpack can be used for the -o tests (any
+channel), and those of all channels can be used for a gridpack.
 
 New grids can be created with madvfold/test/makeGrids.sh (step 14s), for
 one folding and by default for all GF channels, with one plain run of
@@ -86,3 +108,94 @@ gg_ttxg (ggttg, channel GF10.0):
   (34.8%), so it may be better for studies of negative weights.
 - aS.txt has 0.118 as in the param_card, but this is not used with a PDF set
 - there are no Delta grids yet: -o with ENV_VFOLDTEST_MCATNLODELTA=1 fails
+
+pp_ttx (pptt, 'generate p p > t t~ [QCD]', P directories P0_gg_ttx,
+P0_uux_ttx and P0_uxu_ttx, all 5 channels):
+- the -o test channels are GF1.0 of each P directory and GF2.0 of P0_gg_ttx
+  (P0_uux_ttx and P0_uxu_ttx only have GF1.0, see vfold/myLaunch.sh)
+- step 16h: folding_8_4_1 and folding_1_1_1 come from the gridpacks
+  pptt_gridpack_F0_841 and pptt_gridpack_F0_111 (genGridpack.sh -mode F0
+  -reqacc 0.01 -savegrids, seed 84100) on aicoral92, with MINT0+MINT1 in
+  181 s (f841) and 24 s (f111). Their settings are in grids.txt and LOG.txt.
+  The f841 grids are identical to those of the step 16b code (mode F0 does
+  not use the fold random numbers of step 16f).
+- the sum of res_1.dat has an ABS integral of 1112.7 +- 3.0 pb and an
+  integral of 680.2 +- 2.6 pb (f841), and 1253.6 +- 5.4 pb and 680.7 +- 4.7
+  pb (f111)
+- the step 16b grids that these replace (makeGrids.sh --channels '1.0 2.0',
+  without P0_gg_ttx/GF3.0) are in the git history: the -o events of steps
+  16b to 16g were computed with them
+- step 16u: the other foldings (folding_2_1_1, 1_2_1, 2_2_1, 4_2_1, 2_4_1,
+  4_4_1 and 1_1_4) come from the gridpacks pptt16m_gridpack_F0_<f>
+  (genGridpack.sh -mode F0 -reqacc 0.01, seed 84100) on aicoral92, with
+  MINT0+MINT1 in 28 to 93 s, computed with the step 16m code (1_1_4: step
+  16o). Mode F0 is not changed by steps 16f to 16t, so they are
+  consistent with the f841 and f111 grids above: the f841 and f111
+  gridpacks of the same series gave the same grids (only the timings in
+  res_1.dat and job_status.pkl differ), which were not replaced. They were
+  copied from vfold/gridpack/grids of each gridpack, as genGridpack.sh
+  -savegrids does, with LOG.txt from its vfold/gridpack_creation.log.
+- the sums of res_1.dat (pb) for all foldings:
+    folding    ABS integral        integral         f-       C(f-)
+    1_1_1      1253.6 +- 5.4       680.7 +- 4.7     22.85%     3.39
+    2_1_1      1205.3 +- 4.3       689.2 +- 3.7     21.41%     3.06
+    1_2_1      1162.9 +- 4.3       685.5 +- 3.5     20.52%     2.88
+    2_2_1      1134.9 +- 3.7       686.8 +- 3.2     19.74%     2.73
+    4_2_1      1127.4 +- 3.4       686.2 +- 2.7     19.57%     2.70
+    2_4_1      1121.5 +- 3.3       686.3 +- 2.6     19.40%     2.67
+    4_4_1      1109.5 +- 3.1       681.6 +- 2.6     19.29%     2.65
+    8_4_1      1112.7 +- 3.0       680.2 +- 2.6     19.43%     2.68
+    1_1_4      1231.8 +- 5.4       688.0 +- 4.8     22.07%     3.21
+- there are no Delta grids yet
+
+pp_bbx (ppbb, 'generate p p > b b~ [QCD]' with massive b quarks, i.e. 4
+flavours, from the default sm model as in the FVZ tests; P directories
+P0_gg_bbx, P0_uux_bbx and P0_uxu_bbx, all 5 channels):
+- step 16h: folding_8_4_1 and folding_1_1_1 come from the gridpacks
+  ppbb_gridpack_F0_841 and ppbb_gridpack_F0_111 (genGridpack.sh -mode F0
+  -reqacc 0.01 -savegrids, seed 84100) on aicoral92, with MINT0+MINT1 in
+  232 s (f841) and 88 s (f111). Their settings are in grids.txt and LOG.txt.
+- the sum of res_1.dat has an ABS integral of (6.275 +- 0.031)e+08 pb and
+  an integral of (3.595 +- 0.032)e+08 pb (f841), and (8.398 +- 0.071)e+08 pb
+  and (3.641 +- 0.068)e+08 pb (f111)
+- there are no Delta grids yet
+
+pp_ttxj (ppttj, 'generate p p > t t~ j [QCD]', P directories P0_gg_ttxg,
+P0_gu_ttxu, P0_gux_ttxux, P0_ug_ttxu, P0_uux_ttxg, P0_uxg_ttxux and
+P0_uxu_ttxg, all 45 channels):
+- the -o test channels are GF1.0 and GF2.0 of each P directory (the
+  defaults of vfold/myLaunch.sh for pptt, ppttg and ppttj)
+- step 16u: all foldings (folding_8_4_1, 1_1_1, 2_1_1, 1_2_1, 2_2_1,
+  4_2_1, 2_4_1 and 4_4_1) come from the gridpacks ppttj16m_gridpack_Cavx2_<f>
+  (genGridpack.sh -mode C -backend avx2 -reqacc 0.02, seed 84100) on
+  aicoral92, with MINT0+MINT1 in 1398 s (f111) to 4397 s (f841), computed
+  with the step 16m code, i.e. with the helicity pairing of step 16l and
+  the diagram-level good-helicity test of step 16m. They were
+  copied from vfold/gridpack/grids of each gridpack, as genGridpack.sh
+  -savegrids does, with LOG.txt from its vfold/gridpack_creation.log. Their
+  settings are in grids.txt and LOG.txt, the results of each channel in
+  summary.txt.
+- the sums of res_1.dat (pb) for all foldings:
+    folding    ABS integral        integral         f-       C(f-)
+    1_1_1      3542.2 +- 21.2      752.8 +- 20.1    39.37%    22.14
+    2_1_1      3276.5 +- 14.7      751.8 +- 14.5    38.53%    18.99
+    1_2_1      3063.4 +- 14.7      750.1 +- 14.2    37.76%    16.68
+    2_2_1      2892.9 +- 13.0      748.2 +- 12.9    37.07%    14.95
+    4_2_1      2796.6 +- 11.6      732.5 +- 11.6    36.90%    14.58
+    2_4_1      2759.1 +- 11.0      738.0 +- 11.2    36.63%    13.98
+    4_4_1      2743.5 +- 12.3      738.3 +- 12.3    36.54%    13.81
+    8_4_1      2684.9 +- 10.0      766.3 +- 10.8    35.73%    12.28
+- the step 16j f841 and f111 grids that the step 16u ones replace (from
+  the gridpacks ppttj_gridpack_Cavx2_841 and _111, same settings) are in
+  the git history: they were computed in mode C before steps 16l and 16m,
+  i.e. with the Born-only good-helicity test and without helicity pairing,
+  the combination with which different channel jobs may use different
+  helicity sets (see step 16m); their integrals were 766.4 +- 10.8 pb
+  (f841) and 753.0 +- 20.1 pb (f111)
+- there are no grids for ppttg ('generate p p > t t~ g [QCD]', genProc.sh
+  alias ppttg), as it is not IR safe: without the q g > t t~ q Borns, the
+  soft and collinear singularities of the gluon in the q g real emissions
+  (e.g. g d~ > t t~ d~ g) are neither in the FKS partition nor subtracted,
+  so the integral does not converge (its gridpack integrals with folding
+  8,4,1 and 1,1,1 differed by 7 sigma, 7800 +- 220 pb and 6023 +- 127 pb)
+- there are no Delta grids yet
