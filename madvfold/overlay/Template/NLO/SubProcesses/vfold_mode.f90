@@ -140,9 +140,9 @@ contains
   end subroutine setup_av_me_mode
 
   ! Road B step 7b: read vfold_vecsize_used from ENV_VFOLD_VECSIZE_USED
-  ! Step 15i: stock MadGraph7 keeps the cached Born amplitudes if the momenta and the
+  ! Step 15b: stock MadGraph7 keeps the cached Born amplitudes if the momenta and the
   ! couplings are unchanged, and rescales them if only alpha_S changed (gscale).
-  ! Step 15j: this is on in F0, F1, F2 and F (the memo and the replay restore the cached
+  ! Step 15b: this is on in F0, F1, F2 and F (the memo and the replay restore the cached
   ! amplitudes, and tell SBORN so, see BORN_AMPS_RESTORED). It is off in C, where it makes
   ! no difference to the results (cudacpp serves the Borns).
   ! ENV_VFOLD_MG7BORNNOOPT=1 also switches it off in F0, F1, F2 and F at run time, for

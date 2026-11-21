@@ -394,7 +394,7 @@ C
       SAVE BORN_CACHE_ANS
       LOGICAL CHECK_BORN_AMPS, BORN_CHECKS_AMPS
       COMMON /C_BORN_AMPS_CHECK/ CHECK_BORN_AMPS, BORN_CHECKS_AMPS
-C     AV step 15j: in a common (not SAVE), see BORN_AMPS_RESTORED
+C     AV step 15b: in a common (not SAVE), see BORN_AMPS_RESTORED
       DOUBLE PRECISION SAVEMOM4(0:3,NEXTERNAL-1)
       DOUBLE COMPLEX SAVED_COUP(%(ncoup_check)d)
       DOUBLE PRECISION SAVED_G
@@ -557,7 +557,7 @@ C     is only needed on the first call, to find the good helicities.
 
 
       SUBROUTINE BORN_AMPS_RESTORED(P1)
-C AV step 15j: SAVEAMP was just restored to the amplitudes at the momenta
+C AV step 15b: SAVEAMP was just restored to the amplitudes at the momenta
 C P1 and the current couplings, by a vfold memo or replay and not by
 C SBORN_SPLITORDERS: tell it so. Otherwise its next check compares with
 C the last amplitudes it computed itself, and the gscale would rescale
@@ -1208,7 +1208,7 @@ C integers over DENOM)
       LOGICAL CHECK_BORN_AMPS, BORN_CHECKS_AMPS
       COMMON /C_BORN_AMPS_CHECK/ CHECK_BORN_AMPS, BORN_CHECKS_AMPS
       DATA CHECK_BORN_AMPS /.FALSE./
-C     AV step 15j: from SBORN_SPLITORDERS (no amplitudes yet: SAVED_G=0)
+C     AV step 15b: from SBORN_SPLITORDERS (no amplitudes yet: SAVED_G=0)
       INCLUDE 'nexternal.inc'
       DOUBLE PRECISION SAVEMOM4(0:3,NEXTERNAL-1)
       DOUBLE COMPLEX SAVED_COUP(%(ncoup_check)d)
