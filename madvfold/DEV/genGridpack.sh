@@ -46,19 +46,26 @@
 # the grids are copied from madvfold/test/grids/<proc>/folding_<f> (or from the
 # directory given as -usegrids=<dir>), which must have all the GF channels. The
 # mode, req_acc and seed are then those of the grids (in their grids.txt).
+#
+# Step 17c: with -fcache <cachedir>, the compilation of the MadLoop polynomial.f
+# (by far the slowest Fortran file, which does not depend on the folding, the
+# mode or the run cards) is cached in <cachedir> and reused, see polyCache.sh
+# (the same cache as that of vfold/myLaunch.sh, e.g. madvfold/DEV/fcache).
 
 set -e
 set -o pipefail
 
 usage() {
   echo "Usage:   $0 [-mode F0|F1|F2|F|C] [-backend none|sse4|avx2|512y|512z|cuda] [-reqacc <acc>] [-folding <f1,f2,f3>]"
-  echo "            [-seed <iseed>] [-j <ncores>] [-keep] [-force] [-savegrids|-usegrids[=<griddir>]] <procdir>|<alias> [<gridpack.tar.gz>]"
+  echo "            [-seed <iseed>] [-j <ncores>] [-keep] [-force] [-savegrids|-usegrids[=<griddir>]]"
+  echo "            [-fcache <cachedir>] <procdir>|<alias> [<gridpack.tar.gz>]"
   echo "         (default mode: F0, i.e. the reference Fortran mode; default backend in mode C: avx2)"
   echo "         (default reqacc: 0.01, the required accuracy of MINT0/MINT1; default folding: 8,4,1)"
   echo "         (default seed: 84100; default ncores: all cores)"
   echo "         (-force: first remove the work directory and the gridpack, if they exist)"
   echo "         (-savegrids: also install the grids in madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
   echo "         (-usegrids: do not run MINT0/MINT1, compile only and use the grids of madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
+  echo "         (-fcache: reuse and store the compilation of polynomial.f in <cachedir>, an existing directory, see polyCache.sh)"
   echo "         (<alias>: e.g. pptt for madvfold/DEV/pptt_vfgen, generated with genProc.sh if it does not exist)"
   echo "Example: $0 -mode F0 pptt"
   echo "Example: $0 -mode C -backend avx2 -reqacc 0.005 madvfold/DEV/pptt_vfgen /tmp/pptt_gridpack.tar.gz"
@@ -77,6 +84,7 @@ force=0
 savegrids=0
 usegrids=0
 griddir=
+fcache=
 while [ "$1" != "" ]; do
   if [ "$1" == "-mode" ] && [ "$2" != "" ]; then mode=$2; shift 2
   elif [ "$1" == "-backend" ] && [ "$2" != "" ]; then backend=$2; shift 2
@@ -88,6 +96,7 @@ while [ "$1" != "" ]; do
   elif [ "$1" == "-force" ]; then force=1; shift
   elif [ "$1" == "-savegrids" ]; then savegrids=1; shift
   elif [ "$1" == "-usegrids" ]; then usegrids=1; shift
+  elif [ "$1" == "-fcache" ] && [ "$2" != "" ]; then fcache=$2; shift 2
   elif [ "${1%%=*}" == "-usegrids" ] && [ "${1#*=}" != "" ]; then usegrids=1; griddir=${1#*=}; shift
   elif [ "${1:0:1}" == "-" ]; then usage
   else break; fi
@@ -99,6 +108,10 @@ if [ "${savegrids}" == "1" ] && [ "${usegrids}" == "1" ]; then echo "ERROR! -sav
 if [ "${griddir}" != "" ]; then
   if [ ! -d "${griddir}" ]; then echo "ERROR! Grid directory ${griddir} not found"; exit 1; fi
   griddir=$(cd ${griddir}; pwd -P)
+fi
+if [ "${fcache}" != "" ]; then
+  if [ ! -d "${fcache}" ]; then echo "ERROR! Cache directory ${fcache} not found"; exit 1; fi
+  fcache=$(cd ${fcache}; pwd -P)
 fi
 
 # The process directory (an alias is generated with genProc.sh if needed)
@@ -238,6 +251,8 @@ export LD_LIBRARY_PATH=${mg5dir}/HEPTools/lib:${LD_LIBRARY_PATH}
 
 gp=vfold/gridpack
 log=${work}/vfold/gridpack_creation.log
+# Step 17c: restore the compilation of polynomial.f from the cache (before the build, in the same environment)
+if [ "${fcache}" != "" ]; then ${mg5dir}/madvfold/DEV/polyCache.sh restore ${fcache} ${work} | tail -1; fi
 start=$(date +%s)
 if [ "${usegrids}" == "1" ]; then
   # Compilation only (as in generate_events), then the grids
@@ -248,6 +263,7 @@ if [ "${usegrids}" == "1" ]; then
   echo "INFO: compiling (log in ${log}), started $(date)"
   echo "compile MC -f" > vfold/gridpack_compile.cmd
   if ! ./bin/aMCatNLO vfold/gridpack_compile.cmd > ${log} 2>&1 < /dev/null; then echo "ERROR! compilation failed, see ${log}"; exit 1; fi
+  if [ "${fcache}" != "" ]; then ${mg5dir}/madvfold/DEV/polyCache.sh store ${fcache} ${work} | tail -1 || echo "WARNING! polyCache.sh store failed (ignored)"; fi
   rm -f vfold/gridpack_compile.cmd
   procdir_orig=${procdir}; procdir=${work}
   if ! checkGrids all; then echo "ERROR! The grids in ${griddir} cannot be used for ${procdir_orig} at folding ${folding}"; exit 1; fi
@@ -264,6 +280,7 @@ else
   # MINT0 and MINT1 (with compilation)
   echo "INFO: running MINT0 and MINT1 (log in ${log}), started $(date)"
   if ! ./bin/generate_events -f -p > ${log} 2>&1 < /dev/null; then echo "ERROR! generate_events failed, see ${log}"; exit 1; fi
+  if [ "${fcache}" != "" ]; then ${mg5dir}/madvfold/DEV/polyCache.sh store ${fcache} ${work} | tail -1 || echo "WARNING! polyCache.sh store failed (ignored)"; fi
   end=$(date +%s)
   if ls run_*_debug.log >& /dev/null; then echo "ERROR! run_*_debug.log file has been created"; exit 1; fi
   grep -A3 "Intermediate results" ${log} | tail -4
@@ -326,7 +343,7 @@ done | sort -u | while read lib; do command cp -pL ${lib} lib/ext/; echo "INFO: 
 # Clean up: the creation run (its log is kept), the channel directories (restored from vfold/gridpack/grids
 # by vfold/runGridpack.sh), the cards are as in the process directory except nevents=0 and req_acc
 for r in Events/run_*; do if [ -d ${r} ]; then rm -rf ${r}; fi; done
-rm -rf SubProcesses/P*/GF* SubProcesses/job_status.pkl RunWeb
+rm -rf SubProcesses/P*/GF* SubProcesses/job_status.pkl RunWeb vfold/polycache_keys.txt
 sed -i "s/^PYTHIA8_PATH=NotInstalled$/PYTHIA8_PATH=this_variable_is_not_used/" Source/make_opts
 
 # Description of the gridpack (how its grids were computed, then how it was built)
