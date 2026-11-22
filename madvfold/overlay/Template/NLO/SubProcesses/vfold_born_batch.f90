@@ -96,10 +96,13 @@ module vfold_born_batch
   ! the amplitudes computed by compute_born; without this restore they
   ! would find the amplitudes of the last batch entry and recompute.
   ! The private list above includes symbols from genps.inc's own includes.
-  double complex, public, save :: &
-       saveamp_batch(NGRAPHS, MAX_BHEL, VECSIZE_BORN_PROTO)
-  double precision, public, save :: &
-       savemom_batch(nexternal-1, 2, VECSIZE_BORN_PROTO)
+  ! Step 17b: allocatable (allocated by the first vfold_stash_born, which
+  ! precedes any other use), no longer static: saveamp_batch is 1.33 GB for
+  ! ppttjj's gg_ttxgg (NGRAPHS=159, MAX_BHEL=64, VECSIZE_BORN_PROTO=8192), and
+  ! with MadLoop's own 1.13 GB of COMMON blocks the static data exceeded the
+  ! 2 GB of gfortran's default -mcmodel=small (link: "relocation truncated").
+  double complex, allocatable, public, save :: saveamp_batch(:,:,:)
+  double precision, allocatable, public, save :: savemom_batch(:,:,:)
   double precision, public, save :: f_b_batch(VECSIZE_BORN_PROTO)
   double precision, public, save :: g_batch(VECSIZE_BORN_PROTO)
   ! Step 14c: the nFKSprocess of each entry. SBORN depends on it (IDEN,
@@ -281,6 +284,9 @@ contains
     integer :: nfksprocess
     common/c_nfksprocess/nfksprocess
     integer :: islot
+    if (.not.allocated(saveamp_batch)) & ! step 17b
+         allocate(saveamp_batch(NGRAPHS, MAX_BHEL, VECSIZE_BORN_PROTO), &
+         savemom_batch(nexternal-1, 2, VECSIZE_BORN_PROTO))
     if (born_batch_count.ge.VECSIZE_BORN_PROTO) then
       write(6,*) 'ERROR vfold_stash_born: batch full, VECSIZE_BORN_PROTO=', &
                  VECSIZE_BORN_PROTO
