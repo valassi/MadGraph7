@@ -101,8 +101,14 @@ module vfold_born_batch
   ! ppttjj's gg_ttxgg (NGRAPHS=159, MAX_BHEL=64, VECSIZE_BORN_PROTO=8192), and
   ! with MadLoop's own 1.13 GB of COMMON blocks the static data exceeded the
   ! 2 GB of gfortran's default -mcmodel=small (link: "relocation truncated").
+  ! Step 17e: allocated with saveamp_nslot entries, the actual size of a batch
+  ! (vfold_saveamp_init, called from driver_mintMC.f when the folding is known),
+  ! and grown if a batch needs more (vfold_saveamp_resize, at most
+  ! VECSIZE_BORN_PROTO); not allocated at all in served mode, where they are
+  ! not used (see vfold_retrieve_born).
   double complex, allocatable, public, save :: saveamp_batch(:,:,:)
   double precision, allocatable, public, save :: savemom_batch(:,:,:)
+  integer, public, save :: saveamp_nslot = 0
   double precision, public, save :: f_b_batch(VECSIZE_BORN_PROTO)
   double precision, public, save :: g_batch(VECSIZE_BORN_PROTO)
   ! Step 14c: the nFKSprocess of each entry. SBORN depends on it (IDEN,
@@ -284,9 +290,6 @@ contains
     integer :: nfksprocess
     common/c_nfksprocess/nfksprocess
     integer :: islot
-    if (.not.allocated(saveamp_batch)) & ! step 17b
-         allocate(saveamp_batch(NGRAPHS, MAX_BHEL, VECSIZE_BORN_PROTO), &
-         savemom_batch(nexternal-1, 2, VECSIZE_BORN_PROTO))
     if (born_batch_count.ge.VECSIZE_BORN_PROTO) then
       write(6,*) 'ERROR vfold_stash_born: batch full, VECSIZE_BORN_PROTO=', &
                  VECSIZE_BORN_PROTO
@@ -294,6 +297,14 @@ contains
     endif
     born_batch_count = born_batch_count + 1
     islot = born_batch_count
+    ! Step 17e: room for this entry in saveamp_batch and savemom_batch (not in served mode)
+    if (.not.(vfold_use_cudacpp() .and. vfold_sborn_bridge.gt.0)) then
+      if (.not.allocated(saveamp_batch)) then
+        call vfold_saveamp_resize(max(1, saveamp_nslot))
+      else if (islot.gt.size(saveamp_batch,3)) then
+        call vfold_saveamp_resize(min(VECSIZE_BORN_PROTO, 2*size(saveamp_batch,3)))
+      endif
+    endif
     p_born_batch(0:3,1:nexternal-1,islot) = p_born(0:3,1:nexternal-1)
     f_b_batch(islot) = f_b
     g_batch(islot) = g
@@ -720,9 +731,13 @@ contains
         pk%f_b(i0:i1) = f_b_batch(i0:i1)
         pk%g(i0:i1) = g_batch(i0:i1)
         if (.not.served) then ! see vfold_retrieve_born
+          ! Step 17e: as large as saveamp_batch (reallocated if it has grown)
+          if (allocated(pk%saveamp)) then
+            if (size(pk%saveamp,3).lt.size(saveamp_batch,3)) deallocate(pk%saveamp, pk%savemom)
+          endif
           if (.not.allocated(pk%saveamp)) &
-               allocate(pk%saveamp(NGRAPHS,MAX_BHEL,VECSIZE_BORN_PROTO), &
-               pk%savemom(nexternal-1,2,VECSIZE_BORN_PROTO))
+               allocate(pk%saveamp(NGRAPHS,MAX_BHEL,size(saveamp_batch,3)), &
+               pk%savemom(nexternal-1,2,size(saveamp_batch,3)))
           pk%saveamp(:,:,i0:i1) = saveamp_batch(:,:,i0:i1)
           pk%savemom(:,:,i0:i1) = savemom_batch(:,:,i0:i1)
         endif
@@ -851,6 +866,39 @@ contains
          'AV: WARNING Born memo capped by BORN_MEMO_MAX_MB=', &
          BORN_MEMO_MAX_MB, ' -- slower, still correct'
   end subroutine vfold_born_memo_init
+
+  ! Step 17e: size saveamp_batch and savemom_batch from the folding, as
+  ! vfold_born_memo_init: a batch has nkp*nfold Born entries.
+  subroutine vfold_saveamp_init(nfold)
+    implicit none
+    integer, intent(in) :: nfold
+    integer :: nkp
+    if (saveamp_nslot.gt.0) return
+    nkp = max(1, min(vfold_kpoint_batch, VECSIZE_BORN_PROTO/max(nfold,1)))
+    saveamp_nslot = max(1, min(VECSIZE_BORN_PROTO, nkp*max(nfold,1)))
+  end subroutine vfold_saveamp_init
+
+  ! Step 17e: (re)allocate saveamp_batch and savemom_batch with nslot entries,
+  ! keeping the entries of the current batch.
+  subroutine vfold_saveamp_resize(nslot)
+    implicit none
+    integer, intent(in) :: nslot
+    double complex, allocatable :: saveamp_new(:,:,:)
+    double precision, allocatable :: savemom_new(:,:,:)
+    integer :: n
+    allocate(saveamp_new(NGRAPHS, MAX_BHEL, nslot), savemom_new(nexternal-1, 2, nslot))
+    if (allocated(saveamp_batch)) then
+      n = min(born_batch_count, size(saveamp_batch,3), nslot)
+      if (n.gt.0) then
+        saveamp_new(:,:,1:n) = saveamp_batch(:,:,1:n)
+        savemom_new(:,:,1:n) = savemom_batch(:,:,1:n)
+      endif
+      write(6,*) 'AV: saveamp_batch grown from ', size(saveamp_batch,3), ' to ', nslot, ' entries'
+      deallocate(saveamp_batch, savemom_batch)
+    endif
+    call move_alloc(saveamp_new, saveamp_batch)
+    call move_alloc(savemom_new, savemom_batch)
+  end subroutine vfold_saveamp_resize
 
   ! Road B step 11h: size the served-point ring from the folding, as
   ! vfold_born_memo_init: a batch has nkp*nfold Born entries and up to four
