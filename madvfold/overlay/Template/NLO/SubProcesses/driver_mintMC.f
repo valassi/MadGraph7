@@ -263,6 +263,8 @@ c AV road B step 7k: size the Born memo from the folding
       call vfold_born_memo_init(ixi_i*iy_ij*iphi_i)
 c AV road B step 11h: size the served-point ring from the folding
       call vfold_served_init(ixi_i*iy_ij*iphi_i)
+c AV step 17e: size SBORN's amplitude cache for the batch from the folding
+      call vfold_saveamp_init(ixi_i*iy_ij*iphi_i)
 c AV road B step 11m: one pair of fold slots per dipole for MC@NLO-Delta
       if (mcatnlo_delta) call vfold_delta_slots_init(nexternal-1)
 
