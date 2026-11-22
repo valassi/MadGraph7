@@ -51,6 +51,17 @@
 # (by far the slowest Fortran file, which does not depend on the folding, the
 # mode or the run cards) is cached in <cachedir> and reused, see polyCache.sh
 # (the same cache as that of vfold/myLaunch.sh, e.g. madvfold/DEV/fcache).
+#
+# Step 17d: MINT0 (grid setup) is always run with folding 1,1,1 and it does not
+# depend on req_acc, so that its results can be reused for gridpacks of other
+# foldings with the same mode, backend and seed. With -mint0save, the MINT0
+# results of each channel are saved (after MINT0, before MINT1) in
+# madvfold/test/grids/<proc>/mint0_<mode>[<backend>]_seed<seed> (or in the
+# directory given as -mint0save=<dir>), with a description in mint0.txt; with
+# -mint0from, MINT0 is not run and its results are copied from there (the seed
+# and the MINT0 input file of each channel must be the same), then MINT1 is run
+# as usual. This needs the dev hooks ENV_VFOLDTEST_MINT0_SAVE/FROM, i.e. a
+# process directory generated with --vfold-with-tests.
 
 set -e
 set -o pipefail
@@ -58,7 +69,7 @@ set -o pipefail
 usage() {
   echo "Usage:   $0 [-mode F0|F1|F2|F|C] [-backend none|sse4|avx2|512y|512z|cuda] [-reqacc <acc>] [-folding <f1,f2,f3>]"
   echo "            [-seed <iseed>] [-j <ncores>] [-keep] [-force] [-savegrids|-usegrids[=<griddir>]]"
-  echo "            [-fcache <cachedir>] <procdir>|<alias> [<gridpack.tar.gz>]"
+  echo "            [-fcache <cachedir>] [-mint0save[=<dir>]|-mint0from[=<dir>]] <procdir>|<alias> [<gridpack.tar.gz>]"
   echo "         (default mode: F0, i.e. the reference Fortran mode; default backend in mode C: avx2)"
   echo "         (default reqacc: 0.01, the required accuracy of MINT0/MINT1; default folding: 8,4,1)"
   echo "         (default seed: 84100; default ncores: all cores)"
@@ -66,10 +77,13 @@ usage() {
   echo "         (-savegrids: also install the grids in madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
   echo "         (-usegrids: do not run MINT0/MINT1, compile only and use the grids of madvfold/test/grids/<proc>/folding_<f1>_<f2>_<f3>)"
   echo "         (-fcache: reuse and store the compilation of polynomial.f in <cachedir>, an existing directory, see polyCache.sh)"
+  echo "         (-mint0save: save the MINT0 results in madvfold/test/grids/<proc>/mint0_<mode>[<backend>]_seed<seed>)"
+  echo "         (-mint0from: do not run MINT0, use the MINT0 results of madvfold/test/grids/<proc>/mint0_<mode>[<backend>]_seed<seed>)"
   echo "         (<alias>: e.g. pptt for madvfold/DEV/pptt_vfgen, generated with genProc.sh if it does not exist)"
   echo "Example: $0 -mode F0 pptt"
   echo "Example: $0 -mode C -backend avx2 -reqacc 0.005 madvfold/DEV/pptt_vfgen /tmp/pptt_gridpack.tar.gz"
   echo "Example: $0 -folding 1,1,1 -usegrids pptt"
+  echo "Example: $0 -mode C -folding 1,1,1 -mint0save pptt; $0 -mode C -folding 8,4,1 -mint0from pptt"
   exit 1
 }
 mg5dir=$(cd $(dirname $0)/../..; pwd -P)
@@ -85,6 +99,9 @@ savegrids=0
 usegrids=0
 griddir=
 fcache=
+mint0save=0
+mint0from=0
+mint0dir=
 while [ "$1" != "" ]; do
   if [ "$1" == "-mode" ] && [ "$2" != "" ]; then mode=$2; shift 2
   elif [ "$1" == "-backend" ] && [ "$2" != "" ]; then backend=$2; shift 2
@@ -98,6 +115,10 @@ while [ "$1" != "" ]; do
   elif [ "$1" == "-usegrids" ]; then usegrids=1; shift
   elif [ "$1" == "-fcache" ] && [ "$2" != "" ]; then fcache=$2; shift 2
   elif [ "${1%%=*}" == "-usegrids" ] && [ "${1#*=}" != "" ]; then usegrids=1; griddir=${1#*=}; shift
+  elif [ "$1" == "-mint0save" ]; then mint0save=1; shift
+  elif [ "$1" == "-mint0from" ]; then mint0from=1; shift
+  elif [ "${1%%=*}" == "-mint0save" ] && [ "${1#*=}" != "" ]; then mint0save=1; mint0dir=${1#*=}; shift
+  elif [ "${1%%=*}" == "-mint0from" ] && [ "${1#*=}" != "" ]; then mint0from=1; mint0dir=${1#*=}; shift
   elif [ "${1:0:1}" == "-" ]; then usage
   else break; fi
 done
@@ -105,6 +126,11 @@ if [ "$1" == "" ] || [ "$3" != "" ]; then usage; fi
 case ${mode} in F0|F1|F2|F|C) ;; *) echo "ERROR! Invalid mode ${mode}"; usage;; esac
 case ${backend} in none|sse4|avx2|512y|512z|cuda) ;; *) echo "ERROR! Invalid backend ${backend}"; usage;; esac
 if [ "${savegrids}" == "1" ] && [ "${usegrids}" == "1" ]; then echo "ERROR! -savegrids and -usegrids are incompatible"; usage; fi
+if [ "${mint0save}" == "1" ] && [ "${mint0from}" == "1" ]; then echo "ERROR! -mint0save and -mint0from are incompatible"; usage; fi
+if [ "${usegrids}" == "1" ] && [ "${mint0save}${mint0from}" != "00" ]; then echo "ERROR! -usegrids is incompatible with -mint0save and -mint0from"; usage; fi
+if [ "${mint0dir}" != "" ]; then
+  case ${mint0dir} in /*) ;; *) mint0dir=$(pwd -P)/${mint0dir};; esac
+fi
 if [ "${griddir}" != "" ]; then
   if [ ! -d "${griddir}" ]; then echo "ERROR! Grid directory ${griddir} not found"; exit 1; fi
   griddir=$(cd ${griddir}; pwd -P)
@@ -142,6 +168,23 @@ tag=${mode}; if [ "${mode}" == "C" ]; then tag=${mode}${backend}; fi
 pdirs=$(${mg5dir}/madvfold/test/gridsProcName.sh -pdirs ${procdir})
 proc=$(${mg5dir}/madvfold/test/gridsProcName.sh ${procdir})
 fdir=folding_${folding//,/_}
+# Step 17d: the MINT0 results to save or reuse (for this mode, backend and seed; MINT0 does not depend on the folding)
+if [ "${mint0save}${mint0from}" != "00" ]; then
+  if [ "${mint0dir}" == "" ]; then mint0dir=${mg5dir}/madvfold/test/grids/${proc}/mint0_${tag}_seed${seed}; fi
+  if ! grep -q ENV_VFOLDTEST_MINT0_FROM ${procdir}/bin/internal/amcatnlo_run_interface.py; then
+    echo "ERROR! ${procdir} does not support -mint0save/-mint0from (generate it with --vfold-with-tests as of step 17d)"; exit 1
+  fi
+fi
+if [ "${mint0from}" == "1" ]; then
+  if [ ! -d ${mint0dir} ]; then echo "ERROR! MINT0 directory ${mint0dir} not found"; exit 1; fi
+  mint0dir=$(cd ${mint0dir}; pwd -P)
+  if [ -f ${mint0dir}/mint0.txt ]; then
+    for kv in "mode ${tag}" "seed ${seed}"; do
+      read k v <<< "${kv}"; mv0=$(awk -v k="${k}:" '$1==k{print $2}' ${mint0dir}/mint0.txt)
+      if [ "${mv0}" != "${v}" ]; then echo "ERROR! The MINT0 results in ${mint0dir} have ${k} ${mv0} (expected ${v})"; exit 1; fi
+    done
+  fi
+fi
 gfiles="res_1.dat mint_grids res_1 grid.MC_integer results.dat"
 # Check the grids: the same folding and, for each job in job_status.pkl, all the files used by
 # generate_events -o; with 'all', also the same GF channels as the process (those in the channels.txt
@@ -214,6 +257,8 @@ if [ "${usegrids}" == "1" ]; then
 else
   echo "INFO: genGridpack.sh procdir=${procdir} mode=${tag} reqacc=${reqacc} folding=${folding} seed=${seed}"
 fi
+if [ "${mint0save}" == "1" ]; then echo "INFO: the MINT0 results will be saved in ${mint0dir}"; fi
+if [ "${mint0from}" == "1" ]; then echo "INFO: MINT0 is not run, its results are taken from ${mint0dir}"; fi
 echo "INFO: work directory ${work}"
 
 # Copy the process directory (without the cudacpp sources, the test runs and grids, and any channel directory)
@@ -246,6 +291,7 @@ export ENV_VFOLD_CUDACPP_BASE=${work}/lib/cudacpp
 if [ "${mode}" == "C" ]; then export ENV_VFOLD_CUDACPP_BACKEND=${backend}; else unset ENV_VFOLD_CUDACPP_BACKEND ENV_VFOLD_VECSIZE_USED; fi
 unset ENV_FVZ_NDUMP ENV_VFOLDTEST_CHANNELS ENV_VFOLDTEST_PHYSICS ENV_VFOLDTEST_REQACC
 unset ENV_VFOLDTEST_MINT0_NITERS ENV_VFOLDTEST_MINT0_NPOINTS ENV_VFOLDTEST_MINT0_ACC ENV_VFOLDTEST_MINT1_NITERS ENV_VFOLDTEST_MINT1_NPOINTS
+unset ENV_VFOLDTEST_MINT0_SAVE ENV_VFOLDTEST_MINT0_FROM
 source vfold/setupVfoldDefaults.sh
 export LD_LIBRARY_PATH=${mg5dir}/HEPTools/lib:${LD_LIBRARY_PATH}
 
@@ -278,12 +324,33 @@ if [ "${usegrids}" == "1" ]; then
   rm -f ${gp}/grids/LOG.txt # (the log of the run that computed the grids, if any, is not needed in the gridpack)
 else
   # MINT0 and MINT1 (with compilation)
-  echo "INFO: running MINT0 and MINT1 (log in ${log}), started $(date)"
+  # Step 17d: save the MINT0 results (existing ones are renamed, not removed), or reuse them
+  if [ "${mint0save}" == "1" ]; then
+    if [ -e ${mint0dir} ]; then
+      bak0=${mint0dir}.BAK$(date +%Y%m%d-%H%M%S); command mv -f ${mint0dir} ${bak0}; echo "INFO: existing MINT0 results renamed as ${bak0}"
+    fi
+    mkdir -p $(dirname ${mint0dir})
+    export ENV_VFOLDTEST_MINT0_SAVE=${mint0dir}
+  fi
+  if [ "${mint0from}" == "1" ]; then export ENV_VFOLDTEST_MINT0_FROM=${mint0dir}; fi
+  echo "INFO: running $( [ "${mint0from}" == "1" ] && echo "MINT1 (MINT0 results from ${mint0dir})" || echo "MINT0 and MINT1" ) (log in ${log}), started $(date)"
   if ! ./bin/generate_events -f -p > ${log} 2>&1 < /dev/null; then echo "ERROR! generate_events failed, see ${log}"; exit 1; fi
   if [ "${fcache}" != "" ]; then ${mg5dir}/madvfold/DEV/polyCache.sh store ${fcache} ${work} | tail -1 || echo "WARNING! polyCache.sh store failed (ignored)"; fi
   end=$(date +%s)
   if ls run_*_debug.log >& /dev/null; then echo "ERROR! run_*_debug.log file has been created"; exit 1; fi
   grep -A3 "Intermediate results" ${log} | tail -4
+  # Step 17d: how the saved MINT0 results were computed
+  if [ "${mint0save}" == "1" ]; then
+    if [ ! -d ${mint0dir} ]; then echo "ERROR! The MINT0 results were not saved in ${mint0dir}"; exit 1; fi
+    {
+      echo "process:  $(basename ${procdir}) (${pdirs//$'\n'/ })"
+      echo "created:  $(date) on $(hostname), with folding ${folding} (MINT0 is always run with folding 1,1,1)"
+      echo "mode:     ${tag}"
+      echo "seed:     ${seed}"
+      echo "code:     $(cd ${mg5dir}; git rev-parse --abbrev-ref HEAD) $(cd ${mg5dir}; git log -1 --abbrev=10 --format='%h "%s"')$( [ -n "$(cd ${mg5dir}; git status --porcelain -uno)" ] && echo ' (with local changes)')"
+    } > ${mint0dir}/mint0.txt
+    echo "INFO: MINT0 results saved in ${mint0dir}"
+  fi
   # Save the MINT0/MINT1 grids (the files needed by generate_events -o, see vfold/myLaunch.sh)
   mkdir -p ${gp}/grids
   command cp -p SubProcesses/job_status.pkl ${gp}/grids/
@@ -307,6 +374,7 @@ else
     echo "req_acc:  ${reqacc}"
     echo "folding:  ${folding}"
     echo "seed:     ${seed}"
+    if [ "${mint0from}" == "1" ]; then echo "mint0:    from ${mint0dir} (MINT0 not run)"; fi
     echo "pdlabel:  nn23nlo"
     echo "aS(MZ):   $(cat ${gp}/grids/aS.txt)"
     echo "code:     $(cd ${mg5dir}; git rev-parse --abbrev-ref HEAD) $(cd ${mg5dir}; git log -1 --abbrev=10 --format='%h "%s"')$( [ -n "$(cd ${mg5dir}; git status --porcelain -uno)" ] && echo ' (with local changes)')"
