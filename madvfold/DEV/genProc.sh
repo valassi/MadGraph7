@@ -14,7 +14,7 @@ usage() {
   echo "Usage:   $0 [-opt '<output options>'] [-nocudacppbuild] '<generate command>'|<alias> [<gendir>]"
   echo "         (default options: --vfold-with-tests; default gendir: madvfold/DEV/<name>_vfgen,"
   echo "         where <name> is built from the particles, e.g. epem_bbxbbx for 'generate e+ e- > b b~ b b~ [QCD]',"
-  echo "         or is the alias, e.g. eebbbb; aliases: eebb, eebbbb, eemumubb, eemumubbg, ggttg, ggbbg, pptt, ppttg, ppttj, ppbb)"
+  echo "         or is the alias, e.g. eebbbb; aliases: eebb, eebbbb, eemumubb, eemumubbg, ggttg, ggbbg, pptt, ppttg, ppttj, ppttjj, ppbb)"
   echo "         (-nocudacppbuild: with --vfold or --vfold-with-tests, do not build the cudacpp libraries for mode C)"
   echo "Example: $0 'generate e+ e- > b b~ b b~ [QCD]'"
   echo "Example: $0 eebbbb"
@@ -43,6 +43,7 @@ case $1 in
   pptt) name=$1; gencmd="generate p p > t t~ [QCD]";; # step 16a: several P directories
   ppttg) name=$1; gencmd="generate p p > t t~ g [QCD]";; # step 16a: several P directories
   ppttj) name=$1; gencmd="generate p p > t t~ j [QCD]";; # step 16j: several P directories (ppttg is not IR safe)
+  ppttjj) name=$1; gencmd="generate p p > t t~ j j [QCD]";; # several P directories (as ppttj)
   ppbb) name=$1; gencmd="generate p p > b b~ [QCD]";; # step 16h: massive b (4 flavours, default sm model)
   generate\ *\>*)
     gencmd="$1"
