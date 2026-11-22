@@ -1977,7 +1977,16 @@ class aMCatNLOCmd(CmdExtended, HelpToCmd, CompleteForCmd, common_run.CommonRunCm
                 if options['only_generation'] and mint_step < 2:
                     continue
                 self.update_status(status, level='parton')
-                self.run_all_jobs(jobs_to_run,mint_step,fixed_order=False)
+                # AV (step 17d): reuse the MINT0 results of another run (ENV_VFOLDTEST_MINT0_FROM)
+                mint0_from = os.environ.get('ENV_VFOLDTEST_MINT0_FROM', '')
+                if mint_step == 0 and mint0_from:
+                    self.restore_mint0_results(jobs_to_run, mint0_from)
+                else:
+                    self.run_all_jobs(jobs_to_run,mint_step,fixed_order=False)
+                    # AV (step 17d): save the MINT0 results for another run (ENV_VFOLDTEST_MINT0_SAVE)
+                    mint0_save = os.environ.get('ENV_VFOLDTEST_MINT0_SAVE', '')
+                    if mint_step == 0 and mint0_save:
+                        self.save_mint0_results(jobs_to_run, mint0_save)
                 self.collect_log_files(jobs_to_run,mint_step)
                 if mint_step == 1:
                     self.collect_dump_files(jobs_to_run)
@@ -2246,6 +2255,64 @@ class aMCatNLOCmd(CmdExtended, HelpToCmd, CompleteForCmd, common_run.CommonRunCm
             else:
                 self.append_the_results(jobs_to_collect,integration_step)
         return jobs_to_run,jobs_to_collect,integration_step
+
+    # AV (step 17d): the MINT0 results of each channel, as saved by save_mint0_results
+    # (mint_grids_MINT0 is the copy of mint_grids made by ajob after MINT0)
+    mint0_files = ['grid.MC_integer', 'mint_grids_MINT0', 'res_0', 'res_0.dat', 'results.dat',
+                   'log_MINT0.txt', 'input_app_MINT0.txt']
+
+    def save_mint0_results(self,jobs_to_run,mint0_save):
+        """AV: save the MINT0 results of each channel in <mint0_save>/<Pdir>/<GFdir>,
+           and randinit in <mint0_save>, for restore_mint0_results in another run.
+           This is called after all MINT0 jobs have ended and before MINT1 starts
+           (MINT1 overwrites grid.MC_integer and mint_grids)."""
+        dst_dir = os.path.realpath(mint0_save)
+        if os.path.exists(dst_dir):
+            raise aMCatNLOError('ENV_VFOLDTEST_MINT0_SAVE: %s already exists' % dst_dir)
+        tmp_dir = dst_dir + '.tmp%d' % os.getpid()
+        os.makedirs(tmp_dir)
+        shutil.copy(pjoin(self.me_dir, 'SubProcesses', 'randinit'), tmp_dir)
+        for job in jobs_to_run:
+            dst = pjoin(tmp_dir, job['p_dir'], os.path.basename(job['dirname']))
+            os.makedirs(dst)
+            for f in self.mint0_files:
+                shutil.copy(pjoin(job['dirname'], f), dst)
+        os.rename(tmp_dir, dst_dir)
+        logger.info('ENV_VFOLDTEST_MINT0_SAVE=%s: MINT0 results saved for %d channels in %s'
+                    % (mint0_save, len(jobs_to_run), dst_dir))
+
+    def restore_mint0_results(self,jobs_to_run,mint0_from):
+        """AV: do not run MINT0, copy instead the MINT0 results of each channel
+           (as saved from a previous run, in <mint0_from>/<Pdir>/<GFdir>) into the
+           channel directories. MINT0 does not depend on the folding (it is always
+           run with folding 1 1 1), so that the MINT0 results of a run with folding
+           1,1,1 can be used for any other folding, if all the other inputs are the
+           same: this is checked for the MINT0 input file of each channel (which
+           includes the channel, accuracy, points and iterations) and for randinit
+           (the seed). The run then continues from MINT1, as after a MINT0 run."""
+        src_dir = os.path.realpath(mint0_from)
+        if not os.path.isdir(src_dir):
+            raise aMCatNLOError('ENV_VFOLDTEST_MINT0_FROM: %s not found' % src_dir)
+        logger.info('ENV_VFOLDTEST_MINT0_FROM=%s: MINT0 is not run, its results are copied from %s'
+                    % (mint0_from, src_dir))
+        def read_lines(path):
+            with open(path) as fh: return [l.rstrip() for l in fh]
+        src_randinit = pjoin(src_dir, 'randinit')
+        if not os.path.isfile(src_randinit) or \
+           read_lines(src_randinit) != read_lines(pjoin(self.me_dir, 'SubProcesses', 'randinit')):
+            raise aMCatNLOError('MINT0 results in %s: randinit missing or different' % src_dir)
+        for job in jobs_to_run:
+            src = pjoin(src_dir, job['p_dir'], os.path.basename(job['dirname']))
+            if read_lines(pjoin(src, 'input_app_MINT0.txt')) != read_lines(pjoin(job['dirname'], 'input_app.txt')):
+                raise aMCatNLOError('MINT0 results in %s: different MINT0 input file' % src)
+            for f in self.mint0_files:
+                if not os.path.isfile(pjoin(src, f)):
+                    raise aMCatNLOError('MINT0 results in %s: %s not found' % (src, f))
+                shutil.copy(pjoin(src, f), pjoin(job['dirname'], f))
+            shutil.copy(pjoin(src, 'mint_grids_MINT0'), pjoin(job['dirname'], 'mint_grids'))
+            shutil.copy(pjoin(src, 'res_0.dat'), pjoin(job['dirname'], 'res.dat'))
+            shutil.copy(pjoin(src, 'log_MINT0.txt'), pjoin(job['dirname'], 'log.txt'))
+        logger.info('MINT0 results copied for %d channels' % len(jobs_to_run))
 
     def prepare_directories(self,jobs_to_run,mode,fixed_order=True):
         """Set-up the G* directories for running"""
