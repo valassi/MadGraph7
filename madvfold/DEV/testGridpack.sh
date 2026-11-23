@@ -23,14 +23,22 @@
 #
 # The output of this script (with its command line) is also written to
 # <outdir>/testGridpack.log (appended, if it exists).
+#
+# With -channels (step 17h), only the MINT2 jobs of the given channels are run
+# (e.g. -channels "P0_gg_ttxgg/GF63.0 P0_ug_ttxug/GF14.0"): the grids of all
+# the other channels are removed from vfold/gridpack/grids of each unpacked
+# gridpack, and MG5aMC in -o mode keeps only the jobs with a res_1.dat. The
+# <nevents> events are then shared among the given channels only, in
+# proportion to their ABS integrals, and the cross section is theirs only.
 
 set -e
 set -o pipefail
 
 usage() {
-  echo "Usage:   $0 [-seed <iseed>] [-j <ncores>] [-nevtjob <n>] [-kbatch <n>] [-keep] <gridpack.tar.gz> <outdir> <nevents> <mode1> [<mode2> ...]"
+  echo "Usage:   $0 [-seed <iseed>] [-j <ncores>] [-nevtjob <n>] [-kbatch <n>] [-channels \"<P>/GF<c> ...\"] [-keep] <gridpack.tar.gz> <outdir> <nevents> <mode1> [<mode2> ...]"
   echo "         (modes: F0, F1, F1u, F2, F, Cnone, Csse4, Cavx2, C512y, C512z, Ccuda, or Ccuda<vecsize> e.g. Ccuda512; default seed: 1001)"
   echo "         (-kbatch: ENV_VFOLD_KPOINT_BATCH for all modes [default: that of the environment, else that of vfold/setupVfoldDefaults.sh])"
+  echo "         (-channels: run only the MINT2 jobs of these channels, e.g. \"P0_gg_ttxgg/GF63.0 P0_ug_ttxug/GF14.0\" [default: all channels])"
   echo "Example: $0 madvfold/DEV/pptt_gridpack_F0_f841.tar.gz madvfold/DEV/LOCALCLAUDE/gridpacks/pptt_F0_f841 10000 F1 Cavx2"
   exit 1
 }
@@ -40,11 +48,13 @@ ncores=
 nevtjob=
 kbatch=
 keep=0
+channels=
 while [ "$1" != "" ]; do
   if [ "$1" == "-seed" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then seed=$2; shift 2
   elif [ "$1" == "-j" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then ncores=$2; shift 2
   elif [ "$1" == "-nevtjob" ] && [[ "$2" =~ ^(-1|[1-9][0-9]*)$ ]]; then nevtjob=$2; shift 2
   elif [ "$1" == "-kbatch" ] && [[ "$2" =~ ^[1-9][0-9]*$ ]]; then kbatch=$2; shift 2
+  elif [ "$1" == "-channels" ] && [ "$2" != "" ]; then channels=$2; shift 2
   elif [ "$1" == "-keep" ]; then keep=1; shift
   elif [ "${1:0:1}" == "-" ]; then usage
   else break; fi
@@ -68,6 +78,14 @@ done
 if ! top=$(tar -tzf ${tarball} | awk -F/ 'NR==1{print $1}'); then # (not head -1: SIGPIPE fails the pipe with pipefail)
   echo "ERROR! The gridpack ${tarball} could not be read"; exit 1
 fi
+# The channels must be in the grids of the gridpack
+if [ "${channels}" != "" ]; then
+  gplist=$(tar -tzf ${tarball} | sed -n "s|^${top}/vfold/gridpack/grids/\(P[^/]*/GF[^/]*\)/res_1.dat$|\1|p")
+  for c in ${channels}; do
+    if ! echo "${gplist}" | grep -qx "${c}"; then echo "ERROR! Channel ${c} is not in the grids of ${tarball}"; exit 1; fi
+  done
+  echo "INFO: only the channels ${channels}"
+fi
 opts="-seed ${seed}"
 if [ "${ncores}" != "" ]; then opts="${opts} -j ${ncores}"; fi
 if [ "${nevtjob}" != "" ]; then opts="${opts} -nevtjob ${nevtjob}"; fi
@@ -85,6 +103,12 @@ for m in ${modes}; do
   # target is not yet unpacked, on a sshfs file system: use an <outdir> on a local disk)
   if ! tar -C ${unp} -xzf ${tarball}; then
     echo "ERROR! ${m}: the gridpack could not be unpacked in ${unp} (on a sshfs file system? use a local <outdir>)"; exit 1
+  fi
+  # With -channels, keep only the grids of those channels (runGridpack.sh copies those it finds)
+  if [ "${channels}" != "" ]; then
+    for pgf in $(cd ${unp}/${top}/vfold/gridpack/grids; ls -d P*/GF*); do
+      if ! echo " ${channels} " | grep -q " ${pgf} "; then rm -rf ${unp}/${top}/vfold/gridpack/grids/${pgf}; fi
+    done
   fi
   echo "INFO: ${m}: vfold/runGridpack.sh ${mopts} ${opts} ${nevents} (in ${unp}/${top}), started $(date)"
   st=0
