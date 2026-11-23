@@ -1,0 +1,708 @@
+No module named 'madgraph'
+ No hepmc reader since No module named 'madgraph' [1;30m[lhe_parser.py at line 46][0m
+INFO: ************************************************************
+*                                                          *
+*           W E L C O M E  to  M A D G R A P H 7           *
+*                       a M C @ N L O                      *
+*                                                          *
+*                        ..........                        *
+*                      @          ....                     *
+*                    @               ...                   *
+*                  @    M         M    .                   *
+*                 @     MM       MM    ..                  *
+*                 .     M  M   M  M  ..                    *
+*                 ..    M   M M   M ..                     *
+*                  .    M    M    M.                       *
+*                  ...                   7777777           *
+*                    ....                     7            *
+*                       .................... 7             *
+*                                           7              *
+*                                          7               *
+*                                                          *
+*         VERSION 5.0.2.1                                  *
+*                                                          *
+*       The MadGraph7 Development Team - Find us at        *
+*                 http://amcatnlo.cern.ch                  *
+*                                                          *
+*               Type 'help' for in-line help.              *
+*                                                          *
+************************************************************ 
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttjj_gridpack_Cavx2_f111/Cards/amcatnlo_configuration.txt  
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/input/mg7_configuration.txt  
+INFO: load configuration from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ppttjj_gridpack_Cavx2_f111/Cards/amcatnlo_configuration.txt  
+Using default text editor "vi". Set another one in ./input/mg7_configuration.txt
+No valid eps viewer found. Please set in ./input/mg7_configuration.txt
+No valid web browser found. Please set in ./input/mg7_configuration.txt
+Using default gzip "gzip". Set another one in ./input/mg7_configuration.txt
+launch -f -p
+[1;34mWARNING: bc command not available. Forbids to run the shower. please install it if you want to run the shower. (sudo apt-get install bc) [0m
+stty: 'standard input': Inappropriate ioctl for device
+stty: 'standard input': Inappropriate ioctl for device
+INFO: will run in mode: noshower 
+[1;34mWARNING: You have chosen not to run a parton shower. NLO events without showering are NOT physical. Please, shower the LesHouches events before using them for physics analyses. You have to choose NOW which parton-shower you WILL use and specify it in the run_card. [0m
+INFO: Starting run 
+INFO: Compiling the code 
+INFO: Using built-in libraries for PDFs 
+INFO: Compiling source... 
+INFO:           ...done, continuing with P* directories 
+INFO: Compiling directories... 
+INFO: Compiling on 4 cores 
+INFO:  Compiling P0_gg_ttxgg... 
+INFO:  Compiling P0_gg_ttxuux... 
+INFO:  Compiling P0_gu_ttxug... 
+INFO:  Compiling P0_gux_ttxuxg... 
+INFO:     P0_gu_ttxug done. 
+INFO:  Compiling P0_ug_ttxug... 
+INFO:     P0_gux_ttxuxg done. 
+INFO:  Compiling P0_uu_ttxuu... 
+INFO:     P0_gg_ttxuux done. 
+INFO:  Compiling P0_uc_ttxuc... 
+INFO:     P0_uc_ttxuc done. 
+INFO:  Compiling P0_uux_ttxgg... 
+INFO:     P0_uu_ttxuu done. 
+INFO:  Compiling P0_uux_ttxuux... 
+INFO:     P0_ug_ttxug done. 
+INFO:  Compiling P0_uux_ttxccx... 
+INFO:     P0_uux_ttxuux done. 
+INFO:  Compiling P0_ucx_ttxucx... 
+INFO:     P0_uux_ttxccx done. 
+INFO:  Compiling P0_uxg_ttxuxg... 
+INFO:     P0_uux_ttxgg done. 
+INFO:  Compiling P0_uxu_ttxgg... 
+INFO:     P0_ucx_ttxucx done. 
+INFO:  Compiling P0_uxu_ttxuux... 
+INFO:     P0_uxu_ttxuux done. 
+INFO:  Compiling P0_uxu_ttxccx... 
+INFO:     P0_uxg_ttxuxg done. 
+INFO:  Compiling P0_uxc_ttxuxc... 
+INFO:     P0_uxu_ttxgg done. 
+INFO:  Compiling P0_uxux_ttxuxux... 
+INFO:     P0_uxu_ttxccx done. 
+INFO:  Compiling P0_uxcx_ttxuxcx... 
+INFO:     P0_uxc_ttxuxc done. 
+INFO:     P0_uxux_ttxuxux done. 
+INFO:     P0_uxcx_ttxuxcx done. 
+INFO:     P0_gg_ttxgg done. 
+INFO: Checking test output: 
+INFO: P0_gg_ttxgg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_gg_ttxuux 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_gu_ttxug 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_gux_ttxuxg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_ug_ttxug 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uu_ttxuu 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uc_ttxuc 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uux_ttxgg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uux_ttxuux 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uux_ttxccx 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_ucx_ttxucx 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxg_ttxuxg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxu_ttxgg 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxu_ttxuux 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxu_ttxccx 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxc_ttxuxc 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxux_ttxuxux 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: P0_uxcx_ttxuxcx 
+INFO:  Result for test_ME: 
+INFO:    Passed. 
+INFO:  Result for test_MC: 
+INFO:    Passed. 
+INFO:  Result for check_poles: 
+INFO:    Poles successfully cancel for 20 points over 20 (tolerance=1.0e-05) 
+INFO: Starting run 
+INFO: Using 4 cores 
+INFO: Cleaning previous results 
+INFO: Generating events without running the shower. 
+DEBUG! mint_step=0
+DEBUG! status=Setting up grids
+INFO: Setting up grids 
+INFO: ENV_VFOLDTEST_MINT0_FROM=/data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/LOCALCLAUDE/gridpacks/ppttjj_f111_MINT0: MINT0 is not run, its results are copied from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/LOCALCLAUDE/gridpacks/ppttjj_f111_MINT0 
+INFO: MINT0 results copied for 448 channels 
+sum of cpu time of last step: 0 second
+DEBUG! step=0
+DEBUG! nevents=0
+INFO: Determining the number of unweighted events per channel
+
+      Intermediate results:
+      Random seed: 84100
+      Total cross section:      6.647e+02 +- 1.1e+01 pb
+      Total abs(cross section): 3.913e+03 +- 1.3e+01 pb 
+
+ 
+DEBUG! mint_step=1
+DEBUG! status=Computing upper envelope
+INFO: Computing upper envelope 
+INFO:  Idle: 444,  Running: 4,  Completed: 0 [ current time: 09h13 ] 
+INFO:  Idle: 443,  Running: 4,  Completed: 1 [  3m 25s  ] 
+INFO:  Idle: 442,  Running: 4,  Completed: 2 [  5m 38s  ] 
+INFO:  Idle: 441,  Running: 4,  Completed: 3 [  9m 31s  ] 
+INFO:  Idle: 440,  Running: 4,  Completed: 4 [  11m 42s  ] 
+INFO:  Idle: 439,  Running: 4,  Completed: 5 [  13m 37s  ] 
+INFO:  Idle: 438,  Running: 4,  Completed: 6 [  15m 53s  ] 
+INFO:  Idle: 437,  Running: 4,  Completed: 7 [  17m 31s  ] 
+INFO:  Idle: 436,  Running: 4,  Completed: 8 [  19m 10s  ] 
+INFO:  Idle: 435,  Running: 4,  Completed: 9 [  20m 2s  ] 
+INFO:  Idle: 434,  Running: 4,  Completed: 10 [  23m 31s  ] 
+INFO:  Idle: 433,  Running: 4,  Completed: 11 [  24m 46s  ] 
+INFO:  Idle: 432,  Running: 4,  Completed: 12 [  26m 33s  ] 
+INFO:  Idle: 431,  Running: 4,  Completed: 13 [  27m 5s  ] 
+INFO:  Idle: 430,  Running: 4,  Completed: 14 [  27m 37s  ] 
+INFO:  Idle: 429,  Running: 4,  Completed: 15 [  33m 56s  ] 
+INFO:  Idle: 428,  Running: 4,  Completed: 16 [  34m 5s  ] 
+INFO:  Idle: 427,  Running: 4,  Completed: 17 [  35m 38s  ] 
+INFO:  Idle: 426,  Running: 4,  Completed: 18 [  36m 24s  ] 
+INFO:  Idle: 425,  Running: 4,  Completed: 19 [  37m 29s  ] 
+INFO:  Idle: 424,  Running: 4,  Completed: 20 [  40m 41s  ] 
+INFO:  Idle: 423,  Running: 4,  Completed: 21 [  42m 21s  ] 
+INFO:  Idle: 422,  Running: 4,  Completed: 22 [  43m 23s  ] 
+INFO:  Idle: 421,  Running: 4,  Completed: 23 [  45m 30s  ] 
+INFO:  Idle: 420,  Running: 4,  Completed: 24 [  48m 4s  ] 
+INFO:  Idle: 419,  Running: 4,  Completed: 25 [  48m 56s  ] 
+INFO:  Idle: 418,  Running: 4,  Completed: 26 [  51m 6s  ] 
+INFO:  Idle: 417,  Running: 4,  Completed: 27 [  51m 20s  ] 
+INFO:  Idle: 416,  Running: 4,  Completed: 28 [  52m 24s  ] 
+INFO:  Idle: 415,  Running: 4,  Completed: 29 [  53m 13s  ] 
+INFO:  Idle: 414,  Running: 4,  Completed: 30 [  56m 1s  ] 
+INFO:  Idle: 413,  Running: 4,  Completed: 31 [  56m 34s  ] 
+INFO:  Idle: 412,  Running: 4,  Completed: 32 [  1h 0m  ] 
+INFO:  Idle: 411,  Running: 4,  Completed: 33 [  1h 1m  ] 
+INFO:  Idle: 410,  Running: 4,  Completed: 34 [  1h 1m  ] 
+INFO:  Idle: 409,  Running: 4,  Completed: 35 [  1h 3m  ] 
+INFO:  Idle: 408,  Running: 4,  Completed: 36 [  1h 4m  ] 
+INFO:  Idle: 407,  Running: 4,  Completed: 37 [  1h 4m  ] 
+INFO:  Idle: 406,  Running: 4,  Completed: 38 [  1h 5m  ] 
+INFO:  Idle: 405,  Running: 4,  Completed: 39 [  1h 6m  ] 
+INFO:  Idle: 404,  Running: 4,  Completed: 40 [  1h 8m  ] 
+INFO:  Idle: 403,  Running: 4,  Completed: 41 [  1h 10m  ] 
+INFO:  Idle: 402,  Running: 4,  Completed: 42 [  1h 10m  ] 
+INFO:  Idle: 401,  Running: 4,  Completed: 43 [  1h 11m  ] 
+INFO:  Idle: 400,  Running: 4,  Completed: 44 [  1h 13m  ] 
+INFO:  Idle: 399,  Running: 4,  Completed: 45 [  1h 15m  ] 
+INFO:  Idle: 398,  Running: 4,  Completed: 46 [  1h 16m  ] 
+INFO:  Idle: 397,  Running: 4,  Completed: 47 [  1h 16m  ] 
+INFO:  Idle: 396,  Running: 4,  Completed: 48 [  1h 17m  ] 
+INFO:  Idle: 395,  Running: 4,  Completed: 49 [  1h 19m  ] 
+INFO:  Idle: 394,  Running: 4,  Completed: 50 [  1h 20m  ] 
+INFO:  Idle: 393,  Running: 4,  Completed: 51 [  1h 20m  ] 
+INFO:  Idle: 392,  Running: 4,  Completed: 52 [  1h 23m  ] 
+INFO:  Idle: 391,  Running: 4,  Completed: 53 [  1h 23m  ] 
+INFO:  Idle: 390,  Running: 4,  Completed: 54 [  1h 24m  ] 
+INFO:  Idle: 389,  Running: 4,  Completed: 55 [  1h 25m  ] 
+INFO:  Idle: 388,  Running: 4,  Completed: 56 [  1h 27m  ] 
+INFO:  Idle: 387,  Running: 4,  Completed: 57 [  1h 28m  ] 
+INFO:  Idle: 386,  Running: 4,  Completed: 58 [  1h 29m  ] 
+INFO:  Idle: 385,  Running: 4,  Completed: 59 [  1h 30m  ] 
+INFO:  Idle: 384,  Running: 4,  Completed: 60 [  1h 30m  ] 
+INFO:  Idle: 383,  Running: 4,  Completed: 61 [  1h 32m  ] 
+INFO:  Idle: 382,  Running: 4,  Completed: 62 [  1h 33m  ] 
+INFO:  Idle: 381,  Running: 4,  Completed: 63 [  1h 35m  ] 
+INFO:  Idle: 380,  Running: 4,  Completed: 64 [  1h 36m  ] 
+INFO:  Idle: 379,  Running: 4,  Completed: 65 [  1h 37m  ] 
+INFO:  Idle: 378,  Running: 4,  Completed: 66 [  1h 37m  ] 
+INFO:  Idle: 377,  Running: 4,  Completed: 67 [  1h 39m  ] 
+INFO:  Idle: 376,  Running: 4,  Completed: 68 [  1h 41m  ] 
+INFO:  Idle: 375,  Running: 4,  Completed: 69 [  1h 41m  ] 
+INFO:  Idle: 374,  Running: 4,  Completed: 70 [  1h 43m  ] 
+INFO:  Idle: 373,  Running: 4,  Completed: 71 [  1h 45m  ] 
+INFO:  Idle: 372,  Running: 4,  Completed: 72 [  1h 45m  ] 
+INFO:  Idle: 371,  Running: 4,  Completed: 73 [  1h 47m  ] 
+INFO:  Idle: 370,  Running: 4,  Completed: 74 [  1h 50m  ] 
+INFO:  Idle: 369,  Running: 4,  Completed: 75 [  1h 52m  ] 
+INFO:  Idle: 368,  Running: 4,  Completed: 76 [  1h 53m  ] 
+INFO:  Idle: 367,  Running: 4,  Completed: 77 [  1h 54m  ] 
+INFO:  Idle: 366,  Running: 4,  Completed: 78 [  1h 54m  ] 
+INFO:  Idle: 365,  Running: 4,  Completed: 79 [  1h 56m  ] 
+INFO:  Idle: 364,  Running: 4,  Completed: 80 [  1h 56m  ] 
+INFO:  Idle: 363,  Running: 4,  Completed: 81 [  2h 0m  ] 
+INFO:  Idle: 362,  Running: 4,  Completed: 82 [  2h 3m  ] 
+INFO:  Idle: 361,  Running: 4,  Completed: 83 [  2h 3m  ] 
+INFO:  Idle: 360,  Running: 4,  Completed: 84 [  2h 4m  ] 
+INFO:  Idle: 359,  Running: 4,  Completed: 85 [  2h 5m  ] 
+INFO:  Idle: 358,  Running: 4,  Completed: 86 [  2h 6m  ] 
+INFO:  Idle: 357,  Running: 4,  Completed: 87 [  2h 7m  ] 
+INFO:  Idle: 356,  Running: 4,  Completed: 88 [  2h 9m  ] 
+INFO:  Idle: 355,  Running: 4,  Completed: 89 [  2h 10m  ] 
+INFO:  Idle: 354,  Running: 4,  Completed: 90 [  2h 10m  ] 
+INFO:  Idle: 353,  Running: 4,  Completed: 91 [  2h 12m  ] 
+INFO:  Idle: 352,  Running: 4,  Completed: 92 [  2h 14m  ] 
+INFO:  Idle: 351,  Running: 4,  Completed: 93 [  2h 14m  ] 
+INFO:  Idle: 350,  Running: 4,  Completed: 94 [  2h 15m  ] 
+INFO:  Idle: 349,  Running: 4,  Completed: 95 [  2h 17m  ] 
+INFO:  Idle: 348,  Running: 4,  Completed: 96 [  2h 18m  ] 
+INFO:  Idle: 347,  Running: 4,  Completed: 97 [  2h 19m  ] 
+INFO:  Idle: 346,  Running: 4,  Completed: 98 [  2h 21m  ] 
+INFO:  Idle: 345,  Running: 4,  Completed: 99 [  2h 22m  ] 
+INFO:  Idle: 344,  Running: 4,  Completed: 100 [  2h 22m  ] 
+INFO:  Idle: 343,  Running: 4,  Completed: 101 [  2h 23m  ] 
+INFO:  Idle: 342,  Running: 4,  Completed: 102 [  2h 26m  ] 
+INFO:  Idle: 341,  Running: 4,  Completed: 103 [  2h 27m  ] 
+INFO:  Idle: 340,  Running: 4,  Completed: 104 [  2h 27m  ] 
+INFO:  Idle: 339,  Running: 4,  Completed: 105 [  2h 28m  ] 
+INFO:  Idle: 338,  Running: 4,  Completed: 106 [  2h 29m  ] 
+INFO:  Idle: 337,  Running: 4,  Completed: 107 [  2h 29m  ] 
+INFO:  Idle: 336,  Running: 4,  Completed: 108 [  2h 29m  ] 
+INFO:  Idle: 335,  Running: 4,  Completed: 109 [  2h 30m  ] 
+INFO:  Idle: 334,  Running: 4,  Completed: 110 [  2h 30m  ] 
+INFO:  Idle: 333,  Running: 4,  Completed: 111 [  2h 30m  ] 
+INFO:  Idle: 332,  Running: 4,  Completed: 112 [  2h 31m  ] 
+INFO:  Idle: 331,  Running: 4,  Completed: 113 [  2h 31m  ] 
+INFO:  Idle: 330,  Running: 4,  Completed: 114 [  2h 31m  ] 
+INFO:  Idle: 329,  Running: 4,  Completed: 115 [  2h 31m  ] 
+INFO:  Idle: 328,  Running: 4,  Completed: 116 [  2h 31m  ] 
+INFO:  Idle: 327,  Running: 4,  Completed: 117 [  2h 32m  ] 
+INFO:  Idle: 326,  Running: 4,  Completed: 118 [  2h 32m  ] 
+INFO:  Idle: 325,  Running: 4,  Completed: 119 [  2h 32m  ] 
+INFO:  Idle: 324,  Running: 4,  Completed: 120 [  2h 32m  ] 
+INFO:  Idle: 323,  Running: 4,  Completed: 121 [  2h 32m  ] 
+INFO:  Idle: 322,  Running: 4,  Completed: 122 [  2h 33m  ] 
+INFO:  Idle: 321,  Running: 4,  Completed: 123 [  2h 33m  ] 
+INFO:  Idle: 320,  Running: 4,  Completed: 124 [  2h 33m  ] 
+INFO:  Idle: 319,  Running: 4,  Completed: 125 [  2h 34m  ] 
+INFO:  Idle: 318,  Running: 4,  Completed: 126 [  2h 34m  ] 
+INFO:  Idle: 317,  Running: 4,  Completed: 127 [  2h 34m  ] 
+INFO:  Idle: 316,  Running: 4,  Completed: 128 [  2h 34m  ] 
+INFO:  Idle: 315,  Running: 4,  Completed: 129 [  2h 35m  ] 
+INFO:  Idle: 314,  Running: 4,  Completed: 130 [  2h 35m  ] 
+INFO:  Idle: 313,  Running: 4,  Completed: 131 [  2h 35m  ] 
+INFO:  Idle: 312,  Running: 4,  Completed: 132 [  2h 35m  ] 
+INFO:  Idle: 311,  Running: 4,  Completed: 133 [  2h 35m  ] 
+INFO:  Idle: 310,  Running: 4,  Completed: 134 [  2h 36m  ] 
+INFO:  Idle: 309,  Running: 4,  Completed: 135 [  2h 36m  ] 
+INFO:  Idle: 308,  Running: 4,  Completed: 136 [  2h 37m  ] 
+INFO:  Idle: 307,  Running: 4,  Completed: 137 [  2h 37m  ] 
+INFO:  Idle: 306,  Running: 4,  Completed: 138 [  2h 37m  ] 
+INFO:  Idle: 305,  Running: 4,  Completed: 139 [  2h 37m  ] 
+INFO:  Idle: 304,  Running: 4,  Completed: 140 [  2h 37m  ] 
+INFO:  Idle: 303,  Running: 4,  Completed: 141 [  2h 38m  ] 
+INFO:  Idle: 302,  Running: 4,  Completed: 142 [  2h 38m  ] 
+INFO:  Idle: 301,  Running: 4,  Completed: 143 [  2h 39m  ] 
+INFO:  Idle: 300,  Running: 4,  Completed: 144 [  2h 39m  ] 
+INFO:  Idle: 299,  Running: 4,  Completed: 145 [  2h 40m  ] 
+INFO:  Idle: 298,  Running: 4,  Completed: 146 [  2h 40m  ] 
+INFO:  Idle: 297,  Running: 4,  Completed: 147 [  2h 40m  ] 
+INFO:  Idle: 296,  Running: 4,  Completed: 148 [  2h 40m  ] 
+INFO:  Idle: 295,  Running: 4,  Completed: 149 [  2h 41m  ] 
+INFO:  Idle: 294,  Running: 4,  Completed: 150 [  2h 41m  ] 
+INFO:  Idle: 293,  Running: 4,  Completed: 151 [  2h 41m  ] 
+INFO:  Idle: 292,  Running: 4,  Completed: 152 [  2h 41m  ] 
+INFO:  Idle: 291,  Running: 4,  Completed: 153 [  2h 41m  ] 
+INFO:  Idle: 290,  Running: 4,  Completed: 154 [  2h 41m  ] 
+INFO:  Idle: 289,  Running: 4,  Completed: 155 [  2h 41m  ] 
+INFO:  Idle: 288,  Running: 4,  Completed: 156 [  2h 42m  ] 
+INFO:  Idle: 287,  Running: 4,  Completed: 157 [  2h 42m  ] 
+INFO:  Idle: 286,  Running: 4,  Completed: 158 [  2h 43m  ] 
+INFO:  Idle: 285,  Running: 4,  Completed: 159 [  2h 43m  ] 
+INFO:  Idle: 284,  Running: 4,  Completed: 160 [  2h 43m  ] 
+INFO:  Idle: 283,  Running: 4,  Completed: 161 [  2h 44m  ] 
+INFO:  Idle: 282,  Running: 4,  Completed: 162 [  2h 44m  ] 
+INFO:  Idle: 281,  Running: 4,  Completed: 163 [  2h 44m  ] 
+INFO:  Idle: 280,  Running: 4,  Completed: 164 [  2h 45m  ] 
+INFO:  Idle: 279,  Running: 4,  Completed: 165 [  2h 45m  ] 
+INFO:  Idle: 278,  Running: 4,  Completed: 166 [  2h 46m  ] 
+INFO:  Idle: 277,  Running: 4,  Completed: 167 [  2h 46m  ] 
+INFO:  Idle: 276,  Running: 4,  Completed: 168 [  2h 46m  ] 
+INFO:  Idle: 275,  Running: 4,  Completed: 169 [  2h 47m  ] 
+INFO:  Idle: 274,  Running: 4,  Completed: 170 [  2h 47m  ] 
+INFO:  Idle: 273,  Running: 4,  Completed: 171 [  2h 47m  ] 
+INFO:  Idle: 272,  Running: 4,  Completed: 172 [  2h 48m  ] 
+INFO:  Idle: 271,  Running: 4,  Completed: 173 [  2h 48m  ] 
+INFO:  Idle: 270,  Running: 4,  Completed: 174 [  2h 48m  ] 
+INFO:  Idle: 269,  Running: 4,  Completed: 175 [  2h 48m  ] 
+INFO:  Idle: 268,  Running: 4,  Completed: 176 [  2h 49m  ] 
+INFO:  Idle: 267,  Running: 4,  Completed: 177 [  2h 50m  ] 
+INFO:  Idle: 266,  Running: 4,  Completed: 178 [  2h 50m  ] 
+INFO:  Idle: 265,  Running: 4,  Completed: 179 [  2h 50m  ] 
+INFO:  Idle: 264,  Running: 4,  Completed: 180 [  2h 50m  ] 
+INFO:  Idle: 263,  Running: 4,  Completed: 181 [  2h 50m  ] 
+INFO:  Idle: 262,  Running: 4,  Completed: 182 [  2h 51m  ] 
+INFO:  Idle: 261,  Running: 4,  Completed: 183 [  2h 51m  ] 
+INFO:  Idle: 260,  Running: 4,  Completed: 184 [  2h 51m  ] 
+INFO:  Idle: 259,  Running: 4,  Completed: 185 [  2h 51m  ] 
+INFO:  Idle: 258,  Running: 4,  Completed: 186 [  2h 52m  ] 
+INFO:  Idle: 257,  Running: 4,  Completed: 187 [  2h 52m  ] 
+INFO:  Idle: 256,  Running: 4,  Completed: 188 [  2h 52m  ] 
+INFO:  Idle: 255,  Running: 4,  Completed: 189 [  2h 53m  ] 
+INFO:  Idle: 254,  Running: 4,  Completed: 190 [  2h 53m  ] 
+INFO:  Idle: 253,  Running: 4,  Completed: 191 [  2h 53m  ] 
+INFO:  Idle: 252,  Running: 4,  Completed: 192 [  2h 53m  ] 
+INFO:  Idle: 251,  Running: 4,  Completed: 193 [  2h 53m  ] 
+INFO:  Idle: 250,  Running: 4,  Completed: 194 [  2h 53m  ] 
+INFO:  Idle: 249,  Running: 4,  Completed: 195 [  2h 54m  ] 
+INFO:  Idle: 248,  Running: 4,  Completed: 196 [  2h 54m  ] 
+INFO:  Idle: 247,  Running: 4,  Completed: 197 [  2h 54m  ] 
+INFO:  Idle: 246,  Running: 4,  Completed: 198 [  2h 55m  ] 
+INFO:  Idle: 245,  Running: 4,  Completed: 199 [  2h 56m  ] 
+INFO:  Idle: 244,  Running: 4,  Completed: 200 [  2h 56m  ] 
+INFO:  Idle: 243,  Running: 4,  Completed: 201 [  2h 56m  ] 
+INFO:  Idle: 242,  Running: 4,  Completed: 202 [  2h 56m  ] 
+INFO:  Idle: 241,  Running: 4,  Completed: 203 [  2h 57m  ] 
+INFO:  Idle: 240,  Running: 4,  Completed: 204 [  2h 57m  ] 
+INFO:  Idle: 239,  Running: 4,  Completed: 205 [  2h 57m  ] 
+INFO:  Idle: 238,  Running: 4,  Completed: 206 [  2h 58m  ] 
+INFO:  Idle: 237,  Running: 4,  Completed: 207 [  2h 58m  ] 
+INFO:  Idle: 236,  Running: 4,  Completed: 208 [  2h 59m  ] 
+INFO:  Idle: 235,  Running: 4,  Completed: 209 [  2h 59m  ] 
+INFO:  Idle: 234,  Running: 4,  Completed: 210 [  3h 0m  ] 
+INFO:  Idle: 233,  Running: 4,  Completed: 211 [  3h 1m  ] 
+INFO:  Idle: 232,  Running: 4,  Completed: 212 [  3h 1m  ] 
+INFO:  Idle: 231,  Running: 4,  Completed: 213 [  3h 1m  ] 
+INFO:  Idle: 230,  Running: 4,  Completed: 214 [  3h 2m  ] 
+INFO:  Idle: 229,  Running: 4,  Completed: 215 [  3h 2m  ] 
+INFO:  Idle: 228,  Running: 4,  Completed: 216 [  3h 2m  ] 
+INFO:  Idle: 227,  Running: 4,  Completed: 217 [  3h 3m  ] 
+INFO:  Idle: 226,  Running: 4,  Completed: 218 [  3h 3m  ] 
+INFO:  Idle: 225,  Running: 4,  Completed: 219 [  3h 3m  ] 
+INFO:  Idle: 224,  Running: 4,  Completed: 220 [  3h 3m  ] 
+INFO:  Idle: 223,  Running: 4,  Completed: 221 [  3h 4m  ] 
+INFO:  Idle: 222,  Running: 4,  Completed: 222 [  3h 4m  ] 
+INFO:  Idle: 221,  Running: 4,  Completed: 223 [  3h 4m  ] 
+INFO:  Idle: 220,  Running: 4,  Completed: 224 [  3h 5m  ] 
+INFO:  Idle: 219,  Running: 4,  Completed: 225 [  3h 5m  ] 
+INFO:  Idle: 218,  Running: 4,  Completed: 226 [  3h 5m  ] 
+INFO:  Idle: 217,  Running: 4,  Completed: 227 [  3h 6m  ] 
+INFO:  Idle: 216,  Running: 4,  Completed: 228 [  3h 6m  ] 
+INFO:  Idle: 215,  Running: 4,  Completed: 229 [  3h 7m  ] 
+INFO:  Idle: 214,  Running: 4,  Completed: 230 [  3h 7m  ] 
+INFO:  Idle: 213,  Running: 4,  Completed: 231 [  3h 7m  ] 
+INFO:  Idle: 212,  Running: 4,  Completed: 232 [  3h 7m  ] 
+INFO:  Idle: 211,  Running: 4,  Completed: 233 [  3h 7m  ] 
+INFO:  Idle: 210,  Running: 4,  Completed: 234 [  3h 8m  ] 
+INFO:  Idle: 209,  Running: 4,  Completed: 235 [  3h 8m  ] 
+INFO:  Idle: 208,  Running: 4,  Completed: 236 [  3h 8m  ] 
+INFO:  Idle: 207,  Running: 4,  Completed: 237 [  3h 9m  ] 
+INFO:  Idle: 206,  Running: 4,  Completed: 238 [  3h 9m  ] 
+INFO:  Idle: 205,  Running: 4,  Completed: 239 [  3h 9m  ] 
+INFO:  Idle: 204,  Running: 4,  Completed: 240 [  3h 9m  ] 
+INFO:  Idle: 203,  Running: 4,  Completed: 241 [  3h 10m  ] 
+INFO:  Idle: 202,  Running: 4,  Completed: 242 [  3h 10m  ] 
+INFO:  Idle: 201,  Running: 4,  Completed: 243 [  3h 10m  ] 
+INFO:  Idle: 200,  Running: 4,  Completed: 244 [  3h 10m  ] 
+INFO:  Idle: 199,  Running: 4,  Completed: 245 [  3h 10m  ] 
+INFO:  Idle: 198,  Running: 4,  Completed: 246 [  3h 10m  ] 
+INFO:  Idle: 197,  Running: 4,  Completed: 247 [  3h 10m  ] 
+INFO:  Idle: 196,  Running: 4,  Completed: 248 [  3h 11m  ] 
+INFO:  Idle: 195,  Running: 4,  Completed: 249 [  3h 11m  ] 
+INFO:  Idle: 194,  Running: 4,  Completed: 250 [  3h 11m  ] 
+INFO:  Idle: 193,  Running: 4,  Completed: 251 [  3h 11m  ] 
+INFO:  Idle: 192,  Running: 4,  Completed: 252 [  3h 11m  ] 
+INFO:  Idle: 191,  Running: 4,  Completed: 253 [  3h 11m  ] 
+INFO:  Idle: 190,  Running: 4,  Completed: 254 [  3h 11m  ] 
+INFO:  Idle: 189,  Running: 4,  Completed: 255 [  3h 11m  ] 
+INFO:  Idle: 188,  Running: 4,  Completed: 256 [  3h 11m  ] 
+INFO:  Idle: 187,  Running: 4,  Completed: 257 [  3h 11m  ] 
+INFO:  Idle: 186,  Running: 4,  Completed: 258 [  3h 11m  ] 
+INFO:  Idle: 185,  Running: 4,  Completed: 259 [  3h 11m  ] 
+INFO:  Idle: 184,  Running: 4,  Completed: 260 [  3h 11m  ] 
+INFO:  Idle: 183,  Running: 4,  Completed: 261 [  3h 12m  ] 
+INFO:  Idle: 182,  Running: 4,  Completed: 262 [  3h 12m  ] 
+INFO:  Idle: 181,  Running: 4,  Completed: 263 [  3h 12m  ] 
+INFO:  Idle: 180,  Running: 4,  Completed: 264 [  3h 12m  ] 
+INFO:  Idle: 179,  Running: 4,  Completed: 265 [  3h 12m  ] 
+INFO:  Idle: 178,  Running: 4,  Completed: 266 [  3h 12m  ] 
+INFO:  Idle: 177,  Running: 4,  Completed: 267 [  3h 13m  ] 
+INFO:  Idle: 176,  Running: 4,  Completed: 268 [  3h 14m  ] 
+INFO:  Idle: 175,  Running: 4,  Completed: 269 [  3h 15m  ] 
+INFO:  Idle: 174,  Running: 4,  Completed: 270 [  3h 16m  ] 
+INFO:  Idle: 173,  Running: 4,  Completed: 271 [  3h 16m  ] 
+INFO:  Idle: 172,  Running: 4,  Completed: 272 [  3h 17m  ] 
+INFO:  Idle: 171,  Running: 4,  Completed: 273 [  3h 18m  ] 
+INFO:  Idle: 170,  Running: 4,  Completed: 274 [  3h 19m  ] 
+INFO:  Idle: 169,  Running: 4,  Completed: 275 [  3h 20m  ] 
+INFO:  Idle: 168,  Running: 4,  Completed: 276 [  3h 21m  ] 
+INFO:  Idle: 167,  Running: 4,  Completed: 277 [  3h 22m  ] 
+INFO:  Idle: 166,  Running: 4,  Completed: 278 [  3h 22m  ] 
+INFO:  Idle: 165,  Running: 4,  Completed: 279 [  3h 23m  ] 
+INFO:  Idle: 164,  Running: 4,  Completed: 280 [  3h 23m  ] 
+INFO:  Idle: 163,  Running: 4,  Completed: 281 [  3h 24m  ] 
+INFO:  Idle: 162,  Running: 4,  Completed: 282 [  3h 25m  ] 
+INFO:  Idle: 161,  Running: 4,  Completed: 283 [  3h 26m  ] 
+INFO:  Idle: 160,  Running: 4,  Completed: 284 [  3h 26m  ] 
+INFO:  Idle: 159,  Running: 4,  Completed: 285 [  3h 26m  ] 
+INFO:  Idle: 158,  Running: 4,  Completed: 286 [  3h 27m  ] 
+INFO:  Idle: 157,  Running: 4,  Completed: 287 [  3h 27m  ] 
+INFO:  Idle: 156,  Running: 4,  Completed: 288 [  3h 28m  ] 
+INFO:  Idle: 155,  Running: 4,  Completed: 289 [  3h 28m  ] 
+INFO:  Idle: 154,  Running: 4,  Completed: 290 [  3h 28m  ] 
+INFO:  Idle: 153,  Running: 4,  Completed: 291 [  3h 29m  ] 
+INFO:  Idle: 152,  Running: 4,  Completed: 292 [  3h 29m  ] 
+INFO:  Idle: 151,  Running: 4,  Completed: 293 [  3h 29m  ] 
+INFO:  Idle: 150,  Running: 4,  Completed: 294 [  3h 30m  ] 
+INFO:  Idle: 149,  Running: 4,  Completed: 295 [  3h 30m  ] 
+INFO:  Idle: 148,  Running: 4,  Completed: 296 [  3h 32m  ] 
+INFO:  Idle: 147,  Running: 4,  Completed: 297 [  3h 32m  ] 
+INFO:  Idle: 146,  Running: 4,  Completed: 298 [  3h 33m  ] 
+INFO:  Idle: 145,  Running: 4,  Completed: 299 [  3h 34m  ] 
+INFO:  Idle: 144,  Running: 4,  Completed: 300 [  3h 34m  ] 
+INFO:  Idle: 143,  Running: 4,  Completed: 301 [  3h 34m  ] 
+INFO:  Idle: 142,  Running: 4,  Completed: 302 [  3h 35m  ] 
+INFO:  Idle: 141,  Running: 4,  Completed: 303 [  3h 35m  ] 
+INFO:  Idle: 140,  Running: 4,  Completed: 304 [  3h 35m  ] 
+INFO:  Idle: 139,  Running: 4,  Completed: 305 [  3h 35m  ] 
+INFO:  Idle: 138,  Running: 4,  Completed: 306 [  3h 35m  ] 
+INFO:  Idle: 137,  Running: 4,  Completed: 307 [  3h 35m  ] 
+INFO:  Idle: 136,  Running: 4,  Completed: 308 [  3h 35m  ] 
+INFO:  Idle: 135,  Running: 4,  Completed: 309 [  3h 35m  ] 
+INFO:  Idle: 134,  Running: 4,  Completed: 310 [  3h 36m  ] 
+INFO:  Idle: 133,  Running: 4,  Completed: 311 [  3h 36m  ] 
+INFO:  Idle: 132,  Running: 4,  Completed: 312 [  3h 36m  ] 
+INFO:  Idle: 131,  Running: 4,  Completed: 313 [  3h 36m  ] 
+INFO:  Idle: 130,  Running: 4,  Completed: 314 [  3h 36m  ] 
+INFO:  Idle: 129,  Running: 4,  Completed: 315 [  3h 36m  ] 
+INFO:  Idle: 128,  Running: 4,  Completed: 316 [  3h 36m  ] 
+INFO:  Idle: 127,  Running: 4,  Completed: 317 [  3h 36m  ] 
+INFO:  Idle: 126,  Running: 4,  Completed: 318 [  3h 36m  ] 
+INFO:  Idle: 125,  Running: 4,  Completed: 319 [  3h 36m  ] 
+INFO:  Idle: 124,  Running: 4,  Completed: 320 [  3h 36m  ] 
+INFO:  Idle: 123,  Running: 4,  Completed: 321 [  3h 36m  ] 
+INFO:  Idle: 122,  Running: 4,  Completed: 322 [  3h 37m  ] 
+INFO:  Idle: 121,  Running: 4,  Completed: 323 [  3h 37m  ] 
+INFO:  Idle: 120,  Running: 4,  Completed: 324 [  3h 37m  ] 
+INFO:  Idle: 119,  Running: 4,  Completed: 325 [  3h 37m  ] 
+INFO:  Idle: 118,  Running: 4,  Completed: 326 [  3h 37m  ] 
+INFO:  Idle: 117,  Running: 4,  Completed: 327 [  3h 37m  ] 
+INFO:  Idle: 116,  Running: 4,  Completed: 328 [  3h 37m  ] 
+INFO:  Idle: 115,  Running: 4,  Completed: 329 [  3h 37m  ] 
+INFO:  Idle: 114,  Running: 4,  Completed: 330 [  3h 38m  ] 
+INFO:  Idle: 113,  Running: 4,  Completed: 331 [  3h 39m  ] 
+INFO:  Idle: 112,  Running: 4,  Completed: 332 [  3h 39m  ] 
+INFO:  Idle: 111,  Running: 4,  Completed: 333 [  3h 40m  ] 
+INFO:  Idle: 110,  Running: 4,  Completed: 334 [  3h 40m  ] 
+INFO:  Idle: 109,  Running: 4,  Completed: 335 [  3h 40m  ] 
+INFO:  Idle: 108,  Running: 4,  Completed: 336 [  3h 40m  ] 
+INFO:  Idle: 107,  Running: 4,  Completed: 337 [  3h 40m  ] 
+INFO:  Idle: 106,  Running: 4,  Completed: 338 [  3h 41m  ] 
+INFO:  Idle: 105,  Running: 4,  Completed: 339 [  3h 41m  ] 
+INFO:  Idle: 104,  Running: 4,  Completed: 340 [  3h 41m  ] 
+INFO:  Idle: 103,  Running: 4,  Completed: 341 [  3h 41m  ] 
+INFO:  Idle: 102,  Running: 4,  Completed: 342 [  3h 42m  ] 
+INFO:  Idle: 101,  Running: 4,  Completed: 343 [  3h 42m  ] 
+INFO:  Idle: 100,  Running: 4,  Completed: 344 [  3h 42m  ] 
+INFO:  Idle: 99,  Running: 4,  Completed: 345 [  3h 42m  ] 
+INFO:  Idle: 98,  Running: 4,  Completed: 346 [  3h 43m  ] 
+INFO:  Idle: 97,  Running: 4,  Completed: 347 [  3h 43m  ] 
+INFO:  Idle: 96,  Running: 4,  Completed: 348 [  3h 43m  ] 
+INFO:  Idle: 95,  Running: 4,  Completed: 349 [  3h 43m  ] 
+INFO:  Idle: 94,  Running: 4,  Completed: 350 [  3h 44m  ] 
+INFO:  Idle: 93,  Running: 4,  Completed: 351 [  3h 44m  ] 
+INFO:  Idle: 92,  Running: 4,  Completed: 352 [  3h 44m  ] 
+INFO:  Idle: 91,  Running: 4,  Completed: 353 [  3h 44m  ] 
+INFO:  Idle: 90,  Running: 4,  Completed: 354 [  3h 45m  ] 
+INFO:  Idle: 89,  Running: 4,  Completed: 355 [  3h 45m  ] 
+INFO:  Idle: 88,  Running: 4,  Completed: 356 [  3h 45m  ] 
+INFO:  Idle: 87,  Running: 4,  Completed: 357 [  3h 45m  ] 
+INFO:  Idle: 86,  Running: 4,  Completed: 358 [  3h 46m  ] 
+INFO:  Idle: 85,  Running: 4,  Completed: 359 [  3h 46m  ] 
+INFO:  Idle: 84,  Running: 4,  Completed: 360 [  3h 46m  ] 
+INFO:  Idle: 83,  Running: 4,  Completed: 361 [  3h 47m  ] 
+INFO:  Idle: 82,  Running: 4,  Completed: 362 [  3h 47m  ] 
+INFO:  Idle: 81,  Running: 4,  Completed: 363 [  3h 47m  ] 
+INFO:  Idle: 80,  Running: 4,  Completed: 364 [  3h 47m  ] 
+INFO:  Idle: 79,  Running: 4,  Completed: 365 [  3h 48m  ] 
+INFO:  Idle: 78,  Running: 4,  Completed: 366 [  3h 49m  ] 
+INFO:  Idle: 77,  Running: 4,  Completed: 367 [  3h 49m  ] 
+INFO:  Idle: 76,  Running: 4,  Completed: 368 [  3h 50m  ] 
+INFO:  Idle: 75,  Running: 4,  Completed: 369 [  3h 50m  ] 
+INFO:  Idle: 74,  Running: 4,  Completed: 370 [  3h 50m  ] 
+INFO:  Idle: 73,  Running: 4,  Completed: 371 [  3h 51m  ] 
+INFO:  Idle: 72,  Running: 4,  Completed: 372 [  3h 53m  ] 
+INFO:  Idle: 71,  Running: 4,  Completed: 373 [  3h 54m  ] 
+INFO:  Idle: 70,  Running: 4,  Completed: 374 [  3h 54m  ] 
+INFO:  Idle: 69,  Running: 4,  Completed: 375 [  3h 55m  ] 
+INFO:  Idle: 68,  Running: 4,  Completed: 376 [  3h 55m  ] 
+INFO:  Idle: 67,  Running: 4,  Completed: 377 [  3h 55m  ] 
+INFO:  Idle: 66,  Running: 4,  Completed: 378 [  3h 56m  ] 
+INFO:  Idle: 65,  Running: 4,  Completed: 379 [  3h 56m  ] 
+INFO:  Idle: 64,  Running: 4,  Completed: 380 [  3h 56m  ] 
+INFO:  Idle: 63,  Running: 4,  Completed: 381 [  3h 57m  ] 
+INFO:  Idle: 62,  Running: 4,  Completed: 382 [  3h 57m  ] 
+INFO:  Idle: 61,  Running: 4,  Completed: 383 [  3h 58m  ] 
+INFO:  Idle: 60,  Running: 4,  Completed: 384 [  3h 58m  ] 
+INFO:  Idle: 59,  Running: 4,  Completed: 385 [  3h 58m  ] 
+INFO:  Idle: 58,  Running: 4,  Completed: 386 [  3h 58m  ] 
+INFO:  Idle: 57,  Running: 4,  Completed: 387 [  3h 59m  ] 
+INFO:  Idle: 56,  Running: 4,  Completed: 388 [  3h 59m  ] 
+INFO:  Idle: 55,  Running: 4,  Completed: 389 [  3h 59m  ] 
+INFO:  Idle: 54,  Running: 4,  Completed: 390 [  3h 59m  ] 
+INFO:  Idle: 53,  Running: 4,  Completed: 391 [  4h 0m  ] 
+INFO:  Idle: 52,  Running: 4,  Completed: 392 [  4h 1m  ] 
+INFO:  Idle: 51,  Running: 4,  Completed: 393 [  4h 1m  ] 
+INFO:  Idle: 50,  Running: 4,  Completed: 394 [  4h 2m  ] 
+INFO:  Idle: 49,  Running: 4,  Completed: 395 [  4h 2m  ] 
+INFO:  Idle: 48,  Running: 4,  Completed: 396 [  4h 2m  ] 
+INFO:  Idle: 47,  Running: 4,  Completed: 397 [  4h 2m  ] 
+INFO:  Idle: 46,  Running: 4,  Completed: 398 [  4h 2m  ] 
+INFO:  Idle: 45,  Running: 4,  Completed: 399 [  4h 2m  ] 
+INFO:  Idle: 44,  Running: 4,  Completed: 400 [  4h 3m  ] 
+INFO:  Idle: 43,  Running: 4,  Completed: 401 [  4h 3m  ] 
+INFO:  Idle: 42,  Running: 4,  Completed: 402 [  4h 3m  ] 
+INFO:  Idle: 41,  Running: 4,  Completed: 403 [  4h 3m  ] 
+INFO:  Idle: 40,  Running: 4,  Completed: 404 [  4h 3m  ] 
+INFO:  Idle: 39,  Running: 4,  Completed: 405 [  4h 3m  ] 
+INFO:  Idle: 38,  Running: 4,  Completed: 406 [  4h 3m  ] 
+INFO:  Idle: 37,  Running: 4,  Completed: 407 [  4h 3m  ] 
+INFO:  Idle: 36,  Running: 4,  Completed: 408 [  4h 4m  ] 
+INFO:  Idle: 35,  Running: 4,  Completed: 409 [  4h 4m  ] 
+INFO:  Idle: 34,  Running: 4,  Completed: 410 [  4h 4m  ] 
+INFO:  Idle: 33,  Running: 4,  Completed: 411 [  4h 4m  ] 
+INFO:  Idle: 32,  Running: 4,  Completed: 412 [  4h 4m  ] 
+INFO:  Idle: 31,  Running: 4,  Completed: 413 [  4h 4m  ] 
+INFO:  Idle: 30,  Running: 4,  Completed: 414 [  4h 4m  ] 
+INFO:  Idle: 29,  Running: 4,  Completed: 415 [  4h 4m  ] 
+INFO:  Idle: 28,  Running: 4,  Completed: 416 [  4h 4m  ] 
+INFO:  Idle: 27,  Running: 4,  Completed: 417 [  4h 4m  ] 
+INFO:  Idle: 26,  Running: 4,  Completed: 418 [  4h 4m  ] 
+INFO:  Idle: 25,  Running: 4,  Completed: 419 [  4h 4m  ] 
+INFO:  Idle: 24,  Running: 4,  Completed: 420 [  4h 4m  ] 
+INFO:  Idle: 23,  Running: 4,  Completed: 421 [  4h 4m  ] 
+INFO:  Idle: 22,  Running: 4,  Completed: 422 [  4h 4m  ] 
+INFO:  Idle: 21,  Running: 4,  Completed: 423 [  4h 5m  ] 
+INFO:  Idle: 20,  Running: 4,  Completed: 424 [  4h 5m  ] 
+INFO:  Idle: 19,  Running: 4,  Completed: 425 [  4h 5m  ] 
+INFO:  Idle: 18,  Running: 4,  Completed: 426 [  4h 5m  ] 
+INFO:  Idle: 17,  Running: 4,  Completed: 427 [  4h 5m  ] 
+INFO:  Idle: 16,  Running: 4,  Completed: 428 [  4h 5m  ] 
+INFO:  Idle: 15,  Running: 4,  Completed: 429 [  4h 5m  ] 
+INFO:  Idle: 14,  Running: 4,  Completed: 430 [  4h 5m  ] 
+INFO:  Idle: 13,  Running: 4,  Completed: 431 [  4h 5m  ] 
+INFO:  Idle: 12,  Running: 4,  Completed: 432 [  4h 5m  ] 
+INFO:  Idle: 11,  Running: 4,  Completed: 433 [  4h 6m  ] 
+INFO:  Idle: 10,  Running: 4,  Completed: 434 [  4h 6m  ] 
+INFO:  Idle: 9,  Running: 4,  Completed: 435 [  4h 6m  ] 
+INFO:  Idle: 8,  Running: 4,  Completed: 436 [  4h 6m  ] 
+INFO:  Idle: 7,  Running: 4,  Completed: 437 [  4h 6m  ] 
+INFO:  Idle: 6,  Running: 4,  Completed: 438 [  4h 6m  ] 
+INFO:  Idle: 5,  Running: 4,  Completed: 439 [  4h 6m  ] 
+INFO:  Idle: 4,  Running: 4,  Completed: 440 [  4h 6m  ] 
+INFO:  Idle: 3,  Running: 4,  Completed: 441 [  4h 6m  ] 
+INFO:  Idle: 2,  Running: 4,  Completed: 442 [  4h 7m  ] 
+INFO:  Idle: 1,  Running: 4,  Completed: 443 [  4h 7m  ] 
+INFO:  Idle: 0,  Running: 4,  Completed: 444 [  4h 7m  ] 
+INFO:  Idle: 0,  Running: 3,  Completed: 445 [  4h 7m  ] 
+INFO:  Idle: 0,  Running: 2,  Completed: 446 [  4h 7m  ] 
+INFO:  Idle: 0,  Running: 1,  Completed: 447 [  4h 7m  ] 
+INFO:  Idle: 0,  Running: 0,  Completed: 448 [  4h 7m  ] 
+sum of cpu time of last step: 0 second
+DEBUG! step=1
+DEBUG! nevents=0
+INFO: Updating the number of unweighted events per channel
+
+      Intermediate results:
+      Random seed: 84100
+      Total cross section:      6.936e+02 +- 1.3e+01 pb
+      Total abs(cross section): 4.015e+03 +- 1.3e+01 pb 
+
+ 
+INFO: 
+   --------------------------------------------------------------
+      Summary:
+      Process p p > t t~ j j [QCD]
+      Run at p-p collider (6500.0 + 6500.0 GeV)
+      Number of events generated: 0
+      Total cross section: 6.936e+02 +- 1.3e+01 pb
+   --------------------------------------------------------------
+ 
+INFO: No event file generated: grids have been set-up with a relative precision of 0.1 
+INFO: References for this run written to Events/run_01/citations.bib 
+quit
+INFO:  

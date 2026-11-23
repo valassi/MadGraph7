@@ -1,0 +1,10 @@
+process:  ppttjj_vfgen (P0_gg_ttxgg P0_gg_ttxuux P0_gu_ttxug P0_gux_ttxuxg P0_uc_ttxuc P0_ucx_ttxucx P0_ug_ttxug P0_uu_ttxuu P0_uux_ttxccx P0_uux_ttxgg P0_uux_ttxuux P0_uxc_ttxuxc P0_uxcx_ttxuxcx P0_uxg_ttxuxg P0_uxu_ttxccx P0_uxu_ttxgg P0_uxu_ttxuux P0_uxux_ttxuxux)
+created:  Mon Nov 23 13:21:59 CET 2026 on aicoral92.cern.ch, MINT0+MINT1 in 15513 seconds
+mode:     Cavx2 (ENV_VFOLD_ME_MODE=C ENV_VFOLD_CUDACPP_BACKEND=avx2, kpoint batch 64)
+req_acc:  0.1
+folding:  1,1,1
+seed:     84100
+mint0:    from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/LOCALCLAUDE/gridpacks/ppttjj_f111_MINT0 (MINT0 not run)
+pdlabel:  nn23nlo
+aS(MZ):   0.118
+code:     vfold7dev 66b156ee7f "[vfold/CODEGEN] step 17f: no GPU reset at the Born bridge delete by default"
