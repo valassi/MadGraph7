@@ -259,11 +259,13 @@ def fortran_table(runs, grouping, fmt='txt'):
     if all(o is not None for o in orch):
         single = all(r['ncores'] == 1 for r in runs)
         if single and isTex:
-            # In tex, the four rows outside the Fortran timers are summed into one
+            # In tex, the last three rows outside the Fortran timers are summed into one
             top = ('WALL (generate_events -o)', [o['wall'] for o in orch])
-            extra = [('Outside Fortran', [o['wall'] - o['fortran'] for o in orch])]
-            table['subtitles'].append('single-core run: WALL = TOTAL + Outside Fortran'
-                                      ' (job start/exit, gaps between jobs, python before/after the jobs)')
+            extra = [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch]),
+                     ('Python before/after/between jobs',
+                      [o['pre'] + (o['span'] - o['jobwall']) + o['post'] for o in orch])]
+            table['subtitles'].append('single-core run: WALL TOTAL = FORTRAN TOTAL + Job start/exit'
+                                      ' + Python outside jobs (before, between and after the jobs)')
         elif single:
             top = ('WALL (generate_events -o)', [o['wall'] for o in orch])
             extra = [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch]),
@@ -279,17 +281,73 @@ def fortran_table(runs, grouping, fmt='txt'):
                                       + (' (without the python before/after the jobs)' if isTex else
                                          ' (the python before/after the jobs is in the ORCHESTRATION table)'))
         if isTex and single:
-            table['subtitles'].append('in the getrusage modes, Outside Fortran also includes'
+            table['subtitles'].append('in the getrusage modes, Job start/exit also includes'
                                       ' the difference between wall and CPU time')
         else:
             table['subtitles'].append('Job start/exit: job wall time (ajob script) minus Fortran Total, summed over jobs;'
                                       ' in F0/F1 it also includes the difference between CPU and wall time')
         table['rows'] = [top] + table['rows'] + extra
     if isTex:
-        procs = sorted(set(os.path.dirname(ch) for r in runs for ch in r['channels']))
-        table['title'] = '+'.join(p.replace('P0_', '') for p in procs) + ' | ' + table['title']
-        return mtt.render_tex(table, fmt='%.1f' if fmt == 'tex1' else '%.2f')
+        # Step 17i: shorter row names in tex, with the Fortran timers indented under FORTRAN TOTAL
+        extras = set(label for label, values in extra) if all(o is not None for o in orch) else set()
+        texlabels = {'WALL (generate_events -o)': 'WALL TOTAL', 'TOTAL': 'FORTRAN TOTAL',
+                     'Python before/after/between jobs': 'Python outside jobs'}
+        table['rows'] = [(texlabels[label] if label in texlabels else
+                          label if label in extras or label == 'SUM OF JOB WALL TIMES' else '- ' + label, values)
+                         for label, values in table['rows']]
+        # Step 17i: the process name (e.g. pp_ttxjj) instead of the list of P directories
+        proc = _process_name(runs)
+        table['title'] = proc + ' | ' + table['title']
+        # Step 17i: how many channels were run (those with at least one event), out of all
+        # the channels with MINT1 grids (from madvfold/test/grids/<proc>/folding_<f>, if found)
+        nrun = sorted(set(len(r['channels']) for r in runs))
+        sub = 'MINT2 jobs: %s channels run (those with at least one event)' % '/'.join(str(n) for n in nrun)
+        fold = runs[0]['env'].get('ENV_VFOLDTEST_FOLDING', '').replace(',', '_')
+        grids = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..',
+                             'test', 'grids', proc, 'folding_' + fold)
+        ntot = len(glob.glob(os.path.join(grids, 'P*', 'GF*', 'res_1.dat'))) if fold else 0
+        if ntot > 0:
+            sub += ' out of %d' % ntot
+        table['subtitles'].append(sub)
+        fnum = '%.1f' if fmt == 'tex1' else '%.2f'
+        out = mtt.render_tex(table, fmt=fnum)
+        # Step 17i: in tex1, numbers with six characters (e.g. 1234.5) touch each other in a column
+        # of width \tmtwidth: use a cell 0.5em wider (\tmtcellw) in all rows of such columns only
+        wide = set(j for label, values in table['rows'] for j, v in enumerate(values)
+                   if isinstance(v, (int, float)) and len(fnum % v) >= 6) if fmt == 'tex1' else set()
+        lines = out.split('\n')
+        for i, line in enumerate(lines):
+            if wide and line.startswith(r'\providecommand{\tmtcell}'):
+                lines[i] = line + '\n' + r'\providecommand{\tmtcellw}[1]{\makebox[\dimexpr\tmtwidth+0.5em\relax][r]{#1}}'
+            elif wide and r'\tmtcell{' in line and not line.startswith('%'):
+                cells = line.split(' & ')
+                lines[i] = ' & '.join(c.replace(r'\tmtcell{', r'\tmtcellw{') if j - 1 in wide else c
+                                      for j, c in enumerate(cells))
+            # Step 17i: these subtitles are commented out (remove the '%' to include them)
+            elif any(r'{\em ' + sub in line for sub in (r'ml\_reduction:', 'F1u:', 'single-core run:',
+                                                         'in the getrusage modes')):
+                lines[i] = '%' + line
+        return '\n'.join(lines)
     return mtt.render_text(table, fmt='%.1f', prefix='FORTRAN TIMERS (summed over all channels)')
+
+
+def _process_name(runs):
+    """Process name as in the grids directories (e.g. 'generate p p > t t~ j j [QCD]' -> pp_ttxjj),
+    from the banner of events.lhe.gz; the list of P directories if no banner is found (step 17i)"""
+    for r in runs:
+        lhe = os.path.join(r['dir'], 'events.lhe.gz')
+        if not os.path.isfile(lhe):
+            continue
+        with gzip.open(lhe, 'rt', errors='replace') as f:
+            for line in f:
+                m = re.match(r'^\s*generate\s+([^\[#]*>[^\[#]*)', line)
+                if m:
+                    ini, fin = m.group(1).split('>', 1)
+                    return (''.join(ini.split()) + '_' + ''.join(fin.split())).replace('~', 'x')
+                if line.startswith('<event'):
+                    break
+    procs = sorted(set(os.path.dirname(ch) for r in runs for ch in r['channels']))
+    return '+'.join(p.replace('P0_', '') for p in procs)
 
 
 def _orchestration(r):
