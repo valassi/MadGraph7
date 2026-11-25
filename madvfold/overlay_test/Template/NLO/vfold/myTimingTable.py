@@ -196,6 +196,9 @@ def read_channel_log(path):
     c['vecsize_log'] = m.group(1) if m else None
     m = re.search(r'AV: (?:av|vfold)_cpu_time mode=\s*(\d+)', text)
     c['cputime_log'] = m.group(1) if m else None
+    # Step 17i: number of real libraries (mode C: the dispatcher prints one 'realN:' line per library);
+    # each Real batch is split into one cudacpp call per real library (and per vecsize chunk)
+    c['real_libs'] = len(set(re.findall(r'^\[cudacpp_dispatcher\] (real\d+):', text, re.M)))
     return times, order, c
 
 
@@ -222,8 +225,12 @@ def read_mode(rundir):
     if not logs:
         return None
     times, order, cnt = {}, [], {}
+    libs = {}  # step 17i: real libraries per P directory (not summed over channels)
     for log in logs:
         t, o, c = read_channel_log(log)
+        nlib = c.pop('real_libs')
+        if nlib > 0:
+            libs[os.path.basename(os.path.dirname(os.path.dirname(log)))] = nlib
         for k in o:
             if k not in times:
                 order.append(k)
@@ -234,6 +241,7 @@ def read_mode(rundir):
             else:
                 cnt.setdefault(k, v)
     cnt['nchannels'] = len(logs)
+    cnt['real_libs'] = (min(libs.values()), max(libs.values())) if libs else None
     return {'dir': rundir, 'times': times, 'order': order, 'counters': cnt,
             'env': read_env(os.path.join(rundir, 'LOG.txt'))}
 
@@ -495,14 +503,24 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
         subtitles.append(line)
         bavg = cb['born_entries'] / cb['born_calls'] if cb['born_calls'] else 0.0
         ravg = cb['real_entries'] / cb['real_calls'] if cb['real_calls'] else 0.0
+        # Step 17i: 'batches', not 'batched calls' (in mode C, a batch may need several cudacpp
+        # calls: one per real library and per vecsize chunk); the number of real libraries
+        # (per P directory) is added if there is more than one, from the logs of the mode C columns
+        libs = [data[n]['counters'].get('real_libs') for n in columns if n.startswith('C')]
+        libs = [x for x in libs if x]
+        libnote = ''
+        if libs and max(x[1] for x in libs) > 1:
+            lo, hi = min(x[0] for x in libs), max(x[1] for x in libs)
+            libnote = ' (mode C: each Real batch is split over %s libraries)' % (
+                ('%d' % lo) if lo == hi else ('%d to %d' % (lo, hi)))
         if not isTex:
-            subtitles.append('mode %s: Born %d batched calls, mean batch %.3f | '
-                             'Real %d batched calls, mean batch %.3f'
-                             % (MODE_BATCHED, cb['born_calls'], bavg, cb['real_calls'], ravg))
+            subtitles.append('mode %s: Born %d batches, mean batch %.3f | '
+                             'Real %d batches, mean batch %.3f'
+                             % (MODE_BATCHED, cb['born_calls'], bavg, cb['real_calls'], ravg) + libnote)
         else:
-            subtitles.append('mode %s: Born / Real %d / %d batched calls, mean batch %.1f / %.1f'
+            subtitles.append('mode %s: Born / Real %d / %d batches, mean batch %.1f / %.1f'
                              % ('%s, Cs'%MODE_BATCHED,
-                                cb['born_calls'], cb['real_calls'], bavg, ravg))
+                                cb['born_calls'], cb['real_calls'], bavg, ravg) + libnote)
     # Per-column timings, with the baseline optionally rescaled (column 'F0*')
     times = {n: data[n]['times'] for n in columns}
     if rescale and MODE_BASELINE in data and MODE_BATCHED in data:
