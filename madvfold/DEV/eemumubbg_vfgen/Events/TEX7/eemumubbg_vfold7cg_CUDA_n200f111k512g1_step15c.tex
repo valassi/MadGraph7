@@ -7,7 +7,7 @@
 \multicolumn{15}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em timers: getrusage in F0*, F1[n], F1[c] (a syscall per timer call), clock\_gettime in all other modes}}} \\
 \multicolumn{15}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em mode F0: 11705 kpoints = 1639 virt + 10066 novi $\to$ 200 events (27 virt + 173 novi)}}} \\
 \multicolumn{15}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em mode F, F1, F2, Cs: 13422 kpoints = 2341 virt + 11081 novi $\to$ 200 events (27 virt + 173 novi)}}} \\
-\multicolumn{15}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em mode F, Cs: Born / Real 27 / 22 batched calls, mean batch 399.0 / 869.6}}} \\
+\multicolumn{15}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em mode F, Cs: Born / Real 27 / 22 batches, mean batch 399.0 / 869.6 (mode C: each Real batch is split over 3 libraries)}}} \\
 \multicolumn{15}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em F0*: F0 rescaled to the kpoints of F (separately for virt and novi)}}} \\
 \hline
 mode & \tmtcell{F0*} & \tmtcell{F1[n]} & \tmtcell{F1[c]} & \tmtcell{F2} & \tmtcell{F} & \tmtcell{C} & \tmtcell{C} & \tmtcell{C} & \tmtcell{C} & \tmtcell{C} & \tmtcell{C} & \tmtcell{C} & \tmtcell{C} & \tmtcell{C} \\
