@@ -313,15 +313,22 @@ def fortran_table(runs, grouping, fmt='txt'):
         out = mtt.render_tex(table, fmt=fnum)
         # Step 17i: in tex1, numbers with six characters (e.g. 1234.5) touch each other in a column
         # of width \tmtwidth: use a cell 0.5em wider (\tmtcellw) in all rows of such columns only
-        wide = set(j for label, values in table['rows'] for j, v in enumerate(values)
-                   if isinstance(v, (int, float)) and len(fnum % v) >= 6) if fmt == 'tex1' else set()
+        # Step 17j: and a cell 1.0em wider (\tmtcellww) in columns with seven characters (12345.6)
+        maxlen = {}
+        if fmt == 'tex1':
+            for label, values in table['rows']:
+                for j, v in enumerate(values):
+                    if isinstance(v, (int, float)):
+                        maxlen[j] = max(maxlen.get(j, 0), len(fnum % v))
+        wide = {j: (r'\tmtcellww{' if n >= 7 else r'\tmtcellw{') for j, n in maxlen.items() if n >= 6}
         lines = out.split('\n')
         for i, line in enumerate(lines):
             if wide and line.startswith(r'\providecommand{\tmtcell}'):
-                lines[i] = line + '\n' + r'\providecommand{\tmtcellw}[1]{\makebox[\dimexpr\tmtwidth+0.5em\relax][r]{#1}}'
+                lines[i] = (line + '\n' + r'\providecommand{\tmtcellw}[1]{\makebox[\dimexpr\tmtwidth+0.5em\relax][r]{#1}}'
+                            + '\n' + r'\providecommand{\tmtcellww}[1]{\makebox[\dimexpr\tmtwidth+1.0em\relax][r]{#1}}')
             elif wide and r'\tmtcell{' in line and not line.startswith('%'):
                 cells = line.split(' & ')
-                lines[i] = ' & '.join(c.replace(r'\tmtcell{', r'\tmtcellw{') if j - 1 in wide else c
+                lines[i] = ' & '.join(c.replace(r'\tmtcell{', wide[j - 1]) if j - 1 in wide else c
                                       for j, c in enumerate(cells))
             # Step 17i: these subtitles are commented out (remove the '%' to include them)
             elif any(r'{\em ' + sub in line for sub in (r'ml\_reduction:', 'F1u:', 'single-core run:',
