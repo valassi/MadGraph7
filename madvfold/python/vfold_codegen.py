@@ -83,7 +83,34 @@ def linkfiles():
     return ['vfold_tests.inc', 'vfold_mode.f90', 'vfold_cpu_time.c',
             'vfold_rng_hash.c', 'vfold_rng_slots.f90', 'vfold_born_batch.f90',
             'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp', 'vfold_limits.h',
-            'vfold_vninja_dispatcher.cpp'] # step 18d
+            'vfold_vninja_dispatcher.cpp', # step 18d
+            'vfold_madloop_kernels.cpp'] # step 18g
+
+def madloop_updater(opt, text, r_1, r_2, order):
+    """Step 18g: make the double precision UPDATE_WL_<r_1>_<r_2> of polynomial.f
+    (text, as written by q_polynomial.py) call its SIMD version in mode VM.
+    The order of the sums is 0 for write_expanded_wl_updater and 1 for
+    write_compact_wl_updater with the vertex coefficients first"""
+    if not opt.get('vfold'):
+        return text
+    from madgraph.various.q_polynomial import get_number_of_coefs_for_rank as ncoef
+    # The kernels have up to 70 coefficients of the vertex polynomial (rank 4), and the Fortran code is used otherwise
+    if ncoef(r_2) > 70:
+        return text
+    start = 'DO I=1,LCUT_SIZE' if order == 0 else 'C Welcome to the computational heart of MadLoop...'
+    pos = text.find(start)
+    if pos < 0:
+        raise MadGraph5Error('MadVfold: unexpected UPDATE_WL_%d_%d in polynomial.f' % (r_1, r_2))
+    hook = '''INTEGER VFOLD_MADLOOP_SIMD
+  EXTERNAL VFOLD_MADLOOP_SIMD
+  IF (MAXLWFSIZE.EQ.4) THEN
+    IF (VFOLD_MADLOOP_SIMD(OUT_SIZE).NE.0) THEN
+      CALL VFOLD_MADLOOP_UPDATE_WL(%d,%d,%d,%d,LOOPMAXCOEFS,VERTEXMAXCOEFS,COMB_COEF_POS,A,LCUT_SIZE,B,IN_SIZE,OUT)
+      RETURN
+    ENDIF
+  ENDIF
+''' % (order, ncoef(r_1), ncoef(r_2), ncoef(r_1 + r_2))
+    return text[:pos] + hook + text[pos:]
 
 def limit(opt, name):
     """Return the integer value of '#define <name> <value>' in vfold_limits.h

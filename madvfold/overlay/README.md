@@ -18,7 +18,7 @@ All the vfold Python code of the code generator (step 16t) is in
 `madvfold/python` (`vfold_codegen.py`, and `vfold_model.py` for
 `Source/MODEL`), which is imported only by `output DIR --vfold`: the stock
 files `madgraph/interface/amcatnlo_interface.py`,
-`madgraph/iolibs/export_fks.py` and (step 18b)
+`madgraph/iolibs/export_fks.py` and (steps 18b and 18g)
 `madgraph/loop/loop_exporters.py` only call it from short hooks marked
 `MadVfold`, each inside an `if vfold` block.
 

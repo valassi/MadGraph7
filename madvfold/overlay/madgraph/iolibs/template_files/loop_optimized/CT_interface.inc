@@ -25,12 +25,14 @@ C     towards a vectorized Ninja over the loop groups.
       %(real_dp_format)s, SAVE :: VFNB_P(4*VFNB_MAXLL,VFNB_MAXQ)
       %(mass_dp_format)s, SAVE :: VFNB_M2(VFNB_MAXLL,VFNB_MAXQ)
       CONTAINS
-C     Is mode VB or VN on? (env ENV_VFOLD_VIRT_MODE=VS, VB or VN)
+C     Is mode VB, VN or VM on? (env ENV_VFOLD_VIRT_MODE)
       LOGICAL FUNCTION VFNB_ON()
       VFNB_ON=(VFNB_MODE().GE.1)
       END
 C     The mode: 0 for VS, 1 for VB, 2 for VN (step 18d: the queued
-C     calls are evaluated in SIMD batches by vninja)
+C     calls are evaluated in SIMD batches by vninja), also 2 for VM
+C     (step 18g: VN, and SIMD kernels in polynomial.f for the loop
+C     coefficients, see vfold_madloop_kernels.cpp)
       INTEGER FUNCTION VFNB_MODE()
       INTEGER, SAVE :: MODE=-1
       CHARACTER(LEN=16) VAL
@@ -43,13 +45,15 @@ C     calls are evaluated in SIMD batches by vninja)
             MODE=1
           ELSEIF (VAL(1:LENVAL).EQ.'VN') THEN
             MODE=2
+          ELSEIF (VAL(1:LENVAL).EQ.'VM') THEN
+            MODE=2
           ELSEIF (VAL(1:LENVAL).NE.'VS') THEN
-            WRITE(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE must be VS, VB or VN: ',VAL(1:LENVAL)
+            WRITE(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE must be VS, VB, VN or VM: ',VAL(1:LENVAL)
             STOP 1
           ENDIF
         ENDIF
         IF (MODE.EQ.2) THEN
-          WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VN (Ninja calls in SIMD batches)'
+          WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=',VAL(1:LENVAL),' (Ninja calls in SIMD batches)'
         ELSEIF (MODE.EQ.1) THEN
           WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VB (Ninja calls batched)'
         ELSE
