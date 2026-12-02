@@ -1457,6 +1457,10 @@ p= [[None,]*4]*%d"""%len(curr_proc.get('legs'))
                      'RES(%d)=NORMALIZATION*RES(%d)'%(i,i) for i in range(1,4)])
         
         file = open(os.path.join(self.template_dir,'CT_interface.inc')).read()  
+        # MadVfold: the vfold version of the file (step 18b)
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            file = vfold_codegen.overlay_text(self.opt, os.path.join('madgraph','iolibs','template_files',os.path.basename(self.template_dir),'CT_interface.inc'), file)
 
         file = file % replace_dict
         files.append(file)
@@ -3128,6 +3132,10 @@ PARAMETER (NSQUAREDSO=%d)"""%matrix_element.rep_dict['nSquaredSO'])
         
         file = open(os.path.join(self.template_dir,\
                                            'loop_matrix_standalone.inc')).read()
+        # MadVfold: the vfold version of the file (step 18b)
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            file = vfold_codegen.overlay_text(self.opt, os.path.join('madgraph','iolibs','template_files',os.path.basename(self.template_dir),'loop_matrix_standalone.inc'), file)
 
         # Setup the contextual environment which is used in the splitting
         # functions below
