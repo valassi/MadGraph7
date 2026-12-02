@@ -82,7 +82,8 @@ def linkfiles():
     """Files of SubProcesses that the P directories must also link"""
     return ['vfold_tests.inc', 'vfold_mode.f90', 'vfold_cpu_time.c',
             'vfold_rng_hash.c', 'vfold_rng_slots.f90', 'vfold_born_batch.f90',
-            'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp', 'vfold_limits.h']
+            'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp', 'vfold_limits.h',
+            'vfold_vninja_dispatcher.cpp'] # step 18d
 
 def limit(opt, name):
     """Return the integer value of '#define <name> <value>' in vfold_limits.h
