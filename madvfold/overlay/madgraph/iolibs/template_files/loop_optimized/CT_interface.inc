@@ -25,8 +25,13 @@ C     towards a vectorized Ninja over the loop groups.
       %(real_dp_format)s, SAVE :: VFNB_P(4*VFNB_MAXLL,VFNB_MAXQ)
       %(mass_dp_format)s, SAVE :: VFNB_M2(VFNB_MAXLL,VFNB_MAXQ)
       CONTAINS
-C     Is mode VB on? (env ENV_VFOLD_VIRT_MODE=VS or VB)
+C     Is mode VB or VN on? (env ENV_VFOLD_VIRT_MODE=VS, VB or VN)
       LOGICAL FUNCTION VFNB_ON()
+      VFNB_ON=(VFNB_MODE().GE.1)
+      END
+C     The mode: 0 for VS, 1 for VB, 2 for VN (step 18d: the queued
+C     calls are evaluated in SIMD batches by vninja)
+      INTEGER FUNCTION VFNB_MODE()
       INTEGER, SAVE :: MODE=-1
       CHARACTER(LEN=16) VAL
       INTEGER LENVAL,ISTAT
@@ -36,18 +41,35 @@ C     Is mode VB on? (env ENV_VFOLD_VIRT_MODE=VS or VB)
         IF (ISTAT.EQ.0.AND.LENVAL.GT.0) THEN
           IF (VAL(1:LENVAL).EQ.'VB') THEN
             MODE=1
+          ELSEIF (VAL(1:LENVAL).EQ.'VN') THEN
+            MODE=2
           ELSEIF (VAL(1:LENVAL).NE.'VS') THEN
-            WRITE(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE must be VS or VB: ',VAL(1:LENVAL)
+            WRITE(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE must be VS, VB or VN: ',VAL(1:LENVAL)
             STOP 1
           ENDIF
         ENDIF
-        IF (MODE.EQ.1) THEN
+        IF (MODE.EQ.2) THEN
+          WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VN (Ninja calls in SIMD batches)'
+        ELSEIF (MODE.EQ.1) THEN
           WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VB (Ninja calls batched)'
         ELSE
           WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VS (Ninja calls one by one)'
         ENDIF
       ENDIF
-      VFNB_ON=(MODE.EQ.1)
+      VFNB_MODE=MODE
+      END
+C     Can queued calls K1 and K2 be in the same vninja batch? (same
+C     number of loop lines, rank, coefficients and zero masses)
+      LOGICAL FUNCTION VFNB_SAMECLASS(K1,K2)
+      INTEGER K1,K2,J
+      VFNB_SAMECLASS=.FALSE.
+      IF (VFNB_NLL(K1).NE.VFNB_NLL(K2)) RETURN
+      IF (VFNB_RANK(K1).NE.VFNB_RANK(K2)) RETURN
+      IF (VFNB_NCOEF(K1).NE.VFNB_NCOEF(K2)) RETURN
+      DO J=1,VFNB_NLL(K1)
+        IF ((VFNB_M2(J,K1).EQ.(0D0,0D0)).NEQV.(VFNB_M2(J,K2).EQ.(0D0,0D0))) RETURN
+      ENDDO
+      VFNB_SAMECLASS=.TRUE.
       END
 C     Queue one Ninja call (the arguments of ninja_tensor_evaluate
 C     in NINJA_LOOP, and where its result goes in LOOPRES)
@@ -1252,6 +1274,11 @@ C     group calls)
       common/%(proc_prefix)sLOOPRES/LOOPRES,S
       %(complex_dp_format)s NINJA_RES(0:2)
       INTEGER K
+      IF (VFNB_MODE().EQ.2) THEN
+        CALL %(proc_prefix)sVFOLD_NINJA_FLUSH_VN()
+        VFNB_N=0
+        RETURN
+      ENDIF
       DO K=1,VFNB_N
         CALL %(proc_prefix)sVFOLD_NINJA_EVAL1(VFNB_NLL(K),VFNB_RANK(K),VFNB_NCOEF(K),VFNB_TENSOR(0,K),VFNB_SMAT(1,K),VFNB_P(1,K),VFNB_M2(1,K),VFNB_MUR2(K),NINJA_RES)
         LOOPRES(1,VFNB_SQSO(K),VFNB_ID(K))=NORMALIZATION*2.0d0*DBLE(NINJA_RES(0))
@@ -1260,4 +1287,77 @@ C     group calls)
       ENDDO
 ## }
       VFNB_N=0
+      END
+
+C     MadVfold step 18d: evaluate the queued Ninja calls in mode VN,
+C     in SIMD batches of calls of the same class (see
+C     vfold_vninja_dispatcher.cpp)
+      SUBROUTINE %(proc_prefix)sVFOLD_NINJA_FLUSH_VN()
+      use %(proc_prefix)sVFOLD_NINJA_BATCH
+      IMPLICIT NONE
+## if(ninja_available and not AmplitudeReduction){
+      %(real_dp_format)s NORMALIZATION
+      PARAMETER (NORMALIZATION = 1.D0/(16.D0*3.14159265358979323846D0**2))
+      INTEGER NLOOPGROUPS
+      PARAMETER (NLOOPGROUPS=%(nloop_groups)d)
+      INTEGER NSQUAREDSO
+      PARAMETER (NSQUAREDSO=%(nSquaredSO)d)
+      %(complex_dp_format)s LOOPRES(3,NSQUAREDSO,NLOOPGROUPS)
+      LOGICAL S(NSQUAREDSO,NLOOPGROUPS)
+      common/%(proc_prefix)sLOOPRES/LOOPRES,S
+      LOGICAL FPE_IN_DP_REDUCTION, FPE_IN_QP_REDUCTION
+      COMMON/%(proc_prefix)sFPE_IN_REDUCTION/FPE_IN_DP_REDUCTION, FPE_IN_QP_REDUCTION
+      INTEGER MAXW
+      PARAMETER (MAXW=64)
+      INTEGER, SAVE :: W=0
+      INTEGER K,K2,L,NB,IDX(MAXW)
+      LOGICAL DONE(VFNB_MAXQ)
+      %(complex_dp_format)s TB(0:LOOPMAXCOEFS-1,MAXW)
+      %(real_dp_format)s SB(VFNB_MAXLL*VFNB_MAXLL,MAXW)
+      %(real_dp_format)s PB(4*VFNB_MAXLL,MAXW)
+      %(mass_dp_format)s MB(VFNB_MAXLL,MAXW)
+      %(real_dp_format)s MURB(MAXW)
+      %(complex_dp_format)s TOT(3,MAXW),TOTR(MAXW)
+      INTEGER STATUS(MAXW)
+      IF (W.EQ.0) THEN
+        CALL VFOLD_VNINJA_WIDTH(W)
+        IF (W.GT.MAXW) THEN
+          WRITE(*,*) 'ERROR! VFOLD_NINJA_FLUSH_VN: vninja width',W,'>',MAXW
+          STOP 1
+        ENDIF
+      ENDIF
+      DO K=1,VFNB_N
+        DONE(K)=.FALSE.
+      ENDDO
+      DO K=1,VFNB_N
+        IF (DONE(K)) CYCLE
+C       A batch: K and the next calls of the same class, at most W
+        NB=1
+        IDX(1)=K
+        DONE(K)=.TRUE.
+        DO K2=K+1,VFNB_N
+          IF (NB.EQ.W) EXIT
+          IF (DONE(K2)) CYCLE
+          IF (.NOT.VFNB_SAMECLASS(K,K2)) CYCLE
+          NB=NB+1
+          IDX(NB)=K2
+          DONE(K2)=.TRUE.
+        ENDDO
+        DO L=1,NB
+          TB(:,L)=VFNB_TENSOR(:,IDX(L))
+          SB(:,L)=VFNB_SMAT(:,IDX(L))
+          PB(:,L)=VFNB_P(:,IDX(L))
+          MB(:,L)=VFNB_M2(:,IDX(L))
+          MURB(L)=VFNB_MUR2(IDX(L))
+        ENDDO
+        CALL VFOLD_VNINJA_BATCH(NB,VFNB_NLL(K),VFNB_RANK(K),VFNB_NCOEF(K),LOOPMAXCOEFS,TB,VFNB_MAXLL*VFNB_MAXLL,SB,4*VFNB_MAXLL,PB,VFNB_MAXLL,MB,MURB,TOT,TOTR,STATUS)
+        DO L=1,NB
+C         NINJA_UNSTABLE_KINEMATICS (mninja) is 2
+          IF (STATUS(L).EQ.2) FPE_IN_DP_REDUCTION = .TRUE.
+          LOOPRES(1,VFNB_SQSO(IDX(L)),VFNB_ID(IDX(L)))=NORMALIZATION*2.0d0*DBLE(TOT(1,L))
+          LOOPRES(2,VFNB_SQSO(IDX(L)),VFNB_ID(IDX(L)))=NORMALIZATION*2.0d0*DBLE(TOT(2,L))
+          LOOPRES(3,VFNB_SQSO(IDX(L)),VFNB_ID(IDX(L)))=NORMALIZATION*2.0d0*DBLE(TOT(3,L))
+        ENDDO
+      ENDDO
+## }
       END
