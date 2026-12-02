@@ -1302,8 +1302,13 @@ DO I_SO=1,NSQUAREDSO
   ENDDO
   IF (FILTER_SO.and.SQSO_TARGET.NE.I_SO) GOTO 5001
 %(loop_CT_calls)s
+C MadVfold step 18b: evaluate the Ninja calls queued in mode VB
+C (before LOOPRES is used)
+  CALL %(proc_prefix)sVFOLD_NINJA_FLUSH()
   GOTO 5001
 5000 CONTINUE
+C MadVfold step 18b: as above, if the loop group calls jumped here
+  CALL %(proc_prefix)sVFOLD_NINJA_FLUSH()
   CTCALL_REQ_SO_DONE=.TRUE.
 5001 CONTINUE
 ENDDO

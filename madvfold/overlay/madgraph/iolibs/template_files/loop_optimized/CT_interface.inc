@@ -1,4 +1,89 @@
 C     ===========================================
+C     ===== MadVfold step 18b: Ninja batching =====
+C     ===========================================
+C     In mode VB (ENV_VFOLD_VIRT_MODE=VB, the default is VS), the
+C     double precision Ninja calls of all loop groups of one
+C     evaluation of a phase-space point are not made one by one in
+C     NINJA_LOOP: NINJA_LOOP queues their inputs here, and
+C     VFOLD_NINJA_FLUSH (called by loop_matrix.f after the loop
+C     group calls) evaluates the queue in the same order and writes
+C     the results to LOOPRES. VB calls Ninja with the same arguments
+C     in the same order as VS (bit-identical), as a first step
+C     towards a vectorized Ninja over the loop groups.
+      MODULE %(proc_prefix)sVFOLD_NINJA_BATCH
+      IMPLICIT NONE
+      include 'loop_max_coefs.inc'
+      INTEGER, PARAMETER :: VFNB_MAXLL=%(nexternal)d
+      INTEGER, PARAMETER :: VFNB_MAXQ=%(nloop_groups)d*%(nSquaredSO)d
+      INTEGER, SAVE :: VFNB_N=0
+      INTEGER, SAVE :: VFNB_NLL(VFNB_MAXQ),VFNB_RANK(VFNB_MAXQ)
+      INTEGER, SAVE :: VFNB_NCOEF(VFNB_MAXQ)
+      INTEGER, SAVE :: VFNB_SQSO(VFNB_MAXQ),VFNB_ID(VFNB_MAXQ)
+      %(real_dp_format)s, SAVE :: VFNB_MUR2(VFNB_MAXQ)
+      %(complex_dp_format)s, SAVE :: VFNB_TENSOR(0:LOOPMAXCOEFS-1,VFNB_MAXQ)
+      %(real_dp_format)s, SAVE :: VFNB_SMAT(VFNB_MAXLL*VFNB_MAXLL,VFNB_MAXQ)
+      %(real_dp_format)s, SAVE :: VFNB_P(4*VFNB_MAXLL,VFNB_MAXQ)
+      %(mass_dp_format)s, SAVE :: VFNB_M2(VFNB_MAXLL,VFNB_MAXQ)
+      CONTAINS
+C     Is mode VB on? (env ENV_VFOLD_VIRT_MODE=VS or VB)
+      LOGICAL FUNCTION VFNB_ON()
+      INTEGER, SAVE :: MODE=-1
+      CHARACTER(LEN=16) VAL
+      INTEGER LENVAL,ISTAT
+      IF (MODE.LT.0) THEN
+        MODE=0
+        CALL GET_ENVIRONMENT_VARIABLE('ENV_VFOLD_VIRT_MODE',VAL,LENVAL,ISTAT)
+        IF (ISTAT.EQ.0.AND.LENVAL.GT.0) THEN
+          IF (VAL(1:LENVAL).EQ.'VB') THEN
+            MODE=1
+          ELSEIF (VAL(1:LENVAL).NE.'VS') THEN
+            WRITE(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE must be VS or VB: ',VAL(1:LENVAL)
+            STOP 1
+          ENDIF
+        ENDIF
+        IF (MODE.EQ.1) THEN
+          WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VB (Ninja calls batched)'
+        ELSE
+          WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VS (Ninja calls one by one)'
+        ENDIF
+      ENDIF
+      VFNB_ON=(MODE.EQ.1)
+      END
+C     Queue one Ninja call (the arguments of ninja_tensor_evaluate
+C     in NINJA_LOOP, and where its result goes in LOOPRES)
+      SUBROUTINE VFNB_DEFER(NLL,RANK,NCOEF,TENSOR,SMAT,P,M2,MUR2,SQSO,ID)
+      INTEGER NLL,RANK,NCOEF,SQSO,ID
+      %(complex_dp_format)s TENSOR(0:NCOEF-1)
+      %(real_dp_format)s SMAT(NLL,NLL),P(0:3,NLL),MUR2
+      %(mass_dp_format)s M2(NLL)
+      INTEGER I,J
+      IF (VFNB_N.GE.VFNB_MAXQ.OR.NLL.GT.VFNB_MAXLL.OR.NCOEF.GT.LOOPMAXCOEFS) THEN
+        WRITE(*,*) 'ERROR! VFNB_DEFER: queue too small',VFNB_N,NLL,NCOEF
+        STOP 1
+      ENDIF
+      VFNB_N=VFNB_N+1
+      VFNB_NLL(VFNB_N)=NLL
+      VFNB_RANK(VFNB_N)=RANK
+      VFNB_NCOEF(VFNB_N)=NCOEF
+      VFNB_SQSO(VFNB_N)=SQSO
+      VFNB_ID(VFNB_N)=ID
+      VFNB_MUR2(VFNB_N)=MUR2
+      DO I=0,NCOEF-1
+        VFNB_TENSOR(I,VFNB_N)=TENSOR(I)
+      ENDDO
+      DO J=1,NLL
+        DO I=1,NLL
+          VFNB_SMAT(I+NLL*(J-1),VFNB_N)=SMAT(I,J)
+        ENDDO
+        DO I=0,3
+          VFNB_P(1+I+4*(J-1),VFNB_N)=P(I,J)
+        ENDDO
+        VFNB_M2(J,VFNB_N)=M2(J)
+      ENDDO
+      END
+      END
+
+C     ===========================================
 C     ===== Beginning of CutTools Interface =====
 C     ===========================================
       SUBROUTINE %(proc_prefix)sCTLOOP(NLOOPLINE,PL,M2L,RANK,RES,STABLE)
@@ -597,6 +682,7 @@ C
 C     Module used
 C
       use mninja
+      use %(proc_prefix)sVFOLD_NINJA_BATCH, only: VFNB_ON, VFNB_DEFER
 C  
 %(info_lines)s
 C 
@@ -781,6 +867,17 @@ C     Compute the kinematic matrix
 		ENDDO
 	  ENDDO
 
+## if(not AmplitudeReduction){
+C     MadVfold step 18b: in mode VB, queue this call
+C     (VFOLD_NINJA_FLUSH evaluates it and writes its result to
+C     LOOPRES, i.e. to RES)
+      IF (VFNB_ON()) THEN
+        CALL VFNB_DEFER(NLOOPLINE,RANK,CURR_MAXCOEF,TENSORCOEFS,REAL_S_MAT,P_NINJA,M2L,MU_R**2,SQSOINDEX,ID)
+        DEALLOCATE(TENSORCOEFS)
+        RETURN
+      ENDIF
+
+## }
 C     Below is the call specifying the kinematic matrix
 	  call ninja_tensor_evaluate(TENSORCOEFS,NLOOPLINE,RANK,REAL_S_MAT,P_NINJA,M2L,MU_R**2,NINJA_RES,R1,NINJA_STATUS)
 
@@ -1114,4 +1211,53 @@ C     3 -> QCDLOOP
       call ninja_set_integral_library(LOOPLIB)
 
       END
+
+C     MadVfold step 18b: evaluate one call queued by VFNB_DEFER,
+C     exactly as NINJA_LOOP does in mode VS (same arguments, same
+C     generic call)
+      SUBROUTINE %(proc_prefix)sVFOLD_NINJA_EVAL1(NLOOPLINE,RANK,CURR_MAXCOEF,TENSORCOEFS,REAL_S_MAT,P_NINJA,M2L,MUR2,NINJA_RES)
+      use mninja
+      IMPLICIT NONE
+      INTEGER NLOOPLINE,RANK,CURR_MAXCOEF
+      %(complex_dp_format)s TENSORCOEFS(0:CURR_MAXCOEF-1)
+      %(real_dp_format)s REAL_S_MAT(NLOOPLINE,NLOOPLINE),P_NINJA(0:3,NLOOPLINE),MUR2
+      %(mass_dp_format)s M2L(NLOOPLINE)
+      %(complex_dp_format)s NINJA_RES(0:2)
+      %(complex_dp_format)s R1
+      INTEGER NINJA_STATUS
+      LOGICAL FPE_IN_DP_REDUCTION, FPE_IN_QP_REDUCTION
+      COMMON/%(proc_prefix)sFPE_IN_REDUCTION/FPE_IN_DP_REDUCTION, FPE_IN_QP_REDUCTION
+      call ninja_tensor_evaluate(TENSORCOEFS,NLOOPLINE,RANK,REAL_S_MAT,P_NINJA,M2L,MUR2,NINJA_RES,R1,NINJA_STATUS)
+      IF (NINJA_STATUS.EQ.NINJA_UNSTABLE_KINEMATICS) THEN
+        FPE_IN_DP_REDUCTION = .TRUE.
+      ENDIF
+      END
 ## }
+
+C     MadVfold step 18b: evaluate the Ninja calls queued by
+C     NINJA_LOOP in mode VB (called by loop_matrix.f after the loop
+C     group calls)
+      SUBROUTINE %(proc_prefix)sVFOLD_NINJA_FLUSH()
+      use %(proc_prefix)sVFOLD_NINJA_BATCH
+      IMPLICIT NONE
+## if(ninja_available and not AmplitudeReduction){
+      %(real_dp_format)s NORMALIZATION
+      PARAMETER (NORMALIZATION = 1.D0/(16.D0*3.14159265358979323846D0**2))
+      INTEGER NLOOPGROUPS
+      PARAMETER (NLOOPGROUPS=%(nloop_groups)d)
+      INTEGER NSQUAREDSO
+      PARAMETER (NSQUAREDSO=%(nSquaredSO)d)
+      %(complex_dp_format)s LOOPRES(3,NSQUAREDSO,NLOOPGROUPS)
+      LOGICAL S(NSQUAREDSO,NLOOPGROUPS)
+      common/%(proc_prefix)sLOOPRES/LOOPRES,S
+      %(complex_dp_format)s NINJA_RES(0:2)
+      INTEGER K
+      DO K=1,VFNB_N
+        CALL %(proc_prefix)sVFOLD_NINJA_EVAL1(VFNB_NLL(K),VFNB_RANK(K),VFNB_NCOEF(K),VFNB_TENSOR(0,K),VFNB_SMAT(1,K),VFNB_P(1,K),VFNB_M2(1,K),VFNB_MUR2(K),NINJA_RES)
+        LOOPRES(1,VFNB_SQSO(K),VFNB_ID(K))=NORMALIZATION*2.0d0*DBLE(NINJA_RES(0))
+        LOOPRES(2,VFNB_SQSO(K),VFNB_ID(K))=NORMALIZATION*2.0d0*DBLE(NINJA_RES(1))
+        LOOPRES(3,VFNB_SQSO(K),VFNB_ID(K))=NORMALIZATION*2.0d0*DBLE(NINJA_RES(2))
+      ENDDO
+## }
+      VFNB_N=0
+      END
