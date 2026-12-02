@@ -2536,6 +2536,10 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
         replace_dict['zero_def'] = '0.0d0'
         replace_dict['one_def'] = '1.0d0'
         dp_routine = dp_routine % replace_dict 
+        # MadVfold: SIMD color algebra (step 18j)
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            dp_routine = vfold_codegen.madloop_create_coefs(self.opt, dp_routine)
         # The quadruple precision version of the basic polynomial routines
         replace_dict['complex_format'] = replace_dict['complex_mp_format']
         replace_dict['real_format'] = replace_dict['real_mp_format']
