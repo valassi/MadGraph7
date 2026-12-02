@@ -1330,6 +1330,8 @@ C     vfold_vninja_dispatcher.cpp)
           STOP 1
         ENDIF
       ENDIF
+C     Step 18h: no integrals shared between two evaluations
+      CALL VFOLD_VNINJA_NEWPASS()
       DO K=1,VFNB_N
         DONE(K)=.FALSE.
       ENDDO
