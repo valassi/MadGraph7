@@ -7,16 +7,23 @@
 // CT_interface.f, are evaluated in SIMD batches by vninja (a Ninja compiled
 // with SIMD types, see the vninja directory of the vectorized Ninja project,
 // test-ninja branch vninja_LOCALCLAUDE). The vninja shared library is loaded
-// at runtime with dlopen from ENV_VFOLD_VNINJA_LIB (as the cudacpp libraries
-// are by vfold_cudacpp_dispatcher.cpp), so that this process directory does
-// not depend on it at build time; its references to scalar Ninja (used for
-// the master integrals and fallbacks) are resolved by the libninja that this
+// at runtime with dlopen (as the cudacpp libraries are by
+// vfold_cudacpp_dispatcher.cpp), so that this process directory does not
+// depend on it at build time; its references to scalar Ninja (used for the
+// master integrals and fallbacks) are resolved by the libninja that this
 // program is linked to (the same that MadLoop uses in mode VS).
+//
+// Step 18f: the SIMD backend is chosen at runtime, as for cudacpp. The library
+// is ENV_VFOLD_VNINJA_BASE/libvninja_<backend>.so (one per backend, avx2, 512y
+// or 512z, see "make vninja-all" in the vninja directory), where the backend
+// is ENV_VFOLD_VNINJA_BACKEND, or else that of cudacpp,
+// ENV_VFOLD_CUDACPP_BACKEND (default 512y, as in vfold_cudacpp_dispatcher.cpp).
 
 #include <complex>
 #include <cstdio>
 #include <cstdlib>
 #include <dlfcn.h>
+#include <string>
 
 namespace
 {
@@ -33,12 +40,23 @@ namespace
   void load()
   {
     if( batchFn ) return;
-    const char* lib = std::getenv( "ENV_VFOLD_VNINJA_LIB" );
-    if( !lib || !lib[0] )
+    const char* base = std::getenv( "ENV_VFOLD_VNINJA_BASE" );
+    if( !base || !base[0] )
     {
-      std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VN needs ENV_VFOLD_VNINJA_LIB (the vninja shared library)\n" );
+      std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VN needs ENV_VFOLD_VNINJA_BASE (the directory of the vninja libraries)\n" );
       std::exit( 1 );
     }
+    const char* backend = std::getenv( "ENV_VFOLD_VNINJA_BACKEND" );
+    if( !backend || !backend[0] ) backend = std::getenv( "ENV_VFOLD_CUDACPP_BACKEND" );
+    if( !backend || !backend[0] ) backend = "512y";
+    const std::string sb( backend );
+    if( sb != "avx2" && sb != "512y" && sb != "512z" )
+    {
+      std::fprintf( stderr, "ERROR! vninja has no backend '%s' (set ENV_VFOLD_VNINJA_BACKEND to avx2, 512y or 512z)\n", backend );
+      std::exit( 1 );
+    }
+    const std::string slib = std::string( base ) + "/libvninja_" + sb + ".so";
+    const char* lib = slib.c_str();
     void* h = dlopen( lib, RTLD_NOW | RTLD_GLOBAL );
     if( !h )
     {
@@ -53,7 +71,7 @@ namespace
       std::fprintf( stderr, "ERROR! %s does not contain the vninja API\n", lib );
       std::exit( 1 );
     }
-    std::printf( "MadVfold: vninja loaded from %s (SIMD width %d)\n", lib, widthFn() );
+    std::printf( "MadVfold: vninja backend %s loaded from %s (SIMD width %d)\n", backend, lib, widthFn() );
     std::atexit( countersFn );
   }
 }
