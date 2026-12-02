@@ -2580,8 +2580,13 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
                 # If any of the rank is 0, or if they are both equal to 1, 
                 # then we are better off using the full expanded polynomial, 
                 # and let the compiler optimize it.
-                subroutines.append(poly_writer.write_expanded_wl_updater(\
-                                                     wl_update[0],wl_update[1]))
+                updater = poly_writer.write_expanded_wl_updater(\
+                                                     wl_update[0],wl_update[1])
+                # MadVfold: SIMD kernels (step 18g)
+                if self.opt.get('vfold'):
+                    from madvfold.python import vfold_codegen
+                    updater = vfold_codegen.madloop_updater(self.opt, updater, wl_update[0], wl_update[1], 0)
+                subroutines.append(updater)
                 subroutines.append(mp_poly_writer.write_expanded_wl_updater(\
                                                      wl_update[0],wl_update[1]))
             elif wl_update[0] >= wl_update[1]:
@@ -2589,8 +2594,13 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
                 # over the vertex coefficients first. The smallest product for
                 # which the routines below could be used is then 
                 # loop_rank_2 x vertex_rank_1
-                subroutines.append(poly_writer.write_compact_wl_updater(\
-                  wl_update[0],wl_update[1],loop_over_vertex_coefs_first=True))
+                updater = poly_writer.write_compact_wl_updater(\
+                  wl_update[0],wl_update[1],loop_over_vertex_coefs_first=True)
+                # MadVfold: SIMD kernels (step 18g)
+                if self.opt.get('vfold'):
+                    from madvfold.python import vfold_codegen
+                    updater = vfold_codegen.madloop_updater(self.opt, updater, wl_update[0], wl_update[1], 1)
+                subroutines.append(updater)
                 subroutines.append(mp_poly_writer.write_compact_wl_updater(\
                   wl_update[0],wl_update[1],loop_over_vertex_coefs_first=True))
             else:
