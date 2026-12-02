@@ -36,6 +36,7 @@ namespace
   WidthFn widthFn = nullptr;
   BatchFn batchFn = nullptr;
   CountersFn countersFn = nullptr;
+  CountersFn clearFn = nullptr; // step 18h
 
   void load()
   {
@@ -66,7 +67,8 @@ namespace
     widthFn = (WidthFn)dlsym( h, "vninja_width" );
     batchFn = (BatchFn)dlsym( h, "vninja_tensor_evaluate_batch_smat_cm" );
     countersFn = (CountersFn)dlsym( h, "vninja_print_counters" );
-    if( !widthFn || !batchFn || !countersFn )
+    clearFn = (CountersFn)dlsym( h, "vninja_clear_integral_cache" );
+    if( !widthFn || !batchFn || !countersFn || !clearFn )
     {
       std::fprintf( stderr, "ERROR! %s does not contain the vninja API\n", lib );
       std::exit( 1 );
@@ -83,6 +85,16 @@ extern "C"
   {
     load();
     *w = widthFn();
+  }
+
+  // Fortran: CALL VFOLD_VNINJA_NEWPASS()
+  // Step 18h: a new evaluation of a phase-space point (one pass of MadLoop's stability test). Empty the
+  // cache of master integrals of vninja (ENV_VFOLD_VNINJA_MICACHE=exact or sym; the default is the cache of scalar
+  // Ninja, which is emptied by MadLoop), so that no integrals are shared between the two passes.
+  void vfold_vninja_newpass_()
+  {
+    load();
+    clearFn();
   }
 
   // Fortran: CALL VFOLD_VNINJA_BATCH(NB, NLL, RANK, NCOEF, LDT, TENSOR, LDS, SMAT, LDP, P, LDM, M2, MUR2, TOT, TOTR, STATUS)
