@@ -13,6 +13,12 @@
 // this does not change the results (the sums start from +0, hence are never
 // -0, and adding +-0 to them is a no-op) unless A is infinite or NaN.
 //
+// Step 18j: the color algebra of MadLoop (loops over color factors CF_N/CF_D,
+// computed once as doubles): the CT x Born sum of SLOOPMATRIX (the lanes are
+// the 3 components of ANS) and the Born constants of CREATE_LOOP_COEFS. Both
+// add the terms in the same order as in Fortran (bit-identical), and use
+// 256-bit vectors for all backends.
+//
 // The SIMD backend is chosen at runtime: ENV_VFOLD_MADLOOP_BACKEND, or else
 // ENV_VFOLD_CUDACPP_BACKEND (default 512y). avx2 and 512y use two 256-bit
 // vectors, 512z uses one 512-bit vector.
@@ -23,6 +29,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -178,6 +185,193 @@ extern "C"
       vfold_madloop_avx2::update( *order, *nca, *ncb, *ncout, *lda, *ldb, pos, a, *lcut, b, *insize, out );
 #else
     (void)order, (void)nca, (void)ncb, (void)ncout, (void)lda, (void)ldb, (void)pos, (void)a, (void)lcut, (void)b, (void)insize, (void)out;
+#endif
+  }
+}
+
+#ifdef __x86_64__
+#pragma GCC push_options
+#pragma GCC target( "avx2" )
+namespace vfold_madloop_color
+{
+  // The color factors CF(i,j)=CF_N/|CF_D| (times the imaginary unit if CF_D<0) of one process, as doubles
+  struct Color
+  {
+    const int* cfn;
+    int nrows, nborn;
+    std::vector<double> xr, xi;  // [i+nrows*j]
+    std::vector<int> row;        // [i]: the index of the (unique) row i
+    std::vector<double> ur, ui;  // [u+nu*j]: unique rows
+    int nu;
+    // The Born constants of each unique row for the last Born amplitudes
+    std::vector<double> amp;     // last AMP (empty at the beginning)
+    std::vector<double> cst;     // [2*(u+nu*so)]
+    int nso = 0;
+  };
+
+  Color& getColor( const int* cfn, const int* cfd, int nrows, int nborn )
+  {
+    static std::vector<Color*> colors;
+    for( Color* c : colors )
+      if( c->cfn == cfn && c->nrows == nrows && c->nborn == nborn ) return *c;
+    Color* c = new Color{};
+    c->cfn = cfn;
+    c->nrows = nrows;
+    c->nborn = nborn;
+    c->xr.resize( (size_t)nrows * nborn );
+    c->xi.resize( (size_t)nrows * nborn );
+    for( size_t n = 0; n < (size_t)nrows * nborn; n++ )
+    {
+      const double x = cfn[n] / (double)std::abs( cfd[n] );
+      c->xr[n] = ( cfd[n] < 0 ? 0. : x );
+      c->xi[n] = ( cfd[n] < 0 ? x : 0. );
+    }
+    std::map<std::vector<double>, int> rows;
+    std::vector<int> first;
+    for( int i = 0; i < nrows; i++ )
+    {
+      std::vector<double> r;
+      for( int j = 0; j < nborn; j++ )
+      {
+        r.push_back( c->xr[i + (size_t)nrows * j] );
+        r.push_back( c->xi[i + (size_t)nrows * j] );
+      }
+      auto ins = rows.insert( { r, (int)first.size() } );
+      if( ins.second ) first.push_back( i );
+      c->row.push_back( ins.first->second );
+    }
+    c->nu = first.size();
+    for( int j = 0; j < nborn; j++ )
+      for( int i : first )
+      {
+        c->ur.push_back( c->xr[i + (size_t)nrows * j] );
+        c->ui.push_back( c->xi[i + (size_t)nrows * j] );
+      }
+    colors.push_back( c );
+    return *c;
+  }
+
+  // CONST(so) = sum_j CF(i,j)*conj(AMP(j)) over the j with BORNSO(j)=so, for all unique rows i (if AMP has changed)
+  void bornConstants( Color& c, int nso, const double* amp, const int* bornso, int id, double* out )
+  {
+    const size_t nb = 2 * (size_t)c.nborn;
+    if( c.amp.size() != nb || c.nso != nso || std::memcmp( c.amp.data(), amp, nb * sizeof( double ) ) != 0 )
+    {
+      c.amp.assign( amp, amp + nb );
+      c.nso = nso;
+      c.cst.assign( 2 * (size_t)c.nu * nso, 0. );
+      for( int j = 0; j < c.nborn; j++ )
+      {
+        const double ar = amp[2 * j], ai = -amp[2 * j + 1];
+        double* cs = c.cst.data() + 2 * (size_t)c.nu * ( bornso[j] - 1 );
+        const double* ur = c.ur.data() + (size_t)c.nu * j;
+        const double* ui = c.ui.data() + (size_t)c.nu * j;
+        for( int u = 0; u < c.nu; u++ )
+        {
+          cs[2 * u] += ur[u] * ar - ui[u] * ai;
+          cs[2 * u + 1] += ur[u] * ai + ui[u] * ar;
+        }
+      }
+    }
+    const int u = c.row[id - 1];
+    for( int so = 0; so < nso; so++ )
+    {
+      out[2 * so] = c.cst[2 * ( u + (size_t)c.nu * so )];
+      out[2 * so + 1] = c.cst[2 * ( u + (size_t)c.nu * so ) + 1];
+    }
+  }
+
+  void ctSum( const Color& c, int nct, const double* ampl, const double* amp, int helmult, int nso, const int* loopso,
+              const int* bornso, const int* sqso, int target, double* ans )
+  {
+    const __m256i mask = _mm256_setr_epi64x( 0, -1, -1, -1 ); // ANS(0,*) is the Born
+    const __m256d zero = _mm256_setzero_pd();
+    // The CT amplitudes that are not all zero (the others do not change the sums), as (0,K=1,2,3) vectors
+    static std::vector<double> av; // 8 doubles for each: real parts, imaginary parts
+    static std::vector<int> idx;
+    av.resize( 8 * (size_t)nct );
+    idx.resize( nct );
+    int nz = 0;
+    for( int i = 0; i < nct; i++ )
+    {
+      const double* a = ampl + 6 * (size_t)i;
+      double* v = av.data() + 8 * (size_t)nz;
+      v[0] = v[4] = 0.;
+      bool any = false;
+      for( int k = 0; k < 3; k++ )
+      {
+        v[1 + k] = a[2 * k];
+        v[5 + k] = a[2 * k + 1];
+        any = any || !( a[2 * k] == 0. ) || !( a[2 * k + 1] == 0. );
+      }
+      idx[nz] = i;
+      nz += any;
+    }
+    const double h2 = 2. * helmult;
+    __m256d acc0 = _mm256_loadu_pd( ans ); // ANS(*,0)
+    int cur = -1;
+    __m256d acc = zero; // ANS(*,cur)
+    for( int j = 0; j < c.nborn; j++ )
+    {
+      const __m256d cr = _mm256_set1_pd( h2 * amp[2 * j] );
+      const __m256d ci = _mm256_set1_pd( h2 * -amp[2 * j + 1] );
+      const double* xr = c.xr.data() + (size_t)c.nrows * j;
+      const double* xi = c.xi.data() + (size_t)c.nrows * j;
+      const int* sq = sqso + (size_t)nso * ( bornso[j] - 1 );
+      for( int n = 0; n < nz; n++ )
+      {
+        const int i = idx[n];
+        const int it = sq[loopso[i] - 1];
+        if( target >= 0 && it != target ) continue;
+        if( it != cur )
+        {
+          if( cur >= 0 ) _mm256_maskstore_pd( ans + 4 * cur, mask, acc );
+          cur = it;
+          acc = _mm256_loadu_pd( ans + 4 * cur );
+        }
+        const __m256d ar = _mm256_loadu_pd( av.data() + 8 * (size_t)n );
+        const __m256d ai = _mm256_loadu_pd( av.data() + 8 * (size_t)n + 4 );
+        const __m256d vr = _mm256_set1_pd( xr[i] ), vi = _mm256_set1_pd( xi[i] );
+        const __m256d pr = _mm256_sub_pd( _mm256_mul_pd( vr, ar ), _mm256_mul_pd( vi, ai ) );
+        const __m256d pi = _mm256_add_pd( _mm256_mul_pd( vr, ai ), _mm256_mul_pd( vi, ar ) );
+        const __m256d t = _mm256_sub_pd( _mm256_mul_pd( pr, cr ), _mm256_mul_pd( pi, ci ) );
+        acc = _mm256_add_pd( acc, t );
+        acc0 = _mm256_add_pd( acc0, t );
+      }
+    }
+    if( cur >= 0 ) _mm256_maskstore_pd( ans + 4 * cur, mask, acc );
+    _mm256_maskstore_pd( ans, mask, acc0 );
+  }
+}
+#pragma GCC pop_options
+#endif
+
+extern "C"
+{
+  // Step 18j: the Born constants of CREATE_LOOP_COEFS, CONST(NAMPSO), for the loop COLOR_ID
+  void vfold_madloop_bornconst_( const int* cfn, const int* cfd, const int* nrows, const int* nborn, const int* nso,
+                                 const double* amp, const int* bornso, const int* colorid, double* cst )
+  {
+#ifdef __x86_64__
+    using namespace vfold_madloop_color;
+    bornConstants( getColor( cfn, cfd, *nrows, *nborn ), *nso, amp, bornso, *colorid, cst );
+#else
+    (void)cfn, (void)cfd, (void)nrows, (void)nborn, (void)nso, (void)amp, (void)bornso, (void)colorid, (void)cst;
+#endif
+  }
+
+  // Step 18j: the CT x Born sum of SLOOPMATRIX, for one helicity: ANS(0:3,0:*), AMPL(3,NCT), AMP(NBORN);
+  // SQSO(LOOPSO,BORNSO) is the index in ANS of each pair of split orders; TARGET is -1 for all of them
+  void vfold_madloop_ctsum_( const int* cfn, const int* cfd, const int* nrows, const int* nborn, const int* nct,
+                             const double* ampl, const double* amp, const int* helmult, const int* nso,
+                             const int* loopso, const int* bornso, const int* sqso, const int* target, double* ans )
+  {
+#ifdef __x86_64__
+    using namespace vfold_madloop_color;
+    ctSum( getColor( cfn, cfd, *nrows, *nborn ), *nct, ampl, amp, *helmult, *nso, loopso, bornso, sqso, *target, ans );
+#else
+    (void)cfn, (void)cfd, (void)nrows, (void)nborn, (void)nct, (void)ampl, (void)amp, (void)helmult, (void)nso,
+      (void)loopso, (void)bornso, (void)sqso, (void)target, (void)ans;
 #endif
   }
 }

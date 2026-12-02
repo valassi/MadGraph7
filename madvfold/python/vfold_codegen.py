@@ -112,6 +112,37 @@ def madloop_updater(opt, text, r_1, r_2, order):
 ''' % (order, ncoef(r_1), ncoef(r_2), ncoef(r_1 + r_2))
     return text[:pos] + hook + text[pos:]
 
+def madloop_create_coefs(opt, text):
+    """Step 18j: make the double precision CREATE_LOOP_COEFS of polynomial.f
+    (text, from polynomial.inc) take the Born constants CONST from the SIMD
+    kernels in mode VM"""
+    if not opt.get('vfold'):
+        return text
+    start = re.search(r'^[ \t]*DO I=1,NAMPSO[ \t]*\n[ \t]*CONST\(I\)=CMPLX_ZERO[ \t]*\n[ \t]*ENDDO[ \t]*\n', text, re.M)
+    loop = re.search(r'^[ \t]*DO I=1,NBORNAMPS[ \t]*\n(?:.*\n)*?[ \t]*ENDDO[ \t]*\n', text, re.M)
+    prefix = re.search(r'(\w*)ML5SOINDEX_FOR_BORN_AMP\(I\)', text)
+    if not start or not loop or not prefix or loop.start() < start.end():
+        raise MadGraph5Error('MadVfold: unexpected CREATE_LOOP_COEFS in polynomial.inc')
+    decl = '''C MadVfold step 18j: SIMD kernels in mode VM
+      INTEGER VFOLD_MADLOOP_SIMD
+      EXTERNAL VFOLD_MADLOOP_SIMD
+      INTEGER VFCT_BORNSO(NBORNAMPS)
+      LOGICAL VFCT_INIT
+      SAVE VFCT_BORNSO,VFCT_INIT
+      DATA VFCT_INIT/.FALSE./
+'''
+    hook = '''      IF (VFOLD_MADLOOP_SIMD(4).NE.0) THEN
+        IF (.NOT.VFCT_INIT) THEN
+          DO I=1,NBORNAMPS
+            VFCT_BORNSO(I)=%sML5SOINDEX_FOR_BORN_AMP(I)
+          ENDDO
+          VFCT_INIT=.TRUE.
+        ENDIF
+        CALL VFOLD_MADLOOP_BORNCONST(CF_N,CF_D,NCOLORROWS,NBORNAMPS,NAMPSO,AMP,VFCT_BORNSO,COLOR_ID,CONST)
+      ELSE
+''' % prefix.group(1)
+    return text[:start.start()] + decl + text[start.start():loop.start()] + hook + loop.group(0) + '      ENDIF\n' + text[loop.end():]
+
 def limit(opt, name):
     """Return the integer value of '#define <name> <value>' in vfold_limits.h
     (step 16k: the limits shared by C++, Fortran and python are defined only

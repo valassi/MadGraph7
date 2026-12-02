@@ -93,6 +93,8 @@ C     These are constants related to the split orders
       %(get_nsqso_born)s
       INTEGER    NSO, NSQUAREDSO, NAMPSO
 	  PARAMETER (NSO=%(nSO)d, NSQUAREDSO=%(nSquaredSO)d, NAMPSO=%(nAmpSO)d)
+      INTEGER NAMPSOSQ
+      PARAMETER (NAMPSOSQ=NAMPSO*NAMPSO)
 	  INTEGER ANS_DIMENSION
 	  PARAMETER(ANS_DIMENSION=MAX(NSQSO_BORN,NSQUAREDSO))
 	  INTEGER NSQSOXNLG
@@ -189,6 +191,14 @@ C QP_RES STORES THE QUADRUPLE PRECISION RESULT OBTAINED FROM DIFFERENT EVALUATIO
 	  %(complex_dp_format)s CTEMP
 ## if(not AmplitudeReduction){
 	  %(real_dp_format)s TEMP2
+C     MadVfold step 18j: split order indices for the SIMD CT x Born sum
+      INTEGER VFCT_BORNSO(NBORNAMPS),VFCT_LOOPSO(NCTAMPS),VFCT_SQSO(NAMPSO,NAMPSO)
+      LOGICAL VFCT_INIT
+      SAVE VFCT_BORNSO,VFCT_LOOPSO,VFCT_SQSO,VFCT_INIT
+      DATA VFCT_INIT/.FALSE./
+      DATA VFCT_SQSO/NAMPSOSQ*-1/
+      INTEGER VFOLD_MADLOOP_SIMD
+      EXTERNAL VFOLD_MADLOOP_SIMD
 ## }else{
 	  %(real_dp_format)s TEMP2(3)
 ## }
@@ -1081,6 +1091,26 @@ c FeynRules, there are none of these type of counterterms.
   UVCT_REQ_SO_DONE=.TRUE.
 
 ## if(not AmplitudeReduction) {
+C MadVfold step 18j: SIMD CT x Born sum in mode VM
+  IF (VFOLD_MADLOOP_SIMD(4).NE.0) THEN
+    IF (.NOT.VFCT_INIT) THEN
+      DO J=1,NBORNAMPS
+        VFCT_BORNSO(J)=%(proc_prefix)sML5SOINDEX_FOR_BORN_AMP(J)
+      ENDDO
+      DO I=1,NCTAMPS
+        VFCT_LOOPSO(I)=%(proc_prefix)sML5SOINDEX_FOR_LOOP_AMP(I)
+      ENDDO
+      DO J=1,NBORNAMPS
+        DO I=1,NCTAMPS
+          IF (VFCT_SQSO(VFCT_LOOPSO(I),VFCT_BORNSO(J)).LT.0) VFCT_SQSO(VFCT_LOOPSO(I),VFCT_BORNSO(J))=%(proc_prefix)sML5SQSOINDEX(VFCT_LOOPSO(I),VFCT_BORNSO(J))
+        ENDDO
+      ENDDO
+      VFCT_INIT=.TRUE.
+    ENDIF
+    ITEMP=-1
+    IF (FILTER_SO) ITEMP=SQSO_TARGET
+    CALL VFOLD_MADLOOP_CTSUM(CF_N,CF_D,NCOLORROWS,NBORNAMPS,NCTAMPS,AMPL,AMP,HEL_MULT,NAMPSO,VFCT_LOOPSO,VFCT_BORNSO,VFCT_SQSO,ITEMP,ANS)
+  ELSE
   DO J=1,NBORNAMPS
     CTEMP = 2.0d0*HEL_MULT*DCONJG(AMP(J))
     DO I=1,NCTAMPS	
@@ -1096,6 +1126,7 @@ c FeynRules, there are none of these type of counterterms.
       ENDIF
     ENDDO
   ENDDO
+  ENDIF
 ## }
   
   %(coef_construction)s
