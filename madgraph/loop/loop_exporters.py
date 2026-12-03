@@ -2427,6 +2427,10 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
         replace_dict=copy.copy(matrix_element.rep_dict)
             
         file = open(os.path.join(self.template_dir,'COLLIER_interface.inc')).read()
+        # MadVfold: clear the COLLIER cache only if needed (step 18k)
+        if self.opt.get('vfold'):
+            from madvfold.python import vfold_codegen
+            file = vfold_codegen.madloop_collier_interface(self.opt, file)
  
         FPR = q_polynomial.FortranPolynomialRoutines(replace_dict['maxrank'],\
                                                     coef_format=replace_dict['complex_dp_format'],\

@@ -107,6 +107,83 @@ C     in NINJA_LOOP, and where its result goes in LOOPRES)
         VFNB_M2(J,VFNB_N)=M2(J)
       ENDDO
       END
+C     Step 18k: as NINJA_LOOP and VFNB_DEFER, but writing directly to
+C     the queue the tensor (COEFS, with q -> -q) and the kinematic
+C     matrix (as in BUILD_KINEMATIC_MATRIX, in real arithmetic, which
+C     gives the same bits if the masses are real). OK is false (and
+C     nothing is queued) if the masses are complex.
+      SUBROUTINE VFNB_DEFER_REAL(NLL,RANK,NCOEF,COEFS,P,M2,MUR2,SQSO,ID,THRES,OK)
+      INTEGER NLL,RANK,NCOEF,SQSO,ID
+      %(complex_dp_format)s COEFS(0:LOOPMAXCOEFS-1)
+      %(real_dp_format)s P(0:3,NLL),MUR2,THRES
+      %(mass_dp_format)s M2(NLL)
+      LOGICAL OK
+      INTEGER I,J,K,N,IR
+      %(real_dp_format)s MI,MJ,D,S,REFN
+      OK=.FALSE.
+      DO I=1,NLL
+        IF (DIMAG(DCMPLX(M2(I))).NE.0D0) RETURN
+      ENDDO
+      OK=.TRUE.
+      IF (VFNB_N.GE.VFNB_MAXQ.OR.NLL.GT.VFNB_MAXLL.OR.NCOEF.GT.LOOPMAXCOEFS) THEN
+        WRITE(*,*) 'ERROR! VFNB_DEFER_REAL: queue too small',VFNB_N,NLL,NCOEF
+        STOP 1
+      ENDIF
+      N=VFNB_N+1
+      VFNB_N=N
+      VFNB_NLL(N)=NLL
+      VFNB_RANK(N)=RANK
+      VFNB_NCOEF(N)=NCOEF
+      VFNB_SQSO(N)=SQSO
+      VFNB_ID(N)=ID
+      VFNB_MUR2(N)=MUR2
+C     The coefficients of rank IR change sign if IR is odd
+      K=0
+      DO IR=0,RANK
+        J=K+(3+IR)*(2+IR)*(1+IR)/6
+        IF (MOD(IR,2).EQ.1) THEN
+          DO I=K,J-1
+            VFNB_TENSOR(I,N)=-COEFS(I)
+          ENDDO
+        ELSE
+          DO I=K,J-1
+            VFNB_TENSOR(I,N)=COEFS(I)
+          ENDDO
+        ENDIF
+        K=J
+      ENDDO
+      DO J=1,NLL
+        MJ=DBLE(M2(J))
+        DO I=1,NLL
+          MI=DBLE(M2(I))
+          IF (I.EQ.J) THEN
+            S=-(MI+MJ)
+          ELSE
+            D=(P(0,I)-P(0,J))**2
+            DO K=1,3
+              D=D-(P(K,I)-P(K,J))**2
+            ENDDO
+            S=D-MI-MJ
+            IF (MI.NE.0D0) THEN
+              IF (ABS((D-MI)/MI).LT.THRES) S=-MJ
+            ENDIF
+            IF (MJ.NE.0D0) THEN
+              IF (ABS((D-MJ)/MJ).LT.THRES) S=-MI
+            ENDIF
+            REFN=(ABS(P(0,I))+ABS(P(0,J)))
+            REFN=(REFN/2D0)**2
+            IF (REFN.NE.0D0) THEN
+              IF (ABS(D/REFN).LT.THRES) S=-(MI+MJ)
+            ENDIF
+          ENDIF
+          VFNB_SMAT(I+NLL*(J-1),N)=S+MI+MJ
+        ENDDO
+        DO I=0,3
+          VFNB_P(1+I+4*(J-1),N)=P(I,J)
+        ENDDO
+        VFNB_M2(J,N)=M2(J)
+      ENDDO
+      END
       END
 
 C     ===========================================
@@ -708,7 +785,7 @@ C
 C     Module used
 C
       use mninja
-      use %(proc_prefix)sVFOLD_NINJA_BATCH, only: VFNB_ON, VFNB_DEFER
+      use %(proc_prefix)sVFOLD_NINJA_BATCH, only: VFNB_ON, VFNB_DEFER, VFNB_MODE, VFNB_DEFER_REAL
 C  
 %(info_lines)s
 C 
@@ -758,6 +835,8 @@ C
 
       INTEGER CURR_MAXCOEF	  
 	  %(complex_dp_format)s, ALLOCATABLE :: TENSORCOEFS(:)
+      LOGICAL VFNB_QUEUED
+      include 'MadLoopParams.inc'
 
 C
 C GLOBAL VARIABLES
@@ -863,6 +942,13 @@ C     Number of coefficients for the current rank
       DO I=0,RANK
         CURR_MAXCOEF=CURR_MAXCOEF+(3+I)*(2+I)*(1+I)/6
       ENDDO
+## if(not AmplitudeReduction){
+C     MadVfold step 18k: in modes VN and VM, write directly to the queue
+      IF (VFNB_MODE().EQ.2) THEN
+        CALL VFNB_DEFER_REAL(NLOOPLINE,RANK,CURR_MAXCOEF,LOOPCOEFS(0,SQSOINDEX,ID),P_NINJA,M2L,MU_R**2,SQSOINDEX,ID,OSTHRES,VFNB_QUEUED)
+        IF (VFNB_QUEUED) RETURN
+      ENDIF
+## }
 C     Now write the tensor coefficients for Ninja
 C     It should never be allocated at this stage
       IF (.NOT. ALLOCATED(TENSORCOEFS)) THEN
@@ -1316,10 +1402,6 @@ C     vfold_vninja_dispatcher.cpp)
       INTEGER, SAVE :: W=0
       INTEGER K,K2,L,NB,IDX(MAXW)
       LOGICAL DONE(VFNB_MAXQ)
-      %(complex_dp_format)s TB(0:LOOPMAXCOEFS-1,MAXW)
-      %(real_dp_format)s SB(VFNB_MAXLL*VFNB_MAXLL,MAXW)
-      %(real_dp_format)s PB(4*VFNB_MAXLL,MAXW)
-      %(mass_dp_format)s MB(VFNB_MAXLL,MAXW)
       %(real_dp_format)s MURB(MAXW)
       %(complex_dp_format)s TOT(3,MAXW),TOTR(MAXW)
       INTEGER STATUS(MAXW)
@@ -1350,13 +1432,9 @@ C       A batch: K and the next calls of the same class, at most W
           DONE(K2)=.TRUE.
         ENDDO
         DO L=1,NB
-          TB(:,L)=VFNB_TENSOR(:,IDX(L))
-          SB(:,L)=VFNB_SMAT(:,IDX(L))
-          PB(:,L)=VFNB_P(:,IDX(L))
-          MB(:,L)=VFNB_M2(:,IDX(L))
           MURB(L)=VFNB_MUR2(IDX(L))
         ENDDO
-        CALL VFOLD_VNINJA_BATCH(NB,VFNB_NLL(K),VFNB_RANK(K),VFNB_NCOEF(K),LOOPMAXCOEFS,TB,VFNB_MAXLL*VFNB_MAXLL,SB,4*VFNB_MAXLL,PB,VFNB_MAXLL,MB,MURB,TOT,TOTR,STATUS)
+        CALL VFOLD_VNINJA_BATCH(NB,IDX,VFNB_NLL(K),VFNB_RANK(K),VFNB_NCOEF(K),LOOPMAXCOEFS,VFNB_TENSOR,VFNB_MAXLL*VFNB_MAXLL,VFNB_SMAT,4*VFNB_MAXLL,VFNB_P,VFNB_MAXLL,VFNB_M2,MURB,TOT,TOTR,STATUS)
         DO L=1,NB
 C         NINJA_UNSTABLE_KINEMATICS (mninja) is 2
           IF (STATUS(L).EQ.2) FPE_IN_DP_REDUCTION = .TRUE.
