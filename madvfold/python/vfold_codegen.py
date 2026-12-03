@@ -143,6 +143,33 @@ def madloop_create_coefs(opt, text):
 ''' % prefix.group(1)
     return text[:start.start()] + decl + text[start.start():loop.start()] + hook + loop.group(0) + '      ENDIF\n' + text[loop.end():]
 
+def madloop_collier_interface(opt, text):
+    """Step 18k: in mode VM, make CLEAR_COLLIER_CACHE of COLLIER_interface.f
+    (text, from COLLIER_interface.inc) zero its MadLoop arrays only if
+    COLLIERLOOP has written to them since the last time"""
+    if not opt.get('vfold'):
+        return text
+    mark = re.search(r'^[ \t]*LOOP_ID_DONE\(ID\) = \.TRUE\.[ \t]*\n', text, re.M)
+    loop = re.search(r'^[ \t]*DO I=1,NLOOPGROUPS[ \t]*\n[ \t]*LOOP_ID_DONE\(I\) = \.FALSE\.[ \t]*\n', text, re.M)
+    prefix = re.search(r'SUBROUTINE (\S*)CLEAR_COLLIER_CACHE\(\)', text)
+    commons = list(re.finditer(r'^[ \t]*common/\S*COLLIER_TIR_COEFS/.*\n', text, re.M | re.I))
+    if not mark or not loop or not prefix or len(commons) != 2 or not mark.end() < prefix.start() < loop.start():
+        raise MadGraph5Error('MadVfold: unexpected COLLIER_interface.inc')
+    decl = '''C MadVfold step 18k
+        LOGICAL VFOLD_COLLIER_DIRTY
+        common/%sVFOLD_COLLIER/VFOLD_COLLIER_DIRTY
+''' % prefix.group(1)
+    init = '        DATA VFOLD_COLLIER_DIRTY/.TRUE./\n'
+    hook = '''        IF (VFOLD_MADLOOP_SIMD(4).NE.0) THEN
+          IF (.NOT.VFOLD_COLLIER_DIRTY) RETURN
+          VFOLD_COLLIER_DIRTY=.FALSE.
+        ENDIF
+'''
+    func = '        INTEGER VFOLD_MADLOOP_SIMD\n        EXTERNAL VFOLD_MADLOOP_SIMD\n'
+    return ''.join([text[:commons[0].end()], decl, init, text[commons[0].end():mark.end()],
+                    '        VFOLD_COLLIER_DIRTY=.TRUE.\n', text[mark.end():commons[1].end()], decl, func,
+                    text[commons[1].end():loop.start()], hook, text[loop.start():]])
+
 def limit(opt, name):
     """Return the integer value of '#define <name> <value>' in vfold_limits.h
     (step 16k: the limits shared by C++, Fortran and python are defined only

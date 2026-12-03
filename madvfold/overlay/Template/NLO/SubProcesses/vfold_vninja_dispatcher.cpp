@@ -97,9 +97,10 @@ extern "C"
     clearFn();
   }
 
-  // Fortran: CALL VFOLD_VNINJA_BATCH(NB, NLL, RANK, NCOEF, LDT, TENSOR, LDS, SMAT, LDP, P, LDM, M2, MUR2, TOT, TOTR, STATUS)
-  // with TENSOR(LDT,NB), SMAT(LDS,NB), P(LDP,NB), M2(LDM,NB), MUR2(NB), TOT(3,NB), TOTR(NB), STATUS(NB)
-  void vfold_vninja_batch_( const int* nb, const int* nll, const int* rank, const int* ncoef, const int* ldt,
+  // Step 18k: the inputs are the calls IDX(1:NB) (from 1) of the queue, with no copies
+  // Fortran: CALL VFOLD_VNINJA_BATCH(NB, IDX, NLL, RANK, NCOEF, LDT, TENSOR, LDS, SMAT, LDP, P, LDM, M2, MUR2, TOT, TOTR, STATUS)
+  // with IDX(NB), TENSOR(LDT,*), SMAT(LDS,*), P(LDP,*), M2(LDM,*), MUR2(NB), TOT(3,NB), TOTR(NB), STATUS(NB)
+  void vfold_vninja_batch_( const int* nb, const int* idx, const int* nll, const int* rank, const int* ncoef, const int* ldt,
                             const cplx* tensor, const int* lds, double* smat, const int* ldp, const double* p,
                             const int* ldm, const cplx* m2, const double* mur2, cplx* tot, cplx* totr, int* status )
   {
@@ -116,10 +117,10 @@ extern "C"
     const cplx* m[nmax];
     for( int i = 0; i < *nb; i++ )
     {
-      t[i] = tensor + (size_t)i * *ldt;
-      s[i] = smat + (size_t)i * *lds;
-      pp[i] = p + (size_t)i * *ldp;
-      m[i] = m2 + (size_t)i * *ldm;
+      t[i] = tensor + (size_t)( idx[i] - 1 ) * *ldt;
+      s[i] = smat + (size_t)( idx[i] - 1 ) * *lds;
+      pp[i] = p + (size_t)( idx[i] - 1 ) * *ldp;
+      m[i] = m2 + (size_t)( idx[i] - 1 ) * *ldm;
     }
     batchFn( *nb, *nll, *rank, *ncoef, t, s, pp, m, mur2, tot, totr, status );
   }
