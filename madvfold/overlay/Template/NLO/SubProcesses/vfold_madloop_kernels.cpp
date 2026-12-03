@@ -13,6 +13,12 @@
 // this does not change the results (the sums start from +0, hence are never
 // -0, and adding +-0 to them is a no-op) unless A is infinite or NaN.
 //
+// Step 18l: in the routines with the vertex coefficients first (order=1), the
+// 256-bit kernels process each half of j=1,4 separately and skip the half
+// vectors of B that are zero (those of massless fermions have only two of four
+// components), and the rest of OUT (that nobody reads, as it is not set by the
+// expanded routines, order=0, either) is not set to zero.
+//
 // Step 18j: the color algebra of MadLoop (loops over color factors CF_N/CF_D,
 // computed once as doubles): the CT x Born sum of SLOOPMATRIX (the lanes are
 // the 3 components of ANS) and the Born constants of CREATE_LOOP_COEFS. Both
@@ -70,6 +76,10 @@ namespace
 
 #ifdef __x86_64__
 #include <immintrin.h>
+namespace
+{
+  constexpr int maxcout = 210; // up to rank 6 (the generic kernel is used above this)
+}
 #pragma GCC push_options
 #pragma GCC target( "avx2" )
 namespace vfold_madloop_avx2
@@ -98,7 +108,9 @@ namespace vfold_madloop_avx2
     const __m256d z = _mm256_setzero_pd();
     return _mm256_movemask_pd( _mm256_or_pd( _mm256_cmp_pd( v.lo, z, _CMP_NEQ_UQ ), _mm256_cmp_pd( v.hi, z, _CMP_NEQ_UQ ) ) ) != 0;
   }
+#define VFOLD_MADLOOP_HALVES
 #include "vfold_madloop_kernels.cpp"
+#undef VFOLD_MADLOOP_HALVES
 }
 #pragma GCC pop_options
 
@@ -397,6 +409,47 @@ static inline __attribute__( ( always_inline ) ) void sumTerms( double* out, con
   for( int i = 0; i < LCUT; i++ ) store( out + stride * i, acc[i] );
 }
 
+#ifdef VFOLD_MADLOOP_HALVES
+// order=1: OUT(:,c,i) += A(k,l,i)*B(:,m,k) in the order of the Fortran code (m,k), one 256-bit half of j=1,4 at a time,
+// for the half vectors of B that are not zero. The sums are in a local array (acc), then copied to OUT.
+template<int LCUT>
+static inline __attribute__( ( always_inline ) ) void addProduct( __m256d* acc, const double* a, long stride, const __m256d b,
+                                                                  const __m256d bs, int nca, const int* posm )
+{
+  for( int l = 0; l < nca; l++ )
+  {
+    const double* al = a + 8 * (long)l;
+    __m256d* o = acc + LCUT * posm[l];
+#pragma GCC unroll 4
+    for( int i = 0; i < LCUT; i++ )
+      o[i] = _mm256_add_pd( o[i], _mm256_add_pd( _mm256_mul_pd( _mm256_set1_pd( al[stride * i] ), b ),
+                                                 _mm256_mul_pd( _mm256_set1_pd( al[stride * i + 1] ), bs ) ) );
+  }
+}
+
+template<int LCUT>
+static void updateHalves( int nca, int ncb, int ncout, int lda, int ldb, const int* pos, const double* a, const double* b,
+                          int insize, double* out )
+{
+  constexpr int W = 4; // MAXLWFSIZE
+  const long stride = 2 * W * (long)lda;
+  __m256d acc[LCUT * maxcout];
+  for( int h = 0; h < 2; h++ )
+  {
+    for( int x = 0; x < LCUT * ncout; x++ ) acc[x] = _mm256_setzero_pd();
+    for( int m = 0; m < ncb; m++ )
+      for( int k = 0; k < insize; k++ )
+      {
+        const __m256d bv = _mm256_loadu_pd( b + 2 * W * ( m + ldb * (long)k ) + 4 * h );
+        if( _mm256_movemask_pd( _mm256_cmp_pd( bv, _mm256_setzero_pd(), _CMP_NEQ_UQ ) ) == 0 ) continue;
+        addProduct<LCUT>( acc, a + 2 * k, stride, bv, itimes256( bv ), nca, pos + lda * (long)m );
+      }
+    for( int c = 0; c < ncout; c++ )
+      for( int i = 0; i < LCUT; i++ ) _mm256_storeu_pd( out + 2 * W * c + 4 * h + stride * i, acc[i + LCUT * c] );
+  }
+}
+#endif
+
 static void update( int order, int nca, int ncb, int ncout, int lda, int ldb, const int* pos, const double* a, int lcut,
                     const double* b, int insize, double* out )
 {
@@ -407,6 +460,19 @@ static void update( int order, int nca, int ncb, int ncout, int lda, int ldb, co
     std::fprintf( stderr, "ERROR! vfold_madloop_update_wl: ncb=%d lcut=%d\n", ncb, lcut );
     std::exit( 1 );
   }
+#ifdef VFOLD_MADLOOP_HALVES
+  if( order != 0 && ncout <= maxcout )
+  {
+    switch( lcut )
+    {
+      case 4: updateHalves<4>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
+      case 3: updateHalves<3>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
+      case 2: updateHalves<2>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
+      case 1: updateHalves<1>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
+    }
+    return;
+  }
+#endif
   const Plan& plan = getPlan( order, nca, ncb, ncout, lda, pos );
   const long stride = 2 * W * (long)lda;
   V bb[2 * W * maxb]; // B(:,m,k) and i*B(:,m,k)
@@ -445,13 +511,6 @@ static void update( int order, int nca, int ncb, int ncout, int lda, int ldb, co
       case 1: sumTerms<1>( outc, a, stride, bb, nt, offa, offb ); break;
     }
   }
-  // As in Fortran: the compact routines also set the rest of OUT to zero
-  if( order != 0 )
-    for( int i = 0; i < W; i++ )
-    {
-      const int c0 = ( i < lcut ? ncout : 0 );
-      std::memset( out + stride * i + 2 * W * c0, 0, sizeof( double ) * 2 * W * ( lda - c0 ) );
-    }
 }
 
 #endif
