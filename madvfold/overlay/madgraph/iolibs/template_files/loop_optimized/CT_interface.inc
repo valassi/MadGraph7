@@ -63,15 +63,27 @@ C     coefficients, see vfold_madloop_kernels.cpp)
       VFNB_MODE=MODE
       END
 C     Can queued calls K1 and K2 be in the same vninja batch? (same
-C     number of loop lines, rank, coefficients and zero masses)
+C     number of loop lines, rank, coefficients and zero masses, and
+C     step 18m: the same bubbles skipped by Ninja, i.e. the same pairs of
+C     massless loop lines with ABS(S_MAT) below its INFRARED_EPS=1D-9
+C     in Amplitude::evaluateBubbles of Ninja, else the lanes diverge)
       LOGICAL FUNCTION VFNB_SAMECLASS(K1,K2)
-      INTEGER K1,K2,J
+      INTEGER K1,K2,J,J2,NLL
       VFNB_SAMECLASS=.FALSE.
       IF (VFNB_NLL(K1).NE.VFNB_NLL(K2)) RETURN
       IF (VFNB_RANK(K1).NE.VFNB_RANK(K2)) RETURN
       IF (VFNB_NCOEF(K1).NE.VFNB_NCOEF(K2)) RETURN
       DO J=1,VFNB_NLL(K1)
         IF ((VFNB_M2(J,K1).EQ.(0D0,0D0)).NEQV.(VFNB_M2(J,K2).EQ.(0D0,0D0))) RETURN
+      ENDDO
+      NLL=VFNB_NLL(K1)
+      DO J=1,NLL-1
+        IF (VFNB_M2(J,K1).NE.(0D0,0D0)) CYCLE
+        DO J2=J+1,NLL
+          IF (VFNB_M2(J2,K1).NE.(0D0,0D0)) CYCLE
+C         (s_mat(cut2,cut1) in Ninja, with cut1=J-1 and cut2=J2-1)
+          IF ((ABS(VFNB_SMAT(J+NLL*(J2-1),K1)).LT.1D-9).NEQV.(ABS(VFNB_SMAT(J+NLL*(J2-1),K2)).LT.1D-9)) RETURN
+        ENDDO
       ENDDO
       VFNB_SAMECLASS=.TRUE.
       END
