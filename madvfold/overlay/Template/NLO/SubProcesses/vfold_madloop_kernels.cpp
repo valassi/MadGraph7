@@ -19,6 +19,13 @@
 // components), and the rest of OUT (that nobody reads, as it is not set by the
 // expanded routines, order=0, either) is not set to zero.
 //
+// Step 18n: the 256-bit kernels (avx2, 512y) of both orders sum the terms of each
+// coefficient of OUT in registers (both halves of j=1,4, skipping the zero half
+// vectors of B), in the same order as the Fortran code, and store each element
+// of OUT once (in step 18l the sums of order=1 were in a local array of all the
+// coefficients, zeroed and copied to OUT, which took about a quarter of the time
+// of UPDATE_WL in g g -> t t~ g g). The 512z kernel does not change.
+//
 // Step 18j: the color algebra of MadLoop (loops over color factors CF_N/CF_D,
 // computed once as doubles): the CT x Born sum of SLOOPMATRIX (the lanes are
 // the 3 components of ANS) and the Born constants of CREATE_LOOP_COEFS. Both
@@ -78,7 +85,7 @@ namespace
 #include <immintrin.h>
 namespace
 {
-  constexpr int maxcout = 210; // up to rank 6 (the generic kernel is used above this)
+  constexpr int maxb = 70; // rank 4 (vfold_codegen.py does not use the kernels above this)
 }
 #pragma GCC push_options
 #pragma GCC target( "avx2" )
@@ -410,42 +417,78 @@ static inline __attribute__( ( always_inline ) ) void sumTerms( double* out, con
 }
 
 #ifdef VFOLD_MADLOOP_HALVES
-// order=1: OUT(:,c,i) += A(k,l,i)*B(:,m,k) in the order of the Fortran code (m,k), one 256-bit half of j=1,4 at a time,
-// for the half vectors of B that are not zero. The sums are in a local array (acc), then copied to OUT.
+// Step 18n: one term A(k,l,i)*B(:,m,k) of OUT(:,c,i), i=1,LCUT, for the halves h of j=1,4 with bit h set in nz
+// (bx: half 0 of B(:,m,k), i times it, half 1, i times it)
 template<int LCUT>
-static inline __attribute__( ( always_inline ) ) void addProduct( __m256d* acc, const double* a, long stride, const __m256d b,
-                                                                  const __m256d bs, int nca, const int* posm )
+static inline __attribute__( ( always_inline ) ) void addTermHalves( __m256d* acc0, __m256d* acc1, const double* at, long stride,
+                                                                     const __m256d* bx, unsigned nz )
 {
-  for( int l = 0; l < nca; l++ )
-  {
-    const double* al = a + 8 * (long)l;
-    __m256d* o = acc + LCUT * posm[l];
+  if( nz & 1 )
 #pragma GCC unroll 4
     for( int i = 0; i < LCUT; i++ )
-      o[i] = _mm256_add_pd( o[i], _mm256_add_pd( _mm256_mul_pd( _mm256_set1_pd( al[stride * i] ), b ),
-                                                 _mm256_mul_pd( _mm256_set1_pd( al[stride * i + 1] ), bs ) ) );
-  }
+      acc0[i] = _mm256_add_pd( acc0[i], _mm256_add_pd( _mm256_mul_pd( _mm256_set1_pd( at[stride * i] ), bx[0] ),
+                                                       _mm256_mul_pd( _mm256_set1_pd( at[stride * i + 1] ), bx[1] ) ) );
+  if( nz & 2 )
+#pragma GCC unroll 4
+    for( int i = 0; i < LCUT; i++ )
+      acc1[i] = _mm256_add_pd( acc1[i], _mm256_add_pd( _mm256_mul_pd( _mm256_set1_pd( at[stride * i] ), bx[2] ),
+                                                       _mm256_mul_pd( _mm256_set1_pd( at[stride * i + 1] ), bx[3] ) ) );
 }
 
-template<int LCUT>
-static void updateHalves( int nca, int ncb, int ncout, int lda, int ldb, const int* pos, const double* a, const double* b,
-                          int insize, double* out )
+// Step 18n (256-bit kernels, both orders): for each coefficient c of OUT, the sums of its terms in the order of the
+// Fortran code (order=0: by k, then by l; order=1: by m, then by k), in registers, for both 256-bit halves of j=1,4,
+// skipping the half vectors of B that are zero (as in step 18l); each element of OUT is stored once. (In step 18l,
+// order=1 only, the sums were in a local array of all coefficients, zeroed and then copied to OUT, one half at a time.)
+template<int ORDER, int LCUT>
+static void updatePlanHalves( const Plan& plan, int ncb, int ldb, const double* a, const double* b, int insize, double* out )
 {
   constexpr int W = 4; // MAXLWFSIZE
-  const long stride = 2 * W * (long)lda;
-  __m256d acc[LCUT * maxcout];
-  for( int h = 0; h < 2; h++ )
-  {
-    for( int x = 0; x < LCUT * ncout; x++ ) acc[x] = _mm256_setzero_pd();
-    for( int m = 0; m < ncb; m++ )
-      for( int k = 0; k < insize; k++ )
+  const long stride = 2 * W * (long)plan.lda;
+  __m256d bh[4 * W * maxb]; // [4*(k+W*m)+...]: half 0 of B(:,m,k), i times it, half 1, i times it
+  unsigned char nzh[W * maxb]; // bit h: half h of B(:,m,k) is not zero
+  for( int m = 0; m < ncb; m++ )
+    for( int k = 0; k < insize; k++ )
+    {
+      const int x = k + W * m;
+      unsigned nz = 0;
+      for( int h = 0; h < 2; h++ )
       {
         const __m256d bv = _mm256_loadu_pd( b + 2 * W * ( m + ldb * (long)k ) + 4 * h );
-        if( _mm256_movemask_pd( _mm256_cmp_pd( bv, _mm256_setzero_pd(), _CMP_NEQ_UQ ) ) == 0 ) continue;
-        addProduct<LCUT>( acc, a + 2 * k, stride, bv, itimes256( bv ), nca, pos + lda * (long)m );
+        bh[4 * x + 2 * h] = bv;
+        bh[4 * x + 2 * h + 1] = itimes256( bv );
+        nz |= ( _mm256_movemask_pd( _mm256_cmp_pd( bv, _mm256_setzero_pd(), _CMP_NEQ_UQ ) ) != 0 ) << h;
       }
-    for( int c = 0; c < ncout; c++ )
-      for( int i = 0; i < LCUT; i++ ) _mm256_storeu_pd( out + 2 * W * c + 4 * h + stride * i, acc[i + LCUT * c] );
+      nzh[x] = nz;
+    }
+  for( int c = 0; c < plan.ncout; c++ )
+  {
+    __m256d acc0[LCUT], acc1[LCUT];
+    for( int i = 0; i < LCUT; i++ ) acc0[i] = acc1[i] = _mm256_setzero_pd();
+    const int p0 = plan.start[c], p1 = plan.start[c + 1];
+    if( ORDER == 0 )
+    {
+      for( int k = 0; k < insize; k++ )
+        for( int p = p0; p < p1; p++ )
+        {
+          const int x = k + W * plan.m[p];
+          if( nzh[x] ) addTermHalves<LCUT>( acc0, acc1, a + 2 * ( k + W * plan.l[p] ), stride, bh + 4 * x, nzh[x] );
+        }
+    }
+    else
+    {
+      for( int p = p0; p < p1; p++ )
+        for( int k = 0; k < insize; k++ )
+        {
+          const int x = k + W * plan.m[p];
+          if( nzh[x] ) addTermHalves<LCUT>( acc0, acc1, a + 2 * ( k + W * plan.l[p] ), stride, bh + 4 * x, nzh[x] );
+        }
+    }
+    double* outc = out + 2 * W * c;
+    for( int i = 0; i < LCUT; i++ )
+    {
+      _mm256_storeu_pd( outc + stride * i, acc0[i] );
+      _mm256_storeu_pd( outc + stride * i + 4, acc1[i] );
+    }
   }
 }
 #endif
@@ -454,26 +497,31 @@ static void update( int order, int nca, int ncb, int ncout, int lda, int ldb, co
                     const double* b, int insize, double* out )
 {
   constexpr int W = 4; // MAXLWFSIZE
-  constexpr int maxb = 70; // rank 4 (vfold_codegen.py does not use the kernels above this)
   if( ncb > maxb || lcut < 1 || lcut > W )
   {
     std::fprintf( stderr, "ERROR! vfold_madloop_update_wl: ncb=%d lcut=%d\n", ncb, lcut );
     std::exit( 1 );
   }
+  const Plan& plan = getPlan( order, nca, ncb, ncout, lda, pos );
 #ifdef VFOLD_MADLOOP_HALVES
-  if( order != 0 && ncout <= maxcout )
-  {
+  if( order == 0 )
     switch( lcut )
     {
-      case 4: updateHalves<4>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
-      case 3: updateHalves<3>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
-      case 2: updateHalves<2>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
-      case 1: updateHalves<1>( nca, ncb, ncout, lda, ldb, pos, a, b, insize, out ); break;
+      case 4: updatePlanHalves<0, 4>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 3: updatePlanHalves<0, 3>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 2: updatePlanHalves<0, 2>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 1: updatePlanHalves<0, 1>( plan, ncb, ldb, a, b, insize, out ); break;
     }
-    return;
-  }
+  else
+    switch( lcut )
+    {
+      case 4: updatePlanHalves<1, 4>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 3: updatePlanHalves<1, 3>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 2: updatePlanHalves<1, 2>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 1: updatePlanHalves<1, 1>( plan, ncb, ldb, a, b, insize, out ); break;
+    }
+  return;
 #endif
-  const Plan& plan = getPlan( order, nca, ncb, ncout, lda, pos );
   const long stride = 2 * W * (long)lda;
   V bb[2 * W * maxb]; // B(:,m,k) and i*B(:,m,k)
   int nz[W * maxb];   // is B(:,m,k) not zero?
