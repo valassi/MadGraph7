@@ -26,6 +26,11 @@
 // coefficients, zeroed and copied to OUT, which took about a quarter of the time
 // of UPDATE_WL in g g -> t t~ g g). The 512z kernel does not change.
 //
+// Step 18p: the UPDATE_WL with OUT_SIZE<4 (e.g. ghost loop lines), which used the
+// Fortran code, use a scalar C++ version of it (the same terms in the same order,
+// bit-identical) that does not set the rest of OUT to zero (32 KB in each call of
+// the routines with order=1). In g g -> t t~ g g the virtuals are about 3% faster.
+//
 // Step 18j: the color algebra of MadLoop (loops over color factors CF_N/CF_D,
 // computed once as doubles): the CT x Born sum of SLOOPMATRIX (the lanes are
 // the 3 components of ANS) and the Born constants of CREATE_LOOP_COEFS. Both
@@ -179,15 +184,66 @@ namespace
     static const int mode = init();
     return mode;
   }
+
+  // Step 18p: UPDATE_WL with OUT_SIZE<4 (e.g. ghost loop lines), scalar, with the loops of the Fortran code
+  // (the same terms in the same order, the same skipping of zero B in order=1), but only the part of OUT that
+  // is set by the Fortran code and read later (j<=OUT_SIZE, c<NCOUT, i<=LCUT_SIZE) is set to zero: the Fortran
+  // code of order=1 sets all of OUT(4,0:LOOPMAXCOEFS-1,4) to zero (32 KB), the code of order=0 does not either.
+  // The OUT_SIZE of the next call of vfold_madloop_update_wl_ (that does not have it) is set by vfold_madloop_simd_.
+  int nextOutSize = 4;
+  void updateSmall( int order, int nca, int ncb, int ncout, int lda, int ldb, const int* pos, const double* a, int lcut,
+                    const double* b, int insize, int outsize, double* out )
+  {
+    // element (j,c,i) of a (4,0:ld-1,4) complex array (j,i from 0)
+    auto ix = [&]( int j, int c, int i, int ld ) { return 2 * ( j + 4 * ( c + ld * i ) ); };
+    auto madd = [&]( double* o, const double* x, const double* y ) // o += x*y (as gfortran -O, no FMA)
+    {
+      const double re = x[0] * y[0] - x[1] * y[1];
+      const double im = x[0] * y[1] + x[1] * y[0];
+      o[0] = o[0] + re;
+      o[1] = o[1] + im;
+    };
+    if( order == 1 )
+    {
+      for( int i = 0; i < lcut; i++ )
+        for( int c = 0; c < ncout; c++ )
+          for( int j = 0; j < outsize; j++ ) out[ix( j, c, i, lda )] = 0, out[ix( j, c, i, lda ) + 1] = 0;
+      for( int j = 0; j < outsize; j++ )
+        for( int m = 0; m < ncb; m++ )
+          for( int k = 0; k < insize; k++ )
+          {
+            const double* bu = b + ix( j, m, k, ldb );
+            if( bu[0] == 0. && bu[1] == 0. ) continue;
+            for( int l = 0; l < nca; l++ )
+            {
+              const int p = pos[l + lda * m];
+              for( int i = 0; i < lcut; i++ ) madd( out + ix( j, p, i, lda ), a + ix( k, l, i, lda ), bu );
+            }
+          }
+    }
+    else
+    {
+      for( int i = 0; i < lcut; i++ )
+        for( int j = 0; j < outsize; j++ )
+        {
+          for( int c = 0; c < ncout; c++ ) out[ix( j, c, i, lda )] = 0, out[ix( j, c, i, lda ) + 1] = 0;
+          for( int k = 0; k < insize; k++ )
+            for( int l = 0; l < nca; l++ )
+              for( int m = 0; m < ncb; m++ ) madd( out + ix( j, pos[l + lda * m], i, lda ), a + ix( k, l, i, lda ), b + ix( j, m, k, ldb ) );
+        }
+    }
+  }
 }
 
 extern "C"
 {
   // Fortran: IF(VFOLD_MADLOOP_SIMD(OUT_SIZE).NE.0): use the SIMD kernels?
-  // (only with 4 lanes: the others, e.g. scalar or ghost loop lines, use the Fortran code)
+  // (with 4 lanes the SIMD kernels; with OUT_SIZE<4, e.g. ghost loop lines, the scalar updateSmall, step 18p)
   int vfold_madloop_simd_( const int* outsize )
   {
-    return ( *outsize == 4 ? simdMode() : 0 );
+    if( simdMode() == 0 || *outsize < 1 || *outsize > 4 ) return 0;
+    nextOutSize = *outsize;
+    return simdMode();
   }
 
   // ORDER: the order in which the terms of each OUT element are added in the Fortran code
@@ -197,6 +253,13 @@ extern "C"
                                  const int* ldb, const int* pos, const double* a, const int* lcut, const double* b,
                                  const int* insize, double* out )
   {
+    if( nextOutSize != 4 )
+    {
+      const int outsize = nextOutSize;
+      nextOutSize = 4;
+      updateSmall( *order, *nca, *ncb, *ncout, *lda, *ldb, pos, a, *lcut, b, *insize, outsize, out );
+      return;
+    }
 #ifdef __x86_64__
     if( simdMode() == 2 )
       vfold_madloop_512z::update( *order, *nca, *ncb, *ncout, *lda, *ldb, pos, a, *lcut, b, *insize, out );
