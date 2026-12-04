@@ -31,6 +31,13 @@
 // bit-identical) that does not set the rest of OUT to zero (32 KB in each call of
 // the routines with order=1). In g g -> t t~ g g the virtuals are about 3% faster.
 //
+// Step 18q: the 512z kernel has the structure of step 18n (the sums of each
+// coefficient of OUT in registers, in the order of the Fortran code, one 512-bit
+// vector for j=1,4, each element of OUT stored once) instead of a list of the
+// terms of each coefficient; the 256-bit kernels broadcast A once when both
+// halves of B are not zero. Bit-identical; on an Intel Gold 6326 the kernels of
+// g g -> t t~ g g are 8% (512z) and 2-3% (avx2, 512y) faster.
+//
 // Step 18j: the color algebra of MadLoop (loops over color factors CF_N/CF_D,
 // computed once as doubles): the CT x Born sum of SLOOPMATRIX (the lanes are
 // the 3 components of ANS) and the Born constants of CREATE_LOOP_COEFS. Both
@@ -460,24 +467,62 @@ extern "C"
 
 #else // The kernel: this is included above in each SIMD namespace
 
-// OUT(:,c,i) = sum_t A(t,i)*B(:,t) for i=1,LCUT, for one coefficient c (B(:,t) and i*B(:,t) are in bb)
+#ifndef VFOLD_MADLOOP_HALVES
+// Step 18q (512-bit kernel, both orders): as updatePlanHalves (step 18n) with one 512-bit vector for j=1,4 (the
+// sums of each coefficient c of OUT in registers, in the order of the Fortran code, skipping the vectors of B that
+// are zero, each element of OUT stored once); in step 18n the 512z kernel made a list of the terms of each c first
 template<int LCUT>
-static inline __attribute__( ( always_inline ) ) void sumTerms( double* out, const double* a, long stride, const V* bb,
-                                                                int nt, const int* offa, const int* offb )
+static inline __attribute__( ( always_inline ) ) void addTermFull( V* acc, const double* at, long stride, const V* bx )
 {
-  V acc[LCUT];
-  for( int i = 0; i < LCUT; i++ ) acc[i] = bcast( 0 );
-  for( int t = 0; t < nt; t++ )
-  {
-    const V& b = bb[offb[t]];
-    const V& bs = bb[offb[t] + 1];
-    const double* at = a + offa[t];
 #pragma GCC unroll 4
-    for( int i = 0; i < LCUT; i++ )
-      acc[i] = add( acc[i], add( mul( bcast( at[stride * i] ), b ), mul( bcast( at[stride * i + 1] ), bs ) ) );
-  }
-  for( int i = 0; i < LCUT; i++ ) store( out + stride * i, acc[i] );
+  for( int i = 0; i < LCUT; i++ )
+    acc[i] = add( acc[i], add( mul( bcast( at[stride * i] ), bx[0] ), mul( bcast( at[stride * i + 1] ), bx[1] ) ) );
 }
+
+template<int ORDER, int LCUT>
+static void updatePlanFull( const Plan& plan, int ncb, int ldb, const double* a, const double* b, int insize, double* out )
+{
+  constexpr int W = 4; // MAXLWFSIZE
+  const long stride = 2 * W * (long)plan.lda;
+  V bb[2 * W * maxb];          // [2*(k+W*m)]: B(:,m,k), i times it
+  unsigned char nz[W * maxb];  // B(:,m,k) is not zero
+  for( int m = 0; m < ncb; m++ )
+    for( int k = 0; k < insize; k++ )
+    {
+      const int x = k + W * m;
+      const V bv = load( b + 2 * W * ( m + ldb * (long)k ) );
+      bb[2 * x] = bv;
+      bb[2 * x + 1] = itimes( bv );
+      nz[x] = nonzero( bv );
+    }
+  for( int c = 0; c < plan.ncout; c++ )
+  {
+    V acc[LCUT];
+    for( int i = 0; i < LCUT; i++ ) acc[i] = bcast( 0 );
+    const int p0 = plan.start[c], p1 = plan.start[c + 1];
+    if( ORDER == 0 )
+    {
+      for( int k = 0; k < insize; k++ )
+        for( int p = p0; p < p1; p++ )
+        {
+          const int x = k + W * plan.m[p];
+          if( nz[x] ) addTermFull<LCUT>( acc, a + 2 * ( k + W * plan.l[p] ), stride, bb + 2 * x );
+        }
+    }
+    else
+    {
+      for( int p = p0; p < p1; p++ )
+        for( int k = 0; k < insize; k++ )
+        {
+          const int x = k + W * plan.m[p];
+          if( nz[x] ) addTermFull<LCUT>( acc, a + 2 * ( k + W * plan.l[p] ), stride, bb + 2 * x );
+        }
+    }
+    double* outc = out + 2 * W * c;
+    for( int i = 0; i < LCUT; i++ ) store( outc + stride * i, acc[i] );
+  }
+}
+#endif
 
 #ifdef VFOLD_MADLOOP_HALVES
 // Step 18n: one term A(k,l,i)*B(:,m,k) of OUT(:,c,i), i=1,LCUT, for the halves h of j=1,4 with bit h set in nz
@@ -486,6 +531,17 @@ template<int LCUT>
 static inline __attribute__( ( always_inline ) ) void addTermHalves( __m256d* acc0, __m256d* acc1, const double* at, long stride,
                                                                      const __m256d* bx, unsigned nz )
 {
+  if( nz == 3 )
+  {
+#pragma GCC unroll 4
+    for( int i = 0; i < LCUT; i++ )
+    {
+      const __m256d ar = _mm256_set1_pd( at[stride * i] ), ai = _mm256_set1_pd( at[stride * i + 1] );
+      acc0[i] = _mm256_add_pd( acc0[i], _mm256_add_pd( _mm256_mul_pd( ar, bx[0] ), _mm256_mul_pd( ai, bx[1] ) ) );
+      acc1[i] = _mm256_add_pd( acc1[i], _mm256_add_pd( _mm256_mul_pd( ar, bx[2] ), _mm256_mul_pd( ai, bx[3] ) ) );
+    }
+    return;
+  }
   if( nz & 1 )
 #pragma GCC unroll 4
     for( int i = 0; i < LCUT; i++ )
@@ -583,45 +639,24 @@ static void update( int order, int nca, int ncb, int ncout, int lda, int ldb, co
       case 2: updatePlanHalves<1, 2>( plan, ncb, ldb, a, b, insize, out ); break;
       case 1: updatePlanHalves<1, 1>( plan, ncb, ldb, a, b, insize, out ); break;
     }
-  return;
-#endif
-  const long stride = 2 * W * (long)lda;
-  V bb[2 * W * maxb]; // B(:,m,k) and i*B(:,m,k)
-  int nz[W * maxb];   // is B(:,m,k) not zero?
-  for( int m = 0; m < ncb; m++ )
-    for( int k = 0; k < insize; k++ )
-    {
-      const V bv = load( b + 2 * W * ( m + ldb * k ) );
-      nz[k + W * m] = nonzero( bv );
-      bb[2 * ( k + W * m )] = bv;
-      bb[2 * ( k + W * m ) + 1] = itimes( bv );
-    }
-  for( int c = 0; c < ncout; c++ )
-  {
-    // The non-zero terms of this coefficient, in the order of the Fortran code
-    int offa[W * maxb], offb[W * maxb], nt = 0;
-    const int p0 = plan.start[c], p1 = plan.start[c + 1];
-    auto addTerm = [&]( int p, int k )
-    {
-      offa[nt] = 2 * ( k + W * plan.l[p] );
-      offb[nt] = 2 * ( k + W * plan.m[p] );
-      nt += nz[k + W * plan.m[p]]; // (no branch)
-    };
-    if( order == 0 )
-      for( int k = 0; k < insize; k++ )
-        for( int p = p0; p < p1; p++ ) addTerm( p, k );
-    else
-      for( int p = p0; p < p1; p++ )
-        for( int k = 0; k < insize; k++ ) addTerm( p, k );
-    double* outc = out + 2 * W * c;
+#else
+  if( order == 0 )
     switch( lcut )
     {
-      case 4: sumTerms<4>( outc, a, stride, bb, nt, offa, offb ); break;
-      case 3: sumTerms<3>( outc, a, stride, bb, nt, offa, offb ); break;
-      case 2: sumTerms<2>( outc, a, stride, bb, nt, offa, offb ); break;
-      case 1: sumTerms<1>( outc, a, stride, bb, nt, offa, offb ); break;
+      case 4: updatePlanFull<0, 4>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 3: updatePlanFull<0, 3>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 2: updatePlanFull<0, 2>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 1: updatePlanFull<0, 1>( plan, ncb, ldb, a, b, insize, out ); break;
     }
-  }
+  else
+    switch( lcut )
+    {
+      case 4: updatePlanFull<1, 4>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 3: updatePlanFull<1, 3>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 2: updatePlanFull<1, 2>( plan, ncb, ldb, a, b, insize, out ); break;
+      case 1: updatePlanFull<1, 1>( plan, ncb, ldb, a, b, insize, out ); break;
+    }
+#endif
 }
 
 #endif
