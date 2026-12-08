@@ -1,0 +1,117 @@
+
+   --------------------------------------------------------------
+      Summary:
+      Process g g > t t~ g [QCD]
+      Run at p-p collider (6500.0 + 6500.0 GeV)
+      Number of events generated: 10
+      Total cross section: 7.311e+01 +- 1.9e+01 pb
+   --------------------------------------------------------------
+
+
+  Number of loop ME evaluations (by MadLoop): 50
+    Stability unknown:                   0
+    Stable PS point:                     50
+    Unstable PS point (and rescued):     0
+    Unstable PS point (and not rescued): 0
+    Only double precision used:          50
+    Quadruple precision used:            0
+    Initialization phase-space points:   0
+    Reduction methods used:
+      > Ninja (double precision)         50
+
+  Statistics on virtual integration optimization : 
+  Could not find statistics on the integration optimization. 
+
+  Inclusive timing profile :
+    Overall slowest channel          0:00:03 (P0_gg_ttxg/GF10.0 [step 1])
+    Average channel running time     0:00:02
+    Aggregated total running time    0:00:07
+  Timing profile for <Reals_evaluation> :
+    Overall fraction of time         36.273 %
+    Largest fraction of time         43.727 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        4.363 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <MCsubtraction> :
+    Overall fraction of time         18.108 %
+    Largest fraction of time         23.119 % (P0_gg_ttxg/GF10.0 [step 2])
+    Smallest fraction of time        0.665 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Virtuals> :
+    Overall fraction of time         12.344 %
+    Largest fraction of time         81.276 % (P0_gg_ttxg/GF10.0 [step 0])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 2])
+  Timing profile for <Other_tasks> :
+    Overall fraction of time         11.257 %
+    Largest fraction of time         15.376 % (P0_gg_ttxg/GF10.0 [step 2])
+    Smallest fraction of time        8.229 % (P0_gg_ttxg/GF10.0 [step 1])
+  Timing profile for <Born> :
+    Overall fraction of time         10.182 %
+    Largest fraction of time         11.690 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        1.343 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Virt_reduction> :
+    Overall fraction of time         7.228 %
+    Largest fraction of time         52.065 % (P0_gg_ttxg/GF10.0 [step 0])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 2])
+  Timing profile for <Virt_first> :
+    Overall fraction of time         4.237 %
+    Largest fraction of time         17.595 % (P0_gg_ttxg/GF10.0 [step 0])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 2])
+  Timing profile for <Counter_terms> :
+    Overall fraction of time         3.979 %
+    Largest fraction of time         4.699 % (P0_gg_ttxg/GF10.0 [step 2])
+    Smallest fraction of time        0.115 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Virt_first_excess> :
+    Overall fraction of time         3.861 %
+    Largest fraction of time         16.081 % (P0_gg_ttxg/GF10.0 [step 0])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 2])
+  Timing profile for <Integrated_CT> :
+    Overall fraction of time         2.427 %
+    Largest fraction of time         2.815 % (P0_gg_ttxg/GF10.0 [step 2])
+    Smallest fraction of time        0.221 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Applying_cuts> :
+    Overall fraction of time         1.153 %
+    Largest fraction of time         1.378 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        0.148 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Virt_first_reduction> :
+    Overall fraction of time         1.086 %
+    Largest fraction of time         4.540 % (P0_gg_ttxg/GF10.0 [step 0])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 2])
+  Timing profile for <PS_Generation> :
+    Overall fraction of time         1.030 %
+    Largest fraction of time         1.301 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        0.178 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Adding_alphas_pdf> :
+    Overall fraction of time         0.819 %
+    Largest fraction of time         0.995 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        0.172 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Write_events> :
+    Overall fraction of time         0.751 %
+    Largest fraction of time         2.025 % (P0_gg_ttxg/GF10.0 [step 2])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Sum_ident_contr> :
+    Overall fraction of time         0.656 %
+    Largest fraction of time         0.820 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        0.018 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <AlphaS_dependencies> :
+    Overall fraction of time         0.502 %
+    Largest fraction of time         0.612 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        0.078 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Nbody_prefactor> :
+    Overall fraction of time         0.421 %
+    Largest fraction of time         0.526 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        0.050 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <N1body_prefactor> :
+    Overall fraction of time         0.098 %
+    Largest fraction of time         0.118 % (P0_gg_ttxg/GF10.0 [step 1])
+    Smallest fraction of time        0.012 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Pick_unwgt> :
+    Overall fraction of time         0.001 %
+    Largest fraction of time         0.002 % (P0_gg_ttxg/GF10.0 [step 2])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 0])
+  Timing profile for <Bridge_create_delete> :
+    Overall fraction of time         0.000 %
+    Largest fraction of time         0.001 % (P0_gg_ttxg/GF10.0 [step 0])
+    Smallest fraction of time        0.000 % (P0_gg_ttxg/GF10.0 [step 2])
+  Zero time record for Delta_Pythia.
+  Zero time record for FxFx_cluster.
+  Zero time record for Reweight_scale.
+  Zero time record for Reweight_pdf.
+  Zero time record for Filling_plots.
