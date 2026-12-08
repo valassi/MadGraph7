@@ -8,7 +8,9 @@
 # or after some tests. Source this file:
 #   source vfold/unsetVfold.sh
 # This unsets:
-# - ENV_VFOLD_*: the runtime variables read by the vfold code
+# - ENV_VFOLD_*: the runtime variables read by the vfold code (including those of
+#   the SIMD virtuals, e.g. ENV_VFOLD_VIRT_MODE and ENV_VFOLD_VNINJA_BASE: these
+#   are unset too, so ENV_VFOLD_VNINJA_BASE must be set again to use vninja)
 # - ENV_VFOLDTEST_*, ENV_FVZ_*: the variables of the tests (vfold/myLaunch.sh)
 #   and of the debugging code
 # - the old names of the variables of the tests (renamed ENV_VFOLDTEST_* in

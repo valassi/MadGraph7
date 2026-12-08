@@ -100,7 +100,7 @@ VIRT_SUBROWS = ('Virt_MadLoop', 'Virt_reduction')
 
 # Step 18u: three more sub-rows of the Virtual row (parts of 'Virtuals', not in
 # the sum of the rows, never in Misc), shown after those of step 18s if all
-# columns have them: the time of the first ENV_VFOLD_VIRT_NFIRST (default 10)
+# columns have them: the time of the first ENV_VFOLD_VIRT_NFIRST (default 1)
 # virtual points of each job, its part in the reduction library, and its excess
 # over NFIRST times the mean time of the other points of the job (an estimate of
 # the initialisation of MadLoop), all summed over the jobs.
@@ -609,7 +609,7 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
                          ' (both are parts of %s, not in the sum of the rows)'
                          % (VIRT_SUBROWS[1], VIRT_SUBROWS[0], 'Virtual', 'Virtual'))
     if hasfirst and any(raws == [VIRT_TOTAL] for label, raws in rowdefs):
-        subtitles.append('%s: the first ENV_VFOLD_VIRT_NFIRST (default 10) virtual points of each job, %s: its part in the'
+        subtitles.append('%s: the first ENV_VFOLD_VIRT_NFIRST (default 1) virtual points of each job, %s: its part in the'
                          ' reduction library, %s: its excess over NFIRST times the mean of the other points of the job'
                          ' (an estimate of the initialisation of MadLoop; parts of Virtual, not in the sum)' % VIRT_FIRST)
     # Sanity check: the rows other than Total should add up to Total

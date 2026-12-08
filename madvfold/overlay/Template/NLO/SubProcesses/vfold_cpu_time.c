@@ -220,10 +220,12 @@ long long vfold_tred_ncalls_( const int* lib, const int* qp )
 /* Step 18u: the time of the first points of the virtuals in each job, to measure the initialisation of MadLoop
  * (e.g. the first point of each job is evaluated twice, see fks_singular.f). fks_singular.f calls
  * vfold_tvirt_start() and vfold_tvirt_stop() around each virtual point (inside the 'Virtuals' timer). The time of
- * the first ENV_VFOLD_VIRT_NFIRST points (default 10) is 'Virt_first', with its part in the reduction library,
+ * the first ENV_VFOLD_VIRT_NFIRST points (default 1, see below) is 'Virt_first', with its part in the reduction library,
  * 'Virt_first_reduction'. 'Virt_first_excess' estimates the extra time of these points, i.e. the time of the
  * initialisation: Virt_first minus NFIRST times the mean time of the other points of the job (0 if the job has
- * no other points). The clock is that of Virt_reduction (clock_gettime monotonic, also in modes F0/F1). */
+ * no other points). The clock is that of Virt_reduction (clock_gettime monotonic, also in modes F0/F1).
+ * Step 18w: the default of ENV_VFOLD_VIRT_NFIRST is 1 (was 10), as only the first point is slower: in p p -> t t~ j j
+ * (g g -> t t~ g g, step 18u), the first point takes ~5.8 s, and points 2 to 10 take ~0.20 s each, as all others. */
 static int vfold_tvirt_nfirst = -1;
 static long long vfold_tvirt_npoints = 0;
 static double vfold_tvirt_t0 = -1, vfold_tvirt_red0 = 0;
@@ -236,7 +238,7 @@ void vfold_tvirt_start_( void )
   if( vfold_tvirt_nfirst < 0 )
   {
     const char* env = getenv( "ENV_VFOLD_VIRT_NFIRST" );
-    vfold_tvirt_nfirst = ( env && atoi( env ) > 0 ) ? atoi( env ) : 10;
+    vfold_tvirt_nfirst = ( env && atoi( env ) > 0 ) ? atoi( env ) : 1;
   }
   vfold_tvirt_red0 = vfold_tred_sum;
   vfold_tvirt_t0 = vfold_tred_now();

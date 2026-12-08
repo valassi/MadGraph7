@@ -71,6 +71,29 @@ export ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN:-1}
 # helicity whose all-helicity-flip partner has the same |M|^2 is not computed
 # (step 16l; unset or 0, the cudacpp default, computes all good helicities)
 export CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR:-1}
+# The SIMD virtuals (steps 18d-18v, PRELIMINARY): vninja (a SIMD Ninja, built from
+# the vninja fork of Ninja) and the SIMD kernels of MadLoop. They are only enabled
+# here if ENV_VFOLD_VNINJA_BASE (the directory of libvninja_<backend>.so, which only
+# the user knows) is set from outside and ENV_VFOLD_VIRT_MODE is not set: then mode
+# VM (vninja and MadLoop kernels) if the MadLoop backend is known (ENV_VFOLD_MADLOOP_BACKEND,
+# or ENV_VFOLD_CUDACPP_BACKEND if this is avx2 or 512z: no other backend is chosen
+# here), else mode VN (vninja only), with the symmetric cache of the master integrals
+# (sym: faster, but not bit-identical to scalar Ninja, users must check their results).
+# Otherwise ENV_VFOLD_VIRT_MODE is not set: unset, the Fortran default is VS (scalar).
+# The vninja backend is ENV_VFOLD_VNINJA_BACKEND, or else ENV_VFOLD_CUDACPP_BACKEND
+# (which must then be avx2, 512y or 512z: on a GPU, set ENV_VFOLD_VNINJA_BACKEND).
+if [ "${ENV_VFOLD_VIRT_MODE}" == "" ] && [ "${ENV_VFOLD_VNINJA_BASE}" != "" ]; then
+  if [ "${ENV_VFOLD_MADLOOP_BACKEND}" != "" ] || [[ "${ENV_VFOLD_CUDACPP_BACKEND}" =~ ^(avx2|512z)$ ]]; then
+    export ENV_VFOLD_VIRT_MODE=VM
+  else
+    export ENV_VFOLD_VIRT_MODE=VN
+  fi
+fi
+if [[ "${ENV_VFOLD_VIRT_MODE}" =~ ^(VN|VM)$ ]]; then
+  export ENV_VFOLD_VNINJA_MICACHE=${ENV_VFOLD_VNINJA_MICACHE:-sym}
+fi
+# ENV_VFOLD_VIRT_NFIRST is not set here (the number of first virtual points of each
+# job timed as Virt_first, see vfold_cpu_time.c)
 unset vfold_procdir
 
 echo "MadVfold: ENV_VFOLD_* variables (these are only examples: tune them to your needs)"
@@ -87,3 +110,10 @@ echo "ENV_VFOLD_RNG_SHAREDFKS=${ENV_VFOLD_RNG_SHAREDFKS}"
 echo "ENV_VFOLD_QUIETWARN=${ENV_VFOLD_QUIETWARN}"
 echo "ENV_VFOLD_BORN_DIAGGOODHEL=${ENV_VFOLD_BORN_DIAGGOODHEL}"
 echo "CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR}"
+echo "ENV_VFOLD_VIRT_MODE=${ENV_VFOLD_VIRT_MODE}"
+echo "ENV_VFOLD_VNINJA_BASE=${ENV_VFOLD_VNINJA_BASE}"
+echo "ENV_VFOLD_VNINJA_BACKEND=${ENV_VFOLD_VNINJA_BACKEND}"
+echo "ENV_VFOLD_VNINJA_MICACHE=${ENV_VFOLD_VNINJA_MICACHE}"
+echo "ENV_VFOLD_MADLOOP_SIMD=${ENV_VFOLD_MADLOOP_SIMD}"
+echo "ENV_VFOLD_MADLOOP_BACKEND=${ENV_VFOLD_MADLOOP_BACKEND}"
+echo "ENV_VFOLD_VIRT_NFIRST=${ENV_VFOLD_VIRT_NFIRST}"
