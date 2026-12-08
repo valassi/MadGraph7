@@ -1,0 +1,67 @@
+==================== epem_bbxmummupg ====================
+runs: F1=Events/REF7/CUDA/n200f841k64g1/step18yVSS, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step18yVSCcuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step18yVNsymCcuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step18yVLCcuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step18yVMsymCcuda1024
+
+### ORCHESTRATION (bash/python of MG5aMC vs MINT2 jobs)
+- times in seconds; gridpack created in mode ?; NEVENTS=200
+- job wall times from the ajob script (birth and modification times of each channel log.txt)
+- F0/F1 Fortran timers use getrusage (process CPU time), the other modes clock_gettime (wall time)
+|-----------------------------------|------------|------------|------------|------------|------------|
+| mode                              |         F1 | C/cuda1024 | C/cuda1024 | C/cuda1024 | C/cuda1024 |
+|-----------------------------------|------------|------------|------------|------------|------------|
+| Wall (generate_events -o)         |      0.000 |      0.000 |      0.000 |      0.000 |      0.000 |
+|   before first job (python)       |          - |          - |          - |          - |          - |
+|   MINT2 jobs span                 |          - |          - |          - |          - |          - |
+|   after last job (python+polling) |          - |          - |          - |          - |          - |
+| Sum of job wall times             |          - |          - |          - |          - |          - |
+|   Fortran Total timers            |    473.887 |     93.604 |     78.620 |     79.635 |     65.397 |
+|   outside Fortran timers          |          - |          - |          - |          - |          - |
+| ncores                            |          0 |          0 |          0 |          0 |          0 |
+| Core occupancy in span            |          - |          - |          - |          - |          - |
+| Fraction outside jobs             |          - |          - |          - |          - |          - |
+| Speedup (wall) vs F1              |          - |          - |          - |          - |          - |
+|-----------------------------------|------------|------------|------------|------------|------------|
+
+==================== FORTRAN TIMERS (summed over all channels) ====================
+### vfold7cg | step18y | gridpack | NEVENTS=200 | folding=8,4,1 | kbatch=64 | bsffused=N/A | sborn=1
+- N/A: that switch does not exist in the code of this step
+- sborn 1: SBORN served from cudacpp, in mode C only
+- timers: getrusage in F1; clock_gettime in C/cuda
+- Virt_reduction: the loop reduction library of MadLoop (ml_reduction), Virt_MadLoop: the rest of Virtual (both are parts of Virtual, not in the sum of the rows)
+- Virt_first: the first ENV_VFOLD_VIRT_NFIRST (default 1) virtual points of each job, Virt_first_reduction: its part in the reduction library, Virt_first_excess: its excess over NFIRST times the mean of the other points of the job (an estimate of the initialisation of MadLoop; parts of Virtual, not in the sum)
+- virtuals: VS scalar, VN SIMD Ninja, VL SIMD MadLoop, VM SIMD Ninja and MadLoop (+sym: symmetric Ninja integral cache); virt_backend: vninja[/MadLoop]
+|----------------------|--------|--------|--------|--------|--------|
+| mode/bknd            |     F1 | C/cuda | C/cuda | C/cuda | C/cuda |
+| cudacpp_vecsize      |      - |   1024 |   1024 |   1024 |   1024 |
+| sborn_gscale         |      - |      1 |      1 |      1 |      1 |
+| ml_reduction         |  ninja |  ninja |  ninja |  ninja |  ninja |
+| born_batch_avg       |      - | 1604.6 | 1604.6 | 1604.6 | 1604.6 |
+| real_batch_avg       |      - | 3512.2 | 3512.2 | 3512.2 | 3512.2 |
+| cpu_timer            | rusage |   mono |   mono |   mono |   mono |
+| virtuals             |     VS |     VS | VN+sym |     VL | VM+sym |
+| virt_backend         |      - |      - |   avx2 |   avx2 |   avx2 |
+|----------------------|--------|--------|--------|--------|--------|
+| TOTAL                |  473.9 |   93.6 |   78.6 |   79.6 |   65.4 |
+| Born                 |   36.2 |    1.7 |    1.7 |    1.7 |    1.7 |
+| Real                 |  335.4 |    2.7 |    2.7 |    2.7 |    2.7 |
+| Virtual              |   48.4 |   49.3 |   34.4 |   35.5 |   21.0 |
+| Virt_MadLoop         |   22.1 |   23.1 |   22.6 |    9.3 |    9.2 |
+| Virt_reduction       |   26.3 |   26.3 |   11.7 |   26.2 |   11.7 |
+| Virt_first           |    0.3 |    0.3 |    0.3 |    0.2 |    0.2 |
+| Virt_first_reduction |    0.0 |    0.0 |    0.0 |    0.0 |    0.0 |
+| Virt_first_excess    |    0.2 |    0.3 |    0.3 |    0.1 |    0.1 |
+| PS_Generation        |    5.1 |    7.3 |    7.3 |    7.2 |    7.3 |
+| CT_and_MCsub         |    9.2 |    3.4 |    3.3 |    3.3 |    3.3 |
+| Nbody_prefactor      |   15.6 |   14.2 |   14.2 |   14.2 |   14.2 |
+| Bridge_crt_del       |    0.0 |    0.6 |    0.6 |    0.6 |    0.6 |
+| Misc                 |   23.9 |   14.5 |   14.5 |   14.4 |   14.6 |
+|----------------------|--------|--------|--------|--------|--------|
+
+
+### PER CHANNEL (Fortran Total [s], events, job wall time [s])
+|------------------------------------|------------|------------|------------|------------|------------|
+| mode                               |         F1 | C/cuda1024 | C/cuda1024 | C/cuda1024 | C/cuda1024 |
+|------------------------------------|------------|------------|------------|------------|------------|
+| P0_epem_bbxmummupg/GF58.0 Total    |    473.887 |     93.604 |     78.620 |     79.635 |     65.397 |
+| P0_epem_bbxmummupg/GF58.0 events   |        200 |        200 |        200 |        200 |        200 |
+| P0_epem_bbxmummupg/GF58.0 job wall |          - |          - |          - |          - |          - |
+|------------------------------------|------------|------------|------------|------------|------------|
