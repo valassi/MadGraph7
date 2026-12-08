@@ -217,6 +217,71 @@ long long vfold_tred_ncalls_( const int* lib, const int* qp )
   return vfold_tred_ncalls[*lib][*qp ? 1 : 0];
 }
 
+/* Step 18u: the time of the first points of the virtuals in each job, to measure the initialisation of MadLoop
+ * (e.g. the first point of each job is evaluated twice, see fks_singular.f). fks_singular.f calls
+ * vfold_tvirt_start() and vfold_tvirt_stop() around each virtual point (inside the 'Virtuals' timer). The time of
+ * the first ENV_VFOLD_VIRT_NFIRST points (default 10) is 'Virt_first', with its part in the reduction library,
+ * 'Virt_first_reduction'. 'Virt_first_excess' estimates the extra time of these points, i.e. the time of the
+ * initialisation: Virt_first minus NFIRST times the mean time of the other points of the job (0 if the job has
+ * no other points). The clock is that of Virt_reduction (clock_gettime monotonic, also in modes F0/F1). */
+static int vfold_tvirt_nfirst = -1;
+static long long vfold_tvirt_npoints = 0;
+static double vfold_tvirt_t0 = -1, vfold_tvirt_red0 = 0;
+static double vfold_tvirt_all = 0, vfold_tvirt_first = 0, vfold_tvirt_first_red = 0;
+static double vfold_tvirt_point1 = 0, vfold_tvirt_point1_red = 0;
+
+/* Fortran (fks_singular.f): CALL VFOLD_TVIRT_START() before each virtual point */
+void vfold_tvirt_start_( void )
+{
+  if( vfold_tvirt_nfirst < 0 )
+  {
+    const char* env = getenv( "ENV_VFOLD_VIRT_NFIRST" );
+    vfold_tvirt_nfirst = ( env && atoi( env ) > 0 ) ? atoi( env ) : 10;
+  }
+  vfold_tvirt_red0 = vfold_tred_sum;
+  vfold_tvirt_t0 = vfold_tred_now();
+}
+
+/* Fortran (fks_singular.f): CALL VFOLD_TVIRT_STOP() after each virtual point */
+void vfold_tvirt_stop_( void )
+{
+  if( vfold_tvirt_t0 < 0 ) return; /* (no start: should not happen) */
+  const double dt = vfold_tred_now() - vfold_tvirt_t0, red = vfold_tred_sum - vfold_tvirt_red0;
+  vfold_tvirt_t0 = -1;
+  vfold_tvirt_npoints++;
+  vfold_tvirt_all += dt;
+  if( vfold_tvirt_npoints == 1 )
+  {
+    vfold_tvirt_point1 = dt;
+    vfold_tvirt_point1_red = red;
+  }
+  if( vfold_tvirt_npoints <= vfold_tvirt_nfirst )
+  {
+    vfold_tvirt_first += dt;
+    vfold_tvirt_first_red += red;
+  }
+}
+
+/* Fortran (driver): what = 0 Virt_first, 1 Virt_first_reduction, 2 Virt_first_excess, 3 the first point,
+   4 its reduction part, 5 all points, 6 the number of first points, 7 the number of all points */
+double vfold_tvirt_get_( const int* what )
+{
+  const long long nf = ( vfold_tvirt_npoints < vfold_tvirt_nfirst ) ? vfold_tvirt_npoints : vfold_tvirt_nfirst;
+  const long long nrest = vfold_tvirt_npoints - nf;
+  switch( *what )
+  {
+    case 0: return vfold_tvirt_first;
+    case 1: return vfold_tvirt_first_red;
+    case 2: return nrest > 0 ? vfold_tvirt_first - nf * ( vfold_tvirt_all - vfold_tvirt_first ) / nrest : 0;
+    case 3: return vfold_tvirt_point1;
+    case 4: return vfold_tvirt_point1_red;
+    case 5: return vfold_tvirt_all;
+    case 6: return (double)nf;
+    case 7: return (double)vfold_tvirt_npoints;
+  }
+  return 0;
+}
+
 #ifndef VFOLD_NO_CPU_TIME_INTERPOSE
 /* gfortran's entry point for "call cpu_time(t)" with a real*4 t */
 void _gfortran_cpu_time_4( float* t )

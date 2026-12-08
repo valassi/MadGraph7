@@ -84,6 +84,9 @@ RESCALE_BASELINE = True
 RESCALE_BY = {
     'Virtuals': 'virt',
     'Virt_reduction': 'virt',  # step 18s
+    'Virt_first': 'virt',  # step 18u
+    'Virt_first_reduction': 'virt',  # step 18u
+    'Virt_first_excess': 'virt',  # step 18u
 }
 
 # Step 18s: sub-rows of the Virtual row, from the 'Virt_reduction' timer (the
@@ -94,6 +97,15 @@ RESCALE_BY = {
 VIRT_TOTAL = 'Virtuals'
 VIRT_REDUCTION = 'Virt_reduction'
 VIRT_SUBROWS = ('Virt_MadLoop', 'Virt_reduction')
+
+# Step 18u: three more sub-rows of the Virtual row (parts of 'Virtuals', not in
+# the sum of the rows, never in Misc), shown after those of step 18s if all
+# columns have them: the time of the first ENV_VFOLD_VIRT_NFIRST (default 10)
+# virtual points of each job, its part in the reduction library, and its excess
+# over NFIRST times the mean time of the other points of the job (an estimate of
+# the initialisation of MadLoop), all summed over the jobs.
+VIRT_FIRST = ('Virt_first', 'Virt_first_reduction', 'Virt_first_excess')
+VIRT_PARTS = set([VIRT_REDUCTION]).union(VIRT_FIRST)  # the timers that are parts of 'Virtuals'
 
 # Row definitions: (row label, list of raw labels from 'Time spent in X : ...')
 GROUPINGS = {
@@ -422,7 +434,7 @@ def _rescale_factors(cbase, cref):
 def _rescaled_times(times, factors):
     """Rescale each raw label; the new Total is the sum of the rescaled labels."""
     out = {k: v * factors[RESCALE_BY.get(k, 'novi')] for k, v in times.items() if k != 'Total'}
-    out['Total'] = sum(out.values())
+    out['Total'] = sum(v for k, v in out.items() if k not in VIRT_PARTS)  # step 18u: not the parts of Virtuals
     return out
 
 
@@ -566,7 +578,7 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
     nonzero = lambda raws: any(data[n]['times'].get(k, 0.0) for n in data for k in raws)
     rowdefs = [(label, raws) for label, raws in rowdefs
                if not (any(k in NONZERO_ROWS for k in raws) and not nonzero(raws))]
-    used = set([VIRT_REDUCTION])  # step 18s: a part of Virtuals, never in Misc
+    used = set(VIRT_PARTS)  # step 18s, 18u: parts of Virtuals, never in Misc
     for label, raws in rowdefs:
         if raws != MISC:
             dup = used.intersection(raws)
@@ -576,6 +588,7 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
     rows = []
     istot = []  # True: Total, False: a part of Total, None: a sub-row (step 18s)
     hasred = all(VIRT_REDUCTION in times[n] for n in columns)
+    hasfirst = all(VIRT_FIRST[0] in times[n] for n in columns)  # step 18u
     for label, raws in rowdefs:
         if raws == MISC:
             raws = [k for k in allraw if k not in used]
@@ -587,10 +600,18 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
             rows.append((VIRT_SUBROWS[0], [v - r for v, r in zip(rows[-1][1], red)]))
             rows.append((VIRT_SUBROWS[1], red))
             istot += [None, None]
+        if hasfirst and raws == [VIRT_TOTAL]:
+            for k in VIRT_FIRST:
+                rows.append((k, [times[n][k] for n in columns]))
+                istot.append(None)
     if hasred and any(raws == [VIRT_TOTAL] for label, raws in rowdefs):
         subtitles.append('%s: the loop reduction library of MadLoop (ml_reduction), %s: the rest of %s'
                          ' (both are parts of %s, not in the sum of the rows)'
                          % (VIRT_SUBROWS[1], VIRT_SUBROWS[0], 'Virtual', 'Virtual'))
+    if hasfirst and any(raws == [VIRT_TOTAL] for label, raws in rowdefs):
+        subtitles.append('%s: the first ENV_VFOLD_VIRT_NFIRST (default 10) virtual points of each job, %s: its part in the'
+                         ' reduction library, %s: its excess over NFIRST times the mean of the other points of the job'
+                         ' (an estimate of the initialisation of MadLoop; parts of Virtual, not in the sum)' % VIRT_FIRST)
     # Sanity check: the rows other than Total should add up to Total
     # (MG5's Other_tasks is itself the residual that closes the sum)
     for i, n in enumerate(columns):

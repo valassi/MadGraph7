@@ -468,5 +468,27 @@ contains
       ' CutTools ', nall(1,0)+nall(1,1), &
       ' other ', sum(nall)-nall(6,0)-nall(6,1)-nall(7,0)-nall(7,1)-nall(1,0)-nall(1,1), &
       ' Ninja_flushes ', vfold_tred_ncalls(-1_c_int, 0_c_int)
+    call vfold_print_tvirt
   end subroutine vfold_print_tred
+
+  ! Step 18u: the time of the first virtual points of the job (see vfold_cpu_time.c): three more timers that are
+  ! parts of 'Virtuals' (not in the sum of the timers), and the details of the first point
+  subroutine vfold_print_tvirt
+    use, intrinsic :: iso_c_binding, only: c_double, c_int
+    implicit none
+    interface
+      function vfold_tvirt_get(what) bind(c, name='vfold_tvirt_get_')
+        import :: c_double, c_int
+        integer(c_int), intent(in) :: what
+        real(c_double) :: vfold_tvirt_get
+      end function vfold_tvirt_get
+    end interface
+    write(*,*) 'Time spent in Virt_first : ', real(vfold_tvirt_get(0_c_int))
+    write(*,*) 'Time spent in Virt_first_reduction : ', real(vfold_tvirt_get(1_c_int))
+    write(*,*) 'Time spent in Virt_first_excess : ', real(vfold_tvirt_get(2_c_int))
+    write(6,'(a,i0,a,i0,a,4(a,f10.4),a)') ' MadVfold: Virt_first: ', nint(vfold_tvirt_get(6_c_int)), &
+      ' first points of ', nint(vfold_tvirt_get(7_c_int)), ' virtual points;', &
+      ' all points ', vfold_tvirt_get(5_c_int), ' s; first points ', vfold_tvirt_get(0_c_int), &
+      ' s; point 1 (evaluated twice) ', vfold_tvirt_get(3_c_int), ' s, its reduction ', vfold_tvirt_get(4_c_int), ' s'
+  end subroutine vfold_print_tvirt
 end module vfold_mode
