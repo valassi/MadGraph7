@@ -1,0 +1,528 @@
+<LesHouchesEvents version="3.0">
+<header>
+<!--
+#*********************************************************************
+#                                                                    *
+#                         MadGraph7                          *
+#                                                                    *
+#                   http://madgraph.hep.uiuc.edu                     *
+#                   http://madgraph.phys.ucl.ac.be                   *
+#                   http://amcatnlo.cern.ch                          *
+#                                                                    *
+#                     The MadGraph7 team                     *
+#                                                                    *
+#....................................................................*
+#                                                                    *
+# This file contains all the information necessary to reproduce      *
+# the events generated                                               *
+#                                                                    *
+# 1. software version                                                *
+# 2. proc_card.dat      : code generation info including model       *
+# 3. param_card.dat     : model primary parameters in the LH format  *
+# 4. run_card.dat       : running parameters (collider and cuts)     *
+#                                                                    *
+#                                                                    *
+#*********************************************************************
+-->
+<MGVersion>
+#5.0.2.1
+</MGVersion>
+<MG5ProcCard>
+#************************************************************
+#*                         MadGraph7                        *
+#*                                                          *
+#*                        ..........                        *
+#*                      @          ....                     *
+#*                    @               ...                   *
+#*                  @    M         M    .                   *
+#*                 @     MM       MM    ..                  *
+#*                 .     M  M   M  M  ..                    *
+#*                 ..    M   M M   M ..                     *
+#*                  .    M    M    M.                       *
+#*                  ...                   7777777           *
+#*                    ....                     7            *
+#*                       .................... 7             *
+#*                                           7              *
+#*                                          7               *
+#*                                                          *
+#*                                                          *
+#*         VERSION 0.2.1                 2026-09-24         *
+#*         GIT valassi_vfold7on20261127dev-25-g7d2ef41d74  vfold7dev         *
+#*                                                          *
+#*       The MadGraph7 Development Team - Find us at        *
+#*    https://server06.fynu.ucl.ac.be/projects/madgraph     *
+#*                                                          *
+#************************************************************
+#*                                                          *
+#*                Command File for MadGraph7                *
+#*                                                          *
+#*     run as ./bin/madgraph  filename                      *
+#*                                                          *
+#************************************************************
+set group_subprocesses Auto
+set ignore_six_quark_processes False
+set low_mem_multicore_nlo_generation False
+set complex_mass_scheme False
+set include_lepton_initiated_processes False
+set gauge unitary
+set loop_optimized_output True
+set loop_color_flows False
+set max_npoint_for_channel 0
+set default_unset_couplings 99
+set max_t_for_channel 99
+set zerowidth_tchannel True
+set nlo_mixed_expansion True
+set apply_flavor_grouping True
+set color_basis auto
+set merge_same_topologies True
+set merge_quartic_vertices False
+set automatic_html_opening False --no_save
+set pythia8_path ./HEPTools/pythia8 --no_save
+set mg5amc_py8_interface_path ./HEPTools/MG5aMC_PY8_interface --no_save
+set hepmc_path ./HEPTools/hepmc --no_save
+set lhapdf_py3 ./HEPTools/lhapdf6_py3/bin/lhapdf-config --no_save
+set ninja ./HEPTools/lib --no_save
+set collier ./HEPTools/collier --no_save
+generate g g > t t~ g [QCD]
+define p = g u c d s u~ c~ d~ s~
+define j = g u c d s u~ c~ d~ s~
+define l+ = e+ mu+
+define l- = e- mu-
+define vl = ve vm vt
+define vl~ = ve~ vm~ vt~
+set apply_flavor_grouping False
+output madvfold/DEV/ggttg_vfgen --vfold-with-tests
+</MG5ProcCard>
+<MGRunCard>
+#***********************************************************************
+#                        MadGraph7                             *
+#                                                                      *
+#                      run_card.dat aMC@NLO                            *
+#                                                                      *
+#  This file is used to set the parameters of the run.                 *
+#                                                                      *
+#  Some notation/conventions:                                          *
+#                                                                      *
+#   Lines starting with a hash (#) are info or comments                *
+#                                                                      *
+#   mind the format:   value    = variable     ! comment               *
+#                                                                      *
+#   Some of the values of variables can be list. These can either be   *
+#   comma or space separated.                                          *
+#                                                                      *
+#   To display additional parameter, you can use the command:          *
+#      update to_full                                                  *
+#***********************************************************************
+#
+#*******************                                                 
+# Running parameters
+#*******************                                                 
+#
+#***********************************************************************
+# Tag name for the run (one word)                                      *
+#***********************************************************************
+  tag_1     = run_tag ! name of the run 
+#***********************************************************************
+# Number of LHE events (and their normalization) and the required      *
+# (relative) accuracy on the Xsec.                                     *
+# These values are ignored for fixed order runs                        *
+#***********************************************************************
+  10 = nevents ! Number of unweighted events requested 
+ -1.0 = req_acc ! Required accuracy (-1=auto determined from nevents)
+ -1 = nevt_job! Max number of events per job in event generation. 
+                 !  (-1= no split).
+#***********************************************************************
+# Output format
+#***********************************************************************
+  -1.0 = time_of_flight ! threshold (in mm) below which the invariant lifetime is not written (-1 means not written)
+  average =  event_norm       ! average/sum/bias. Normalization of the weight in the LHEF
+#***********************************************************************
+# Number of points per integration channel (ignored for aMC@NLO runs)   *
+#***********************************************************************
+ 0.01   = req_acc_FO       ! Required accuracy (-1=ignored, and use the 
+ 	                   ! number of points and iter. below)
+# These numbers are ignored except if req_acc_FO is equal to -1
+ 5000   = npoints_FO_grid  ! number of points to setup grids
+ 4      = niters_FO_grid   ! number of iter. to setup grids
+ 10000  = npoints_FO       ! number of points to compute Xsec
+ 6      = niters_FO        ! number of iter. to compute Xsec
+# Separate integration channels for the hard real emission (0<x0<1: on,
+# -1: off). Default chosen at output from the real-emission diagrams
+ 0.05  = real_channels_x0 ! f(x)=1/(1+(x/x0)^2), x=2ki.kj/shat
+#***********************************************************************
+# Random number seed                                                   *
+#***********************************************************************
+  84100    = iseed       ! rnd seed (0=assigned automatically=default))
+#***********************************************************************
+# Collider type and energy                                             *
+#    0 = no PDF                                                        *
+#    1/-1 = proton/antiproton                                          *
+#    2 = elastic photon of proton/ion beam                             *
+#    3/-3 = electron/positron with ISR/Beamstrahlung;                  * 
+#    4/-4 = muon/antimuon with ISR/Beamstrahlung;                      * 
+#***********************************************************************
+ 1   = lpp1    ! beam 1 type (0 = no PDF)
+ 1   = lpp2    ! beam 2 type (0 = no PDF)
+ 6500.0   = ebeam1  ! beam 1 energy in GeV
+ 6500.0   = ebeam2  ! beam 2 energy in GeV
+
+#***********************************************************************
+# PDF choice: this automatically fixes also alpha_s(MZ) and its evol.  *
+# pdlabel: lhapdf = LHAPDF (installation needed) [1412.7420]           *
+#          edff = EDFF in gamma-UPC            [eq.(11) in 2207.03012] *
+#          chff = ChFF in gamma-UPC            [eq.(13) in 2207.03012] *
+#***********************************************************************
+ nn23nlo = pdlabel ! PDF set
+ 244600  = lhaid   ! If pdlabel=lhapdf, this is the lhapdf number. Only 
+              ! numbers for central PDF sets are allowed. Can be a list; 
+              ! PDF sets beyond the first are included via reweighting.
+  0	= pdfscheme ! the scheme of the input PDFs. 0->MSbar; 1->DIS
+	            ! 2->eta (leptonic); 3->beta (leptonic) 
+		    ! 4->mixed (leptonic); 6->delta (leptonic)
+                    ! if pdlabel==emela, this is set automatically
+# To see heavy ion options: type "update ion_pdf"
+#***********************************************************************
+# The following block is specific to lepton collisions (lpp=+-3)       *
+#***********************************************************************
+ True   = photons_from_lepton ! whether to include or not photons from 
+                              ! lepton ISR
+#***********************************************************************
+# Include the NLO Monte Carlo subtr. terms for the following parton    *
+# shower (HERWIG6 | HERWIGPP | PYTHIA6Q | PYTHIA6PT | PYTHIA8)         *
+# WARNING: PYTHIA6PT works only for processes without FSR!!!!          *
+#***********************************************************************
+  PYTHIA8 = parton_shower
+  1.0 = shower_scale_factor ! multiply default shower starting
+                            ! scale by this factor
+  False = MCatNLO_DELTA ! use MC@NLO-Delta matching, arXiv:2002.12716
+                        ! (only with Pythia8309 or later)
+#***********************************************************************
+# Renormalization and factorization scales                             *
+# (Default functional form for the non-fixed scales is the sum of      *
+# the transverse masses divided by two of all final state particles    * 
+# and partons. This can be changed in SubProcesses/set_scales.f or via *
+# dynamical_scale_choice option)                                       *
+#***********************************************************************
+ False    = fixed_ren_scale  ! if .true. use fixed ren scale
+ False    = fixed_fac_scale  ! if .true. use fixed fac scale
+ 91.118   = muR_ref_fixed    ! fixed ren reference scale 
+ 91.118   = muF_ref_fixed    ! fixed fact reference scale
+ -1 = dynamical_scale_choice ! Choose one (or more) of the predefined
+           ! dynamical choices. Can be a list; scale choices beyond the
+           ! first are included via reweighting
+ 1.0  = muR_over_ref  ! ratio of current muR over reference muR
+ 1.0  = muF_over_ref  ! ratio of current muF over reference muF
+ 
+#*********************************************************************** 
+# Reweight variables for scale dependence and PDF uncertainty          *
+#***********************************************************************
+ 1.0, 2.0, 0.5 = rw_rscale ! muR factors to be included by reweighting
+ 1.0, 2.0, 0.5 = rw_fscale ! muF factors to be included by reweighting
+  False = reweight_scale ! Reweight to get scale variation using the 
+            ! rw_rscale and rw_fscale factors. Should be a list of 
+            ! booleans of equal length to dynamical_scale_choice to
+            ! specify for which choice to include scale dependence.
+ False = reweight_PDF  ! Reweight to get PDF uncertainty. Should be a
+            ! list booleans of equal length to lhaid to specify for
+            !  which PDF set to include the uncertainties.
+#***********************************************************************
+# Store reweight information in the LHE file for off-line model-       *
+# parameter reweighting at NLO+PS accuracy                             *
+#***********************************************************************
+ False = store_rwgt_info ! Store info for reweighting in LHE file
+#***********************************************************************
+#  Customization of the code. List of files containing user hook function 
+#***********************************************************************
+  = custom_fcts ! List of files containing user hook function
+#***********************************************************************
+# ickkw parameter:                                                     *
+#   0: No merging                                                      *
+#   3: FxFx Merging - WARNING! Applies merging only at the hard-event  *
+#      level. After showering an MLM-type merging should be applied as *
+#      well. See http://amcatnlo.cern.ch/FxFx_merging.htm for details. *
+#   4: UNLOPS merging (with pythia8 only). No interface from within    *
+#      MadGraph7 available, but available in Pythia8.                    *
+#  -1: NNLL+NLO jet-veto computation. See arxiv:1412.8408 [hep-ph].    *
+#***********************************************************************
+ 0        = ickkw
+#***********************************************************************
+#
+#***********************************************************************
+# BW cutoff (M+/-bwcutoff*Gamma). Determines which resonances are      *
+# written in the LHE event file                                        *
+#***********************************************************************
+ 15.0  = bwcutoff
+#***********************************************************************
+# Cuts on the jets. Jet clustering is performed by FastJet.            *
+#  - If gamma_is_j, photons are also clustered with jets.              *
+#    Otherwise, they will be treated as tagged particles and photon    * 
+#    isolation will be applied. Note that photons in the real emission *
+#    will always be clustered with QCD partons.                        *
+#  - When matching to a parton shower, these generation cuts should be *
+#    considerably softer than the analysis cuts.                       *
+#  - More specific cuts can be specified in SubProcesses/cuts.f        *
+#***********************************************************************
+  1.0  = jetalgo   ! FastJet jet algorithm (1=kT, 0=C/A, -1=anti-kT)
+  0.7  = jetradius ! The radius parameter for the jet algorithm
+ 10.0  = ptj       ! Min jet transverse momentum
+ -1.0  = etaj      ! Max jet abs(pseudo-rap) (a value .lt.0 means no cut)
+ False = gamma_is_j! Wether to cluster photons as jets or not
+#***********************************************************************
+# Cuts on the charged leptons (e+, e-, mu+, mu-, tau+ and tau-)        *
+# More specific cuts can be specified in SubProcesses/cuts.f           *
+#***********************************************************************
+  0.0  = ptl     ! Min lepton transverse momentum
+ -1.0  = etal    ! Max lepton abs(pseudo-rap) (a value .lt.0 means no cut)
+  0.0  = drll    ! Min distance between opposite sign lepton pairs
+  0.0  = drll_sf ! Min distance between opp. sign same-flavor lepton pairs
+  0.0  = mll     ! Min inv. mass of all opposite sign lepton pairs
+  30.0  = mll_sf  ! Min inv. mass of all opp. sign same-flavor lepton pairs
+#***********************************************************************
+# Fermion-photon recombination parameters                              *
+# If Rphreco=0, no recombination is performed                          *
+#***********************************************************************
+ 0.1  = Rphreco  ! Minimum fermion-photon distance for recombination
+ -1.0  = etaphreco  ! Maximum abs(pseudo-rap) for photons to be recombined (a value .lt.0 means no cut)
+ False  = lepphreco  ! Recombine photons and leptons together
+ False  = quarkphreco  ! Recombine photons and quarks together
+#***********************************************************************
+# Photon-isolation cuts, according to hep-ph/9801442                   *
+# Not applied if gamma_is_j                                            *
+# When ptgmin=0, all the other parameters are ignored                  *
+# More specific cuts can be specified in SubProcesses/cuts.f           *
+#***********************************************************************
+  20.0  = ptgmin    ! Min photon transverse momentum
+  -1.0  = etagamma  ! Max photon abs(pseudo-rap)
+  0.4  = R0gamma   ! Radius of isolation code
+  1.0  = xn        ! n parameter of eq.(3.4) in hep-ph/9801442
+  1.0  = epsgamma  ! epsilon_gamma parameter of eq.(3.4) in hep-ph/9801442
+ True  = isoEM  ! isolate photons from EM energy (photons and leptons)
+#***********************************************************************
+# Cuts associated to MASSIVE particles identified by their PDG codes.  *
+# All cuts are applied to both particles and anti-particles, so use    *
+# POSITIVE PDG CODES only. Example of the syntax is {6 : 100} or       *
+# {6:100, 25:200} for multiple particles                               *
+#***********************************************************************
+  {} = pt_min_pdg ! Min pT for a massive particle
+  {} = pt_max_pdg ! Max pT for a massive particle
+  {} = mxx_min_pdg ! inv. mass for any pair of (anti)particles
+#***********************************************************************
+# Use PineAPPL to generate PDF-independent fast-interpolation grid     *
+# (https://zenodo.org/record/3992765#.X2EWy5MzbVo)                     *
+#***********************************************************************
+ False = pineappl ! PineAPPL switch 
+#***********************************************************************
+# Folding parameters for S-events to reduce the number of negatively   *
+# weighted events. Allowed values are 1, 2, 4 or 8 for each of the     *
+# three variables. Typically, folding in xi_i or y_ij results in the   *
+# largest reduction of negatively weighted events. (arXiv:2002.12716)  *
+#***********************************************************************
+  8, 4, 1 = folding ! correspond to folding in xi_i, y_ij, and phi_i
+#***********************************************************************
+</MGRunCard>
+<slha>
+######################################################################
+## PARAM_CARD AUTOMATICALLY GENERATED BY MG5 FOLLOWING UFO MODEL   ####
+######################################################################
+##                                                                  ##
+##  Width set on Auto will be computed following the information    ##
+##        present in the decay.py files of the model.               ##
+##        See  arXiv:1402.1178 for more details.                    ##
+##                                                                  ##
+######################################################################
+
+###################################
+## INFORMATION FOR MASS
+###################################
+Block mass 
+    5 4.700000e+00 # MB 
+    6 1.730000e+02 # MT 
+   15 1.777000e+00 # MTA 
+   23 9.118800e+01 # MZ 
+   25 1.250000e+02 # MH 
+## Dependent parameters, given by model restrictions.
+## Those values should be edited following the 
+## analytical expression. MG5 ignores those values 
+## but they are important for interfacing the output of MG5
+## to external programs such as Pythia.
+  1 0.000000e+00 # d : 0.0 
+  2 0.000000e+00 # u : 0.0 
+  3 0.000000e+00 # s : 0.0 
+  4 0.000000e+00 # c : 0.0 
+  11 0.000000e+00 # e- : 0.0 
+  12 0.000000e+00 # ve : 0.0 
+  13 0.000000e+00 # mu- : 0.0 
+  14 0.000000e+00 # vm : 0.0 
+  16 0.000000e+00 # vt : 0.0 
+  21 0.000000e+00 # g : 0.0 
+  22 0.000000e+00 # a : 0.0 
+  24 8.041900e+01 # w+ : cmath.sqrt(MZ__exp__2/2. + cmath.sqrt(MZ__exp__4/4. - (aEW*cmath.pi*MZ__exp__2)/(Gf*sqrt__2))) 
+
+###################################
+## INFORMATION FOR SMINPUTS
+###################################
+Block sminputs 
+    1 1.325070e+02 # aEWM1 
+    2 1.166390e-05 # Gf 
+    3 1.180000e-01 # aS (Note: this Parameter is not used if you use a PDF set) 
+
+###################################
+## INFORMATION FOR YUKAWA
+###################################
+Block yukawa 
+    5 4.700000e+00 # ymb 
+    6 1.730000e+02 # ymt 
+   15 1.777000e+00 # ymtau 
+
+###################################
+## INFORMATION FOR DECAY
+###################################
+DECAY   6 0.000000e+00 # WT 
+DECAY  23 2.441404e+00 # WZ 
+DECAY  24 2.047600e+00 # WW 
+DECAY  25 6.382339e-03 # WH 
+## Dependent parameters, given by model restrictions.
+## Those values should be edited following the 
+## analytical expression. MG5 ignores those values 
+## but they are important for interfacing the output of MG5
+## to external programs such as Pythia.
+DECAY  1 0.000000e+00 # d : 0.0 
+DECAY  2 0.000000e+00 # u : 0.0 
+DECAY  3 0.000000e+00 # s : 0.0 
+DECAY  4 0.000000e+00 # c : 0.0 
+DECAY  5 0.000000e+00 # b : 0.0 
+DECAY  11 0.000000e+00 # e- : 0.0 
+DECAY  12 0.000000e+00 # ve : 0.0 
+DECAY  13 0.000000e+00 # mu- : 0.0 
+DECAY  14 0.000000e+00 # vm : 0.0 
+DECAY  15 0.000000e+00 # ta- : 0.0 
+DECAY  16 0.000000e+00 # vt : 0.0 
+DECAY  21 0.000000e+00 # g : 0.0 
+DECAY  22 0.000000e+00 # a : 0.0 
+#===========================================================
+# QUANTUM NUMBERS OF NEW STATE(S) (NON SM PDG CODE)
+#===========================================================
+
+Block QNUMBERS 82  # gh 
+        1 0  # 3 times electric charge
+        2 1  # number of spin states (2S+1)
+        3 8  # colour rep (1: singlet, 3: triplet, 8: octet)
+        4 1  # Particle/Antiparticle distinction (0=own anti)
+</slha>
+<scalesfunctionalform>
+H_T/2 := sum_i mT(i)/2, i=final state
+H_T/2 := sum_i mT(i)/2, i=final state
+H_T/2 := sum_i mT(i)/2, i=final state
+H_T/2 := sum_i mT(i)/2, i=final state
+  </scalesfunctionalform>
+<MonteCarloMasses>
+       1   0.330000E+00
+       2   0.330000E+00
+       3   0.500000E+00
+       4   0.150000E+01
+       5   0.480000E+01
+      11   0.510999E-03
+      13   0.105658E+00
+      15   0.177682E+01
+      21   0.000000E+00
+  </MonteCarloMasses>
+</header>
+<init>
+   2212   2212 0.65000000E+04 0.65000000E+04 -1 -1   244800   244800 -4   1
+ 0.73109386E+02 0.19427000E+02 0.13693987E+03      0
+  </init>
+<event>
+  5      0 0.13693987E+03 0.13579721E+02 0.75467711E-02 0.10051620E+00
+       21 -1    0    0  503  502  0.00000000000000000E+00  0.00000000000000000E+00  0.21434784067885798E+03  0.21434784067885801E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.23296330010143856E+03  0.23296330010143856E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0  0.49213541246635302E+01  0.11949530419784318E+03 -0.71454014558608236E+02  0.22212164155772217E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  504 -0.78607711972104344E+00 -0.10656053316429680E+03  0.41237148489847549E+02  0.20732888742544077E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       21  1    1    2  504  502 -0.41352770049424867E+01 -0.12934771033546381E+02  0.11601406646180127E+02  0.17860611797133629E+02  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 1  6  2  2  3 0.12577055D+02 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  5      0 0.13693987E+03 0.16003655E+02 0.75467711E-02 0.92559333E-01
+       21 -1    0    0  503  502  0.00000000000000000E+00  0.00000000000000000E+00  0.31661341125551928E+03  0.31661341125551934E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.11746960115087171E+03  0.11746960115087172E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0  0.79292944920221782E+01  0.40165663824087240E+02  0.99822784482210096E+02  0.20388659240703535E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  504  0.80727714215270208E+01 -0.39940134814598622E+02  0.59744735849619730E+02  0.18750684645946498E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       21  1    1    2  504  502 -0.16002065913549199E+02 -0.22552900948862065E+00  0.39576289772817773E+02  0.42689573539890688E+02  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 1  6  1  1  5 0.11110065D+02 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  6      0 0.13693987E+03 0.30075725E+02 0.75467711E-02 0.10044044E+00
+       21 -1    0    0  504  502  0.00000000000000000E+00  0.00000000000000000E+00  0.10088117292359211E+04  0.10088117292359211E+04  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  505  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.56538189123851794E+02  0.56538189123851794E+02  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0  0.72828677173903742E+02  0.73641759400467876E+02  0.41016074995722352E+03  0.45704263012542839E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  502 -0.87373465498764290E+02 -0.47389137511320740E+02  0.53303816945726157E+03  0.56915599173309147E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       21  1    1    2  504  503  0.68794947534862516E+00  0.12344685836040290E+01  0.82372235732880270E+01  0.83575737723857255E+01  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21  1    1    2  505  501  0.13856838849511915E+02 -0.27487090472751156E+02  0.83739712429591862E+00  0.30793722728866811E+02  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 2  6  2  2  3 0.23597320D+03 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  5      0 0.13693987E+03 0.35041945E+02 0.75467711E-02 0.10013249E+00
+       21 -1    0    0  504  502  0.00000000000000000E+00  0.00000000000000000E+00  0.74530487125271702E+03  0.74530487125271702E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.10585135737703098E+03  0.10585135737703098E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0 -0.82786528779491789E+02  0.12868135563952526E+03  0.10832643299235195E+03  0.25510020917559069E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  502  0.10362317460977673E+03 -0.10050739419854307E+03  0.38778365939783896E+03  0.44849154406830110E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       21  1    1    2  504  503 -0.20836645830284944E+02 -0.28173961440982207E+02  0.14334342148549490E+03  0.14756447538585607E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 1  6  2  2  4 0.12032583D+02 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  5      0 0.13693987E+03 0.20729289E+03 0.75467711E-02 0.97032290E-01
+       21 -1    0    0  504  502  0.00000000000000000E+00  0.00000000000000000E+00  0.10396293013202701E+04  0.10396293013202701E+04  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.21425560493122924E+03  0.21425560493122924E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0  0.48514295111661340E+02 -0.99661100782630641E+02 -0.31446712261542501E+02  0.20785540058282675E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  502  0.15775124232396777E+03  0.79048736637515105E+02  0.10912751759359367E+03  0.27013324918432852E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       21  1    1    2  504  503 -0.20626553743562911E+03  0.20612364145115535E+02  0.74769289105698977E+03  0.77589625648434424E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 1  6  2  2  3 0.40233487D+03 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  6      0 0.13693987E+03 0.20292919E+03 0.75467711E-02 0.98568590E-01
+        1 -1    0    0  503    0  0.00000000000000000E+00  0.00000000000000000E+00  0.75795262180733607E+03  0.75795269364559590E+03  0.33000000000000002E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.19299090466691638E+03  0.19299090466691644E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0 -0.19253880764818142E+02 -0.14342991322513242E+02  0.18516265975874953E+03  0.25454006343504744E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  504  0.42939788958832501E+02 -0.23259070894707511E+03  0.29270337188632891E+03  0.41418175633163594E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+        1  1    1    2  502    0 -0.21854642627348312E+02  0.24525267508547006E+03  0.57926431856526250E+02  0.25294679371080599E+03  0.33000000000000002E+00 0.0000E+00 0.9000E+01
+       21  1    1    2  504  502 -0.18312655666660462E+01  0.16810251841182904E+01  0.29169253638815213E+02  0.29274984835023080E+02  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 2  5  1  1  5 0.85249744D+02 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  5      0 0.13693987E+03 0.14475672E+02 0.75467711E-02 0.95552496E-01
+       21 -1    0    0  503  502  0.00000000000000000E+00  0.00000000000000000E+00  0.79195586819194455E+03  0.79195586819194455E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.13529933119986674E+03  0.13529933119986674E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0  0.73286031821309933E+02 -0.25136466699990871E+03  0.28259108573358003E+03  0.42230529242737737E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  504 -0.58882695250904639E+02  0.25280999498284905E+03  0.31191127911865777E+03  0.44113230600883941E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       21  1    1    2  504  502 -0.14403336570405301E+02 -0.14453279829403358E+01  0.62154172139839986E+02  0.63817600955594578E+02  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 1  6  1  1  5 0.14557985D+02 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  5      0 0.13693987E+03 0.34249640E+02 0.75467711E-02 0.10180808E+00
+       21 -1    0    0  503  502  0.00000000000000000E+00  0.00000000000000000E+00  0.30310713330068825E+03  0.30310713330068825E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.17575179185801457E+03  0.17575179185801454E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0 -0.12678872010919139E+03  0.11382586645781505E+02  0.32328973120775245E+02  0.21720751674083343E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  504  0.96674937980801360E+02 -0.27698160337711016E+02  0.52177224311985938E+02  0.20679626315915053E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       21  1    1    2  504  502  0.30113782128390035E+02  0.16315573691929512E+02  0.42849144009912493E+02  0.54855145258718849E+02  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 1  6  2  2  1 0.13126805D+03 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  6      0 0.13693987E+03 0.17585803E+03 0.75467711E-02 0.95678539E-01
+        1 -1    0    0  504    0  0.00000000000000000E+00  0.00000000000000000E+00  0.24333891426665127E+04  0.24333891650427117E+04  0.33000000000000002E+00 0.0000E+00 0.9000E+01
+       21 -1    0    0  501  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.10548474445485880E+03  0.10548474445485869E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0  0.11097172175455686E+02 -0.15279606842386133E+03  0.92721129406107679E+02  0.24898994677381074E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  502  0.46809489323944238E+01 -0.89724124368982814E+02  0.48280956014663786E+03  0.52067878883787682E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+        1  1    1    2  502    0 -0.15614878770519439E+02  0.24249696135255883E+03  0.17459216190385937E+04  0.17627509777136947E+04  0.33000000000000002E+00 0.0000E+00 0.9000E+01
+       21  1    1    2  504  503 -0.16324233733067206E+00  0.23231440285312654E-01  0.64520896203140641E+01  0.64541961721874710E+01  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 2  0  0  0  0 0.00000000D+00 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+<event>
+  6      0 0.13693987E+03 0.15535553E+03 0.75467711E-02 0.10035215E+00
+       21 -1    0    0  504  502  0.00000000000000000E+00  0.00000000000000000E+00  0.25417761806371107E+03  0.25417761806371107E+03  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+       -4 -1    0    0    0  503  0.00000000000000000E+00  0.00000000000000000E+00 -0.38706879093819020E+03  0.38707169738738634E+03  0.15000000000000000E+01 0.0000E+00 0.9000E+01
+        6  1    1    2  501    0 -0.45444897029080536E+02  0.47954217535045750E+02 -0.32209578479095434E+02  0.18796622726219522E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -6  1    1    2    0  502 -0.43024689083951522E+02 -0.17683780998171434E+03  0.24970027827678400E+02  0.25233952762025734E+03  0.17300000000000000E+03 0.0000E+00 0.9000E+01
+       -4  1    1    2    0  501  0.88102138606855718E+02  0.12513740701276339E+03 -0.12265925555439831E+03  0.19613490366107408E+03  0.15000000000000000E+01 0.0000E+00 0.9000E+01
+       21  1    1    2  504  503  0.36744750617631050E+00  0.37461854339051870E+01 -0.29923666686637542E+01  0.48086569075708017E+01  0.00000000000000000E+00 0.0000E+00 0.9000E+01
+#aMCatNLO 2  5  2  2  4 0.51355435D+02 0.00000000D+00   0  0  0 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00 0.00000000D+00
+  </event>
+</LesHouchesEvents>

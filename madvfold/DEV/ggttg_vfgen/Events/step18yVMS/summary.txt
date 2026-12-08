@@ -1,0 +1,8 @@
+
+   --------------------------------------------------------------
+      Summary:
+      Process g g > t t~ g [QCD]
+      Run at p-p collider (6500.0 + 6500.0 GeV)
+      Number of events generated: 10
+      Total cross section: 7.311e+01 +- 1.9e+01 pb
+   --------------------------------------------------------------
