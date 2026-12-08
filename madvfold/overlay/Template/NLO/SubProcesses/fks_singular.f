@@ -7633,6 +7633,7 @@ CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
      $        .le.virtual_fraction(ichan) .and.
      $        abrv(1:3).ne.'nov').or.abrv(1:4).eq.'virt') then
             call cpu_time(tBefore)
+            call vfold_tvirt_start() ! AV (step 18u): Virt_first timers
 c AV FIX: the first call of BinothLHA uses a tighter tolerance than all
 c the others (its pole check), so the virtual of the first point would
 c depend on which point is evaluated first. Discard the result of the
@@ -7669,6 +7670,7 @@ c first call and evaluate that point again, as all other points.
      &                 /virtual_fraction(ichan)
                enddo
             endif
+            call vfold_tvirt_stop() ! AV (step 18u): Virt_first timers
             call cpu_time(tAfter)
             tOLP=tOLP+(tAfter-tBefore)
          endif

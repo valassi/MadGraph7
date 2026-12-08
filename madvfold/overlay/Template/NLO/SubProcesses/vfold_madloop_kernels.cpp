@@ -73,6 +73,12 @@
 // On other architectures (e.g. ARM), the same code is compiled for the default
 // target of the compiler, which splits the vectors into its own SIMD registers.
 //
+// Step 18u: the 256-bit and 512-bit kernels of UPDATE_WL are one template of the
+// vector type (THE KERNEL TEMPLATES at the end of this file, included in the
+// namespace of each backend; in step 18t they were two copies of the same code),
+// and comments relate each kernel to the Fortran code that it replaces (see "The
+// kernels of UPDATE_WL" and "the color algebra" below). Bit-identical to step 18t.
+//
 // THE BACKENDS (step 18t). Only two backends are supported: avx2 (namespace
 // vfold_madloop_256, compiled for AVX2: j=1,4 as two halves of 4 doubles) and
 // 512z (namespace vfold_madloop_512, compiled for AVX512F: j=1,4 as one vector
@@ -84,6 +90,7 @@
 // step 18s, 512y was silently accepted and used the avx2 kernels: the MadLoop
 // "512y" of all the runs before step 18t is avx2.)
 
+#ifndef VFOLD_MADLOOP_KERNELS_BODY
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -170,213 +177,55 @@ namespace
 #endif
 
 //----------------------------------------------------------------------------
-// The 256-bit kernels (backend avx2): j=1,4 as two halves of 4 doubles (lanes j=1,2 and j=3,4)
+// The kernels of UPDATE_WL (step 18u: one template for both backends)
 //----------------------------------------------------------------------------
+//
+// The Fortran code that the kernels replace (UPDATE_WL_<r1>_<r2> of polynomial.f, e.g. UPDATE_WL_1_1, with
+// J the SIMD lane, I=1,LCUT_SIZE, K=1,IN_SIZE, and L, M the coefficients of A and B):
+//
+//   order=0 (write_expanded_wl_updater: one line for each coefficient C of OUT, its terms by L):
+//     DO K=1,IN_SIZE
+//       OUT(J,C,I)=OUT(J,C,I)+A(K,L1,I)*B(J,M1,K)+A(K,L2,I)*B(J,M2,K)+...
+//
+//   order=1 (write_compact_wl_updater, "the computational heart of MadLoop"):
+//     DO M=0,NCB-1
+//       DO K=1,IN_SIZE
+//         IF (B(J,M,K).EQ.(0D0,0D0)) CYCLE
+//         DO L=0,NCA-1
+//           DO I=1,LCUT_SIZE
+//             OUT(J,COMB_COEF_POS(L,M),I)=OUT(J,COMB_COEF_POS(L,M),I)+A(K,L,I)*B(J,M,K)
+//
+// The kernels compute the same sums for the 4 lanes J=1,4 at once, one coefficient C of OUT at a time: the
+// plan of C (getPlan above) lists its pairs (L,M), and the terms are added in the order of the Fortran code
+// (order=0: by K, then by L; order=1: by M, then by K), in registers, and each element of OUT is stored once.
+//
+// The lanes J=1,4 of B(:,M,K) and OUT(:,C,I) are 8 consecutive doubles (re,im for each J). They are in NH
+// "parts" of V vectors: NH=2 parts of 4 doubles (J=1,2 and J=3,4) in the 256-bit kernels (backend avx2), NH=1
+// part of 8 doubles in the 512-bit kernels (backend 512z). Parts of B(:,M,K) that are all zero are skipped,
+// as the Fortran code of order=1 skips each B(J,M,K) that is zero (see the top of this file).
+//
+// The kernels are templates of the vector type V, written once for both backends at the end of this file
+// (THE KERNEL TEMPLATES), and included twice below: in namespace vfold_madloop_256 compiled for AVX2 (used
+// with V=vd4) and in namespace vfold_madloop_512 compiled for AVX512F (used with V=vd8). They are included
+// in each target region, rather than written once outside them, because g++ compiles the vector operations
+// of a function for the instruction set of that function, before inlining it (a template outside the target
+// regions would use the default instruction set of x86_64, SSE2, even when inlined into AVX2 code).
 
 VFOLD_TARGET_AVX2
 namespace vfold_madloop_256
 {
-  static inline vd4 load( const double* p ) { return *(const vd4u*)p; }
-  static inline void store( double* p, vd4 v ) { *(vd4u*)p = v; }
-  static inline vd4 bcast( double x ) { return vd4{ x, x, x, x }; }
-  // i*v for the complex numbers (re,im) of v: (-im,re)
-  static inline vd4 itimes( const vd4& v ) { return (vd4)( (vl4)VFOLD_SWAP4( v ) ^ vl4{ SIGN, 0, SIGN, 0 } ); }
-  // Is any element of v not zero? (true for NaN, as v != 0 is an unordered comparison; the results of the
-  // comparison, -1 or 0, are combined with vector shuffles and or, as extracting them one by one is slower)
-  static inline bool nonzero( const vd4& v )
-  {
-    vl4 nz = (vl4)( v != vd4{} );
-    nz = nz | VFOLD_SHUF4( nz, 2, 3, 0, 1 );
-    nz = nz | VFOLD_SHUF4( nz, 1, 0, 3, 2 );
-    return nz[0] != 0;
-  }
-
-  // One term A(k,l,i)*B(:,m,k) of OUT(:,c,i), i=1,LCUT, for the halves h of j=1,4 with bit h set in nz
-  // (at: A(k,l,1), with stride between the i; bx: half 0 of B(:,m,k), i times it, half 1, i times it)
-  template<int LCUT>
-  static inline __attribute__( ( always_inline ) ) void addTermHalves( vd4* acc0, vd4* acc1, const double* at, long stride,
-                                                                       const vd4* bx, unsigned nz )
-  {
-    if( nz == 3 ) // both halves: broadcast A once
-    {
-#pragma GCC unroll 4
-      for( int i = 0; i < LCUT; i++ )
-      {
-        const vd4 ar = bcast( at[stride * i] ), ai = bcast( at[stride * i + 1] );
-        acc0[i] = acc0[i] + ( ar * bx[0] + ai * bx[1] );
-        acc1[i] = acc1[i] + ( ar * bx[2] + ai * bx[3] );
-      }
-      return;
-    }
-    if( nz & 1 )
-#pragma GCC unroll 4
-      for( int i = 0; i < LCUT; i++ )
-        acc0[i] = acc0[i] + ( bcast( at[stride * i] ) * bx[0] + bcast( at[stride * i + 1] ) * bx[1] );
-    if( nz & 2 )
-#pragma GCC unroll 4
-      for( int i = 0; i < LCUT; i++ )
-        acc1[i] = acc1[i] + ( bcast( at[stride * i] ) * bx[2] + bcast( at[stride * i + 1] ) * bx[3] );
-  }
-
-  // For each coefficient c of OUT, the sums of its terms in the order of the Fortran code (order=0: by k, then
-  // by l; order=1: by m, then by k), in registers, for both halves of j=1,4, skipping the half vectors of B that
-  // are zero; each element of OUT is stored once
-  template<int ORDER, int LCUT>
-  static void updatePlan( const Plan& plan, int ncb, int ldb, const double* a, const double* b, int insize, double* out )
-  {
-    const long stride = 2 * W * (long)plan.lda;
-    vd4 bh[4 * W * maxb];        // [4*(k+W*m)+...]: half 0 of B(:,m,k), i times it, half 1, i times it
-    unsigned char nzh[W * maxb]; // bit h: half h of B(:,m,k) is not zero
-    for( int m = 0; m < ncb; m++ )
-      for( int k = 0; k < insize; k++ )
-      {
-        const int x = k + W * m;
-        unsigned nz = 0;
-        for( int h = 0; h < 2; h++ )
-        {
-          const vd4 bv = load( b + 2 * W * ( m + ldb * (long)k ) + 4 * h );
-          bh[4 * x + 2 * h] = bv;
-          bh[4 * x + 2 * h + 1] = itimes( bv );
-          nz |= nonzero( bv ) << h;
-        }
-        nzh[x] = nz;
-      }
-    for( int c = 0; c < plan.ncout; c++ )
-    {
-      vd4 acc0[LCUT], acc1[LCUT];
-      for( int i = 0; i < LCUT; i++ ) acc0[i] = acc1[i] = vd4{};
-      const int p0 = plan.start[c], p1 = plan.start[c + 1];
-      if( ORDER == 0 )
-      {
-        for( int k = 0; k < insize; k++ )
-          for( int p = p0; p < p1; p++ )
-          {
-            const int x = k + W * plan.m[p];
-            if( nzh[x] ) addTermHalves<LCUT>( acc0, acc1, a + 2 * ( k + W * plan.l[p] ), stride, bh + 4 * x, nzh[x] );
-          }
-      }
-      else
-      {
-        for( int p = p0; p < p1; p++ )
-          for( int k = 0; k < insize; k++ )
-          {
-            const int x = k + W * plan.m[p];
-            if( nzh[x] ) addTermHalves<LCUT>( acc0, acc1, a + 2 * ( k + W * plan.l[p] ), stride, bh + 4 * x, nzh[x] );
-          }
-      }
-      double* outc = out + 2 * W * c;
-      for( int i = 0; i < LCUT; i++ )
-      {
-        store( outc + stride * i, acc0[i] );
-        store( outc + stride * i + 4, acc1[i] );
-      }
-    }
-  }
-
-  template<int ORDER>
-  static void update( const Plan& plan, int ncb, int ldb, const double* a, int lcut, const double* b, int insize, double* out )
-  {
-    switch( lcut )
-    {
-      case 4: updatePlan<ORDER, 4>( plan, ncb, ldb, a, b, insize, out ); break;
-      case 3: updatePlan<ORDER, 3>( plan, ncb, ldb, a, b, insize, out ); break;
-      case 2: updatePlan<ORDER, 2>( plan, ncb, ldb, a, b, insize, out ); break;
-      case 1: updatePlan<ORDER, 1>( plan, ncb, ldb, a, b, insize, out ); break;
-    }
-  }
+#define VFOLD_MADLOOP_KERNELS_BODY
+#include "vfold_madloop_kernels.cpp" // THE KERNEL TEMPLATES, compiled for AVX2
+#undef VFOLD_MADLOOP_KERNELS_BODY
 }
 VFOLD_TARGET_END
-
-//----------------------------------------------------------------------------
-// The 512-bit kernels (backend 512z): j=1,4 as one vector of 8 doubles
-//----------------------------------------------------------------------------
 
 VFOLD_TARGET_AVX512F
 namespace vfold_madloop_512
 {
-  static inline vd8 load( const double* p ) { return *(const vd8u*)p; }
-  static inline void store( double* p, vd8 v ) { *(vd8u*)p = v; }
-  static inline vd8 bcast( double x ) { return vd8{ x, x, x, x, x, x, x, x }; }
-  // i*v for the complex numbers (re,im) of v: (-im,re)
-  static inline vd8 itimes( const vd8& v )
-  {
-    return (vd8)( (vl8)VFOLD_SWAP8( v ) ^ vl8{ SIGN, 0, SIGN, 0, SIGN, 0, SIGN, 0 } );
-  }
-  // Is any element of v not zero? (as for the 256-bit kernels)
-  static inline bool nonzero( const vd8& v )
-  {
-    vl8 nz = (vl8)( v != vd8{} );
-    nz = nz | VFOLD_SHUF8( nz, 4, 5, 6, 7, 0, 1, 2, 3 );
-    nz = nz | VFOLD_SHUF8( nz, 2, 3, 0, 1, 6, 7, 4, 5 );
-    nz = nz | VFOLD_SHUF8( nz, 1, 0, 3, 2, 5, 4, 7, 6 );
-    return nz[0] != 0;
-  }
-
-  // One term A(k,l,i)*B(:,m,k) of OUT(:,c,i), i=1,LCUT (at: A(k,l,1), with stride between the i; bx: B(:,m,k),
-  // i times it)
-  template<int LCUT>
-  static inline __attribute__( ( always_inline ) ) void addTerm( vd8* acc, const double* at, long stride, const vd8* bx )
-  {
-#pragma GCC unroll 4
-    for( int i = 0; i < LCUT; i++ )
-      acc[i] = acc[i] + ( bcast( at[stride * i] ) * bx[0] + bcast( at[stride * i + 1] ) * bx[1] );
-  }
-
-  // As in the 256-bit kernels, with one vector for j=1,4 (and skipping the vectors of B that are zero)
-  template<int ORDER, int LCUT>
-  static void updatePlan( const Plan& plan, int ncb, int ldb, const double* a, const double* b, int insize, double* out )
-  {
-    const long stride = 2 * W * (long)plan.lda;
-    vd8 bb[2 * W * maxb];       // [2*(k+W*m)]: B(:,m,k), i times it
-    unsigned char nz[W * maxb]; // B(:,m,k) is not zero
-    for( int m = 0; m < ncb; m++ )
-      for( int k = 0; k < insize; k++ )
-      {
-        const int x = k + W * m;
-        const vd8 bv = load( b + 2 * W * ( m + ldb * (long)k ) );
-        bb[2 * x] = bv;
-        bb[2 * x + 1] = itimes( bv );
-        nz[x] = nonzero( bv );
-      }
-    for( int c = 0; c < plan.ncout; c++ )
-    {
-      vd8 acc[LCUT];
-      for( int i = 0; i < LCUT; i++ ) acc[i] = vd8{};
-      const int p0 = plan.start[c], p1 = plan.start[c + 1];
-      if( ORDER == 0 )
-      {
-        for( int k = 0; k < insize; k++ )
-          for( int p = p0; p < p1; p++ )
-          {
-            const int x = k + W * plan.m[p];
-            if( nz[x] ) addTerm<LCUT>( acc, a + 2 * ( k + W * plan.l[p] ), stride, bb + 2 * x );
-          }
-      }
-      else
-      {
-        for( int p = p0; p < p1; p++ )
-          for( int k = 0; k < insize; k++ )
-          {
-            const int x = k + W * plan.m[p];
-            if( nz[x] ) addTerm<LCUT>( acc, a + 2 * ( k + W * plan.l[p] ), stride, bb + 2 * x );
-          }
-      }
-      double* outc = out + 2 * W * c;
-      for( int i = 0; i < LCUT; i++ ) store( outc + stride * i, acc[i] );
-    }
-  }
-
-  template<int ORDER>
-  static void update( const Plan& plan, int ncb, int ldb, const double* a, int lcut, const double* b, int insize, double* out )
-  {
-    switch( lcut )
-    {
-      case 4: updatePlan<ORDER, 4>( plan, ncb, ldb, a, b, insize, out ); break;
-      case 3: updatePlan<ORDER, 3>( plan, ncb, ldb, a, b, insize, out ); break;
-      case 2: updatePlan<ORDER, 2>( plan, ncb, ldb, a, b, insize, out ); break;
-      case 1: updatePlan<ORDER, 1>( plan, ncb, ldb, a, b, insize, out ); break;
-    }
-  }
+#define VFOLD_MADLOOP_KERNELS_BODY
+#include "vfold_madloop_kernels.cpp" // THE KERNEL TEMPLATES, compiled for AVX512F
+#undef VFOLD_MADLOOP_KERNELS_BODY
 }
 VFOLD_TARGET_END
 
@@ -523,16 +372,16 @@ extern "C"
     if( simdMode() == 2 )
     {
       if( *order == 0 )
-        vfold_madloop_512::update<0>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
+        vfold_madloop_512::update<vd8, 0>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
       else
-        vfold_madloop_512::update<1>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
+        vfold_madloop_512::update<vd8, 1>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
     }
     else
     {
       if( *order == 0 )
-        vfold_madloop_256::update<0>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
+        vfold_madloop_256::update<vd4, 0>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
       else
-        vfold_madloop_256::update<1>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
+        vfold_madloop_256::update<vd4, 1>( plan, *ncb, *ldb, a, *lcut, b, *insize, out );
     }
   }
 }
@@ -601,7 +450,14 @@ namespace vfold_madloop_color
     return *c;
   }
 
-  // CONST(so) = sum_j CF(i,j)*conj(AMP(j)) over the j with BORNSO(j)=so, for all unique rows i (if AMP has changed)
+  // CONST(so) = sum_j CF(i,j)*conj(AMP(j)) over the j with BORNSO(j)=so, for all unique rows i (if AMP has changed).
+  // The Fortran code that this replaces (CREATE_LOOP_COEFS of polynomial.f, for the row I=COLOR_ID):
+  //   DO J=1,NBORNAMPS
+  //     CFTOT=CMPLX(CF_N(I,J)/(ONE*ABS(CF_D(I,J))),ZERO,KIND=8)
+  //     IF(CF_D(I,J).LT.0) CFTOT=CFTOT*IMAG1
+  //     CONST(ML5SOINDEX_FOR_BORN_AMP(J))=CONST(ML5SOINDEX_FOR_BORN_AMP(J))+CFTOT*CONJG(AMP(J))
+  // Here CFTOT is (xr,xi) of getColor, and the sums are computed once for the unique rows of CF, as many loops
+  // have the same COLOR_ID or the same row of CF.
   void bornConstants( Color& c, int nso, const double* amp, const int* bornso, int id, double* out )
   {
     const size_t nb = 2 * (size_t)c.nborn;
@@ -641,7 +497,21 @@ namespace vfold_madloop_color
   }
   static inline vd4 bcast( double x ) { return vd4{ x, x, x, x }; }
 
-  // The lanes are the components (0,K=1,2,3) of ANS(*,so): the Born component 0 is computed but not stored
+  // The lanes are the components (0,K=1,2,3) of ANS(*,so): the Born component 0 is computed but not stored.
+  // The Fortran code that this replaces (SLOOPMATRIX of loop_matrix.f, the CT x Born sum of one helicity):
+  //   DO J=1,NBORNAMPS
+  //     CTEMP = 2.0D0*HEL_MULT*DCONJG(AMP(J))
+  //     DO I=1,NCTAMPS
+  //       CFTOT=DCMPLX(CF_N(I,J)/DBLE(ABS(CF_D(I,J))),0.0D0)
+  //       IF(CF_D(I,J).LT.0) CFTOT=CFTOT*IMAG1
+  //       ITEMP = ML5SQSOINDEX(ML5SOINDEX_FOR_LOOP_AMP(I),ML5SOINDEX_FOR_BORN_AMP(J))
+  //       IF (.NOT.FILTER_SO.OR.SQSO_TARGET.EQ.ITEMP) THEN
+  //         DO K=1,3
+  //           TEMP2 = DBLE(CFTOT*AMPL(K,I)*CTEMP)
+  //           ANS(K,ITEMP)=ANS(K,ITEMP)+TEMP2
+  //           ANS(K,0)=ANS(K,0)+TEMP2
+  // Here CFTOT is (vr,vi), AMPL(K,I) is (ar,ai) in lane K, CTEMP is (cr,ci), and TEMP2 = pr*cr-pi*ci with
+  // (pr,pi) = CFTOT*AMPL(K,I), as in Fortran; the CT amplitudes AMPL(:,I) that are all zero are skipped.
   void ctSum( const Color& c, int nct, const double* ampl, const double* amp, int helmult, int nso, const int* loopso,
               const int* bornso, const int* sqso, int target, double* ans )
   {
@@ -724,3 +594,163 @@ extern "C"
     ctSum( getColor( cfn, cfd, *nrows, *nborn ), *nct, ampl, amp, *helmult, *nso, loopso, bornso, sqso, *target, ans );
   }
 }
+
+#else // VFOLD_MADLOOP_KERNELS_BODY
+
+//----------------------------------------------------------------------------
+// THE KERNEL TEMPLATES (step 18u), included above in namespaces vfold_madloop_256 (AVX2) and vfold_madloop_512
+// (AVX512F); V is vd4 (256-bit kernels, backend avx2) or vd8 (512-bit kernels, backend 512z)
+//----------------------------------------------------------------------------
+
+// For each vector type: the unaligned vector, to load and store at any address of a double array
+template<class V>
+struct VT;
+template<>
+struct VT<vd4>
+{
+  typedef vd4u U;
+};
+template<>
+struct VT<vd8>
+{
+  typedef vd8u U;
+};
+template<class V>
+constexpr int NH = 8 * sizeof( double ) / sizeof( V ); // the parts of J=1,4: 2 (vd4) or 1 (vd8)
+
+template<class V>
+static inline __attribute__( ( always_inline ) ) V load( const double* p ) { return *(const typename VT<V>::U*)p; }
+template<class V>
+static inline __attribute__( ( always_inline ) ) void store( double* p, const V& v ) { *(typename VT<V>::U*)p = v; }
+template<class V>
+static inline __attribute__( ( always_inline ) ) V bcast( double x )
+{
+  if constexpr( NH<V> == 2 )
+    return vd4{ x, x, x, x };
+  else
+    return vd8{ x, x, x, x, x, x, x, x };
+}
+
+// i*v for the complex numbers (re,im) of v: (-im,re)
+template<class V>
+static inline __attribute__( ( always_inline ) ) V itimes( const V& v )
+{
+  if constexpr( NH<V> == 2 )
+    return (vd4)( (vl4)VFOLD_SWAP4( v ) ^ vl4{ SIGN, 0, SIGN, 0 } );
+  else
+    return (vd8)( (vl8)VFOLD_SWAP8( v ) ^ vl8{ SIGN, 0, SIGN, 0, SIGN, 0, SIGN, 0 } );
+}
+
+// Is any element of v not zero? (true for NaN, as v != 0 is an unordered comparison; the results of the
+// comparison, -1 or 0, are combined with vector shuffles and or, as extracting them one by one is slower)
+template<class V>
+static inline __attribute__( ( always_inline ) ) bool nonzero( const V& v )
+{
+  if constexpr( NH<V> == 2 )
+  {
+    vl4 nz = (vl4)( v != vd4{} );
+    nz = nz | VFOLD_SHUF4( nz, 2, 3, 0, 1 );
+    nz = nz | VFOLD_SHUF4( nz, 1, 0, 3, 2 );
+    return nz[0] != 0;
+  }
+  else
+  {
+    vl8 nz = (vl8)( v != vd8{} );
+    nz = nz | VFOLD_SHUF8( nz, 4, 5, 6, 7, 0, 1, 2, 3 );
+    nz = nz | VFOLD_SHUF8( nz, 2, 3, 0, 1, 6, 7, 4, 5 );
+    nz = nz | VFOLD_SHUF8( nz, 1, 0, 3, 2, 5, 4, 7, 6 );
+    return nz[0] != 0;
+  }
+}
+
+// One term A(K,L,I)*B(:,M,K) of OUT(:,C,I), I=1,LCUT, for the parts h of J=1,4 with bit h set in nz.
+// at: A(K,L,1) (the next I at +stride); bx: for each part h, B(:,M,K) and i*B(:,M,K) (computed once for each
+// B, see below). Each product is A*B = ar*B + ai*(i*B), with ar and ai broadcast (see the top of this file).
+template<class V, int LCUT>
+static inline __attribute__( ( always_inline ) ) void addTerm( V ( &acc )[LCUT][NH<V>], const double* at, long stride, const V* bx, unsigned nz )
+{
+  if( nz == ( 1u << NH<V> ) - 1 ) // all parts: broadcast A once
+  {
+#pragma GCC unroll 4
+    for( int i = 0; i < LCUT; i++ )
+    {
+      const V ar = bcast<V>( at[stride * i] ), ai = bcast<V>( at[stride * i + 1] );
+      for( int h = 0; h < NH<V>; h++ ) acc[i][h] = acc[i][h] + ( ar * bx[2 * h] + ai * bx[2 * h + 1] );
+    }
+    return;
+  }
+  if constexpr( NH<V> > 1 ) // some parts only (256-bit kernels: one half of J=1,4 is zero, e.g. massless fermions)
+    for( int h = 0; h < NH<V>; h++ )
+      if( nz & ( 1u << h ) )
+#pragma GCC unroll 4
+        for( int i = 0; i < LCUT; i++ )
+          acc[i][h] = acc[i][h] + ( bcast<V>( at[stride * i] ) * bx[2 * h] + bcast<V>( at[stride * i + 1] ) * bx[2 * h + 1] );
+}
+
+// All the coefficients C of OUT (a, b, out: A(1,0,1), B(1,0,1), OUT(1,0,1); insize: IN_SIZE)
+template<class V, int ORDER, int LCUT>
+static void updatePlan( const Plan& plan, int ncb, int ldb, const double* a, const double* b, int insize, double* out )
+{
+  constexpr int nh = NH<V>, nd = 8 / nh; // the parts of J=1,4, and the doubles in each
+  const long stride = 2 * W * (long)plan.lda; // from OUT(1,C,I) to OUT(1,C,I+1), and the same for A
+  // For each B(:,M,K) (x=K-1+W*M): its parts, and i times each of them [2*(nh*x+h)+0,1]; bit h of nz[x]: part h
+  // is not zero
+  V bx[2 * nh * W * maxb];
+  unsigned char nz[W * maxb];
+  for( int m = 0; m < ncb; m++ )
+    for( int k = 0; k < insize; k++ )
+    {
+      const int x = k + W * m;
+      unsigned nzx = 0;
+      for( int h = 0; h < nh; h++ )
+      {
+        const V bv = load<V>( b + 2 * W * ( m + ldb * (long)k ) + nd * h );
+        bx[2 * ( nh * x + h )] = bv;
+        bx[2 * ( nh * x + h ) + 1] = itimes( bv );
+        nzx |= nonzero( bv ) << h;
+      }
+      nz[x] = nzx;
+    }
+  for( int c = 0; c < plan.ncout; c++ )
+  {
+    V acc[LCUT][nh]; // OUT(:,C,I), I=1,LCUT
+    for( int i = 0; i < LCUT; i++ )
+      for( int h = 0; h < nh; h++ ) acc[i][h] = V{};
+    const int p0 = plan.start[c], p1 = plan.start[c + 1];
+    if( ORDER == 0 ) // as in Fortran: by K, then by L
+    {
+      for( int k = 0; k < insize; k++ )
+        for( int p = p0; p < p1; p++ )
+        {
+          const int x = k + W * plan.m[p];
+          if( nz[x] ) addTerm<V, LCUT>( acc, a + 2 * ( k + W * plan.l[p] ), stride, bx + 2 * nh * x, nz[x] );
+        }
+    }
+    else // as in Fortran: by M, then by K (the plan lists the pairs (L,M) of C by M)
+    {
+      for( int p = p0; p < p1; p++ )
+        for( int k = 0; k < insize; k++ )
+        {
+          const int x = k + W * plan.m[p];
+          if( nz[x] ) addTerm<V, LCUT>( acc, a + 2 * ( k + W * plan.l[p] ), stride, bx + 2 * nh * x, nz[x] );
+        }
+    }
+    double* outc = out + 2 * W * c;
+    for( int i = 0; i < LCUT; i++ )
+      for( int h = 0; h < nh; h++ ) store<V>( outc + stride * i + nd * h, acc[i][h] );
+  }
+}
+
+template<class V, int ORDER>
+static void update( const Plan& plan, int ncb, int ldb, const double* a, int lcut, const double* b, int insize, double* out )
+{
+  switch( lcut )
+  {
+    case 4: updatePlan<V, ORDER, 4>( plan, ncb, ldb, a, b, insize, out ); break;
+    case 3: updatePlan<V, ORDER, 3>( plan, ncb, ldb, a, b, insize, out ); break;
+    case 2: updatePlan<V, ORDER, 2>( plan, ncb, ldb, a, b, insize, out ); break;
+    case 1: updatePlan<V, ORDER, 1>( plan, ncb, ldb, a, b, insize, out ); break;
+  }
+}
+
+#endif // VFOLD_MADLOOP_KERNELS_BODY
