@@ -56,7 +56,10 @@ printed, for single-core runs in several modes of the virtuals (VS, VN, VL,
 VM): a header row with the mode of the virtuals of each column, the Virtual
 row split into MadLoop and reduction (with --first, each followed by its part
 in the first virtual point of each job), and the options --outside, --batches,
---bridge, --init, --titleshift and --colsep (see --help).
+--bridge, --init, --nbody, --split-other, --titleshift and --colsep (see --help). Step 18y:
+-f virt also accepts runs of vfold/myLaunch.sh -o (MINT2 from the test grids,
+e.g. the eemumubbg runs of Events/REF7/test_18y_*.sh), which have no
+jobtimes.txt: their table has no WALL TOTAL and no rows outside Fortran.
 """
 
 import argparse
@@ -558,19 +561,26 @@ def virt_table(runs, args):
         while name in data:
             name += "'"
         data[name] = r
-    table = mtt.build_table(data, 'gridpack', 'default', rescale=False, isTex=True)
+    orch = [_orchestration(r) for r in runs]
+    # Step 18y: runs of vfold/myLaunch.sh -o (no jobtimes.txt, no GRIDPACK_NCORES) have no wall time rows
+    nowall = all(o is None for o in orch) and all(r['ncores'] == 0 for r in runs)
+    if not nowall and ( any(o is None for o in orch) or any(r['ncores'] != 1 for r in runs) ):
+        sys.exit('ERROR! -f virt: this layout is for single-core gridpack runs with jobtimes.txt'
+                 ' or for runs of vfold/myLaunch.sh -o (not a mix of the two)')
+    if nowall and args.outside != 'split':
+        sys.exit('ERROR! --outside: runs of vfold/myLaunch.sh -o have no time outside Fortran')
+    table = mtt.build_table(data, 'gridpack' if not nowall else '', 'default', rescale=False, isTex=True)
     rows = dict(table['rows'])
     ncol = len(runs)
     get = lambda k: rows.get(k, [0.0] * ncol)
     add = lambda *ks: [sum(v) for v in zip(*[get(k) for k in ks])]
-    orch = [_orchestration(r) for r in runs]
-    if any(o is None for o in orch) or any(r['ncores'] != 1 for r in runs):
-        sys.exit('ERROR! -f virt: this layout is for single-core runs with jobtimes.txt')
     # The rows
-    bridge = args.bridge == 'yes' or ( args.bridge == 'auto' and max(get('Bridge_crt_del')) > 1.0 )
-    other = ['PS_Generation', 'Nbody_prefactor', 'Misc'] + ([] if bridge else ['Bridge_crt_del'])
-    out = [('WALL TOTAL', [o['wall'] for o in orch], 0, None),
-           ('FORTRAN TOTAL', get('TOTAL'), 0, None),
+    if args.split_other and args.bridge == 'no':
+        sys.exit('ERROR! --split-other: Bridge_crt_del is always a row of its own (--bridge no is not allowed)')
+    bridge = args.split_other or args.bridge == 'yes' or ( args.bridge == 'auto' and max(get('Bridge_crt_del')) > 1.0 )
+    other = ['PS_Generation'] + ([] if args.nbody else ['Nbody_prefactor']) + ['Misc'] + ([] if bridge else ['Bridge_crt_del'])
+    out = ([('WALL TOTAL', [o['wall'] for o in orch], 0, None)] if not nowall else []) + \
+          [('FORTRAN TOTAL', get('TOTAL'), 0, None),
            ('Born', get('Born'), 1, None),
            ('Real', get('Real'), 1, None),
            ('Virtual', get('Virtuals' if 'Virtuals' in rows else 'Virtual'), 1, None)]
@@ -612,8 +622,15 @@ def virt_table(runs, args):
     out += [('CT\\_and\\_MCsub', get('CT_and_MCsub'), 1, None)]
     if bridge:
         out += [('Bridge\\_crt\\_del', get('Bridge_crt_del'), 1, None)]
-    out += [('Other', add(*other), 1, None)]
-    if args.outside == 'merged':
+    if args.split_other:  # step 18y: no Other row, each of its timers as a row of its own
+        out += [(_virt_esc(k), get(k), 1, None) for k in ('PS_Generation', 'Nbody_prefactor', 'Misc')]
+    else:
+        if args.nbody:  # step 18y
+            out += [('Nbody\\_prefactor', get('Nbody_prefactor'), 1, None)]
+        out += [('Other', add(*other), 1, None)]
+    if nowall:
+        pass
+    elif args.outside == 'merged':
         out += [('Outside Fortran', [o['wall'] - o['fortran'] for o in orch], 0, None)]
     else:
         out += [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch], 0, None),
@@ -621,6 +638,7 @@ def virt_table(runs, args):
     # Check that the rows add up (FORTRAN TOTAL = level-1 rows; WALL = FORTRAN TOTAL + the level-0 rows after it;
     # Virtual = MadLoop + reduction)
     labels = [o[0] for o in out]
+    ift = labels.index('FORTRAN TOTAL')
     for j in range(ncol):
         if 'MadLoop' in labels:
             iv = labels.index('Virtual')
@@ -628,8 +646,10 @@ def virt_table(runs, args):
             if abs(sub - out[iv][1][j]) > 1e-3 * max(1.0, out[iv][1][j]):
                 sys.stderr.write('WARNING! column %d: MadLoop + reduction = %.3f but Virtual is %.3f\n' % (j + 1, sub, out[iv][1][j]))
         parts = sum(v[j] for label, v, lev, st in out if lev == 1)
-        if abs(parts - out[1][1][j]) > 1e-3 * max(1.0, out[1][1][j]):
-            sys.stderr.write('WARNING! column %d: the rows sum to %.3f but FORTRAN TOTAL is %.3f\n' % (j + 1, parts, out[1][1][j]))
+        if abs(parts - out[ift][1][j]) > 1e-3 * max(1.0, out[ift][1][j]):
+            sys.stderr.write('WARNING! column %d: the rows sum to %.3f but FORTRAN TOTAL is %.3f\n' % (j + 1, parts, out[ift][1][j]))
+        if nowall:
+            continue
         outside = sum(v[j] for label, v, lev, st in out[2:] if lev == 0)
         if abs(out[1][1][j] + outside - out[0][1][j]) > 1e-3 * max(1.0, out[0][1][j]):
             sys.stderr.write('WARNING! column %d: FORTRAN TOTAL + the time outside Fortran != WALL TOTAL\n' % (j + 1))
@@ -639,7 +659,7 @@ def virt_table(runs, args):
     nbs = sorted(set(nb for v, nb, mb in vl if nb))
     mbs = sorted(set(mb for v, nb, mb in vl if mb))
     # The title and subtitles
-    title = _process_name(runs) + ' | ' + (args.step + ' | ' if args.step else '') + table['title']
+    title = _process_name(runs) + ' | ' + (args.step + ' | ' if args.step else '') + table['title'].lstrip(' |')
     title = _virt_esc(title)
     if args.branch:
         title = r'\underline{%s} $|$ %s' % (_virt_esc(args.branch), title)
@@ -649,9 +669,12 @@ def virt_table(runs, args):
             % ('/'.join(nbs) if nbs else 'SIMD', '/'.join(mbs) if mbs else 'SIMD')]
     if args.first:
         subs.append('(1st virtual point): the part of virtual point 1 of each job, included in MadLoop and reduction')
-    subs.append(('init: excess time of the first virtual points of each job (a part of Virtual); ' if args.init else '')
-                + 'Other: ' + ' + '.join(_virt_esc(k) for k in other)
-                + ('; Outside Fortran: Job start/exit + Python outside jobs' if args.outside == 'merged' else ''))
+    sub = '; '.join(x for x in (
+        'init: excess time of the first virtual points of each job (a part of Virtual)' if args.init else '',
+        'Other: ' + ' + '.join(_virt_esc(k) for k in other) if not args.split_other else '',
+        'Outside Fortran: Job start/exit + Python outside jobs' if args.outside == 'merged' else '') if x)
+    if sub:
+        subs.append(sub)
     # The MINT2 jobs, kpoints and events (the same in all columns, else a warning) and optionally the batches of mode C
     c = runs[-1]['counters']
     key = lambda c: (c['ncand'], c['cand_virt'], c['cand_novi'], c['ev_virt'], c['ev_novi'] + c['ev_born'])
@@ -718,6 +741,9 @@ def main():
     ap.add_argument('--bridge', choices=['auto', 'yes', 'no'], default='auto',
                     help='-f virt: Bridge_crt_del as a row of its own (auto: if above 1 s in any column)')
     ap.add_argument('--init', action='store_true', help='-f virt: add the row init (Virt_first_excess) under Virtual')
+    ap.add_argument('--nbody', action='store_true', help='-f virt: Nbody_prefactor as a row of its own, not in Other (step 18y)')
+    ap.add_argument('--split-other', action='store_true',
+                    help='-f virt: no Other row, PS_Generation, Nbody_prefactor, Misc and Bridge_crt_del as rows of their own (step 18y)')
     ap.add_argument('--titleshift', type=float, default=0.0,
                     help='-f virt: the title and subtitles start this many cm left of the table (default 0)')
     ap.add_argument('--colsep', type=float, default=1.0, help='-f virt: space between columns in em (default 1.0)')
@@ -726,8 +752,8 @@ def main():
         if val is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]*', val):
             sys.exit('ERROR! invalid %s (letters, digits, dots, dashes, underscores, slashes): %s' % (opt, val))
     if args.format != 'virt' and ( args.first or args.outside != 'split' or args.batches or args.bridge != 'auto'
-                                   or args.init or args.titleshift or args.colsep != 1.0 ):
-        sys.exit('ERROR! --first, --outside, --batches, --bridge, --init, --titleshift and --colsep need -f virt')
+                                   or args.init or args.nbody or args.split_other or args.titleshift or args.colsep != 1.0 ):
+        sys.exit('ERROR! --first, --outside, --batches, --bridge, --init, --nbody, --split-other, --titleshift and --colsep need -f virt')
     runs = [read_run(d.rstrip('/')) for d in args.rundirs]
     if args.format == 'virt':
         sys.stdout.write(virt_table(runs, args))
