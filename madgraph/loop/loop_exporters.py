@@ -1457,10 +1457,6 @@ p= [[None,]*4]*%d"""%len(curr_proc.get('legs'))
                      'RES(%d)=NORMALIZATION*RES(%d)'%(i,i) for i in range(1,4)])
         
         file = open(os.path.join(self.template_dir,'CT_interface.inc')).read()  
-        # MadVfold: the vfold version of the file (step 18b)
-        if self.opt.get('vfold'):
-            from madvfold.python import vfold_codegen
-            file = vfold_codegen.overlay_text(self.opt, os.path.join('madgraph','iolibs','template_files',os.path.basename(self.template_dir),'CT_interface.inc'), file)
 
         file = file % replace_dict
         files.append(file)
@@ -1546,10 +1542,6 @@ p= [[None,]*4]*%d"""%len(curr_proc.get('legs'))
             
             file = open(os.path.join(self.template_dir,\
                                              'helas_loop_amplitude.inc')).read()
-            # MadVfold: time the reduction library (step 18s)
-            if self.opt.get('vfold'):
-                from madvfold.python import vfold_codegen
-                file = vfold_codegen.madloop_loop_amplitude(self.opt, file)
             file = misc.apply_template(file, replace_dict)
             files.append(file)
         
@@ -2431,10 +2423,6 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
         replace_dict=copy.copy(matrix_element.rep_dict)
             
         file = open(os.path.join(self.template_dir,'COLLIER_interface.inc')).read()
-        # MadVfold: clear the COLLIER cache only if needed (step 18k)
-        if self.opt.get('vfold'):
-            from madvfold.python import vfold_codegen
-            file = vfold_codegen.madloop_collier_interface(self.opt, file)
  
         FPR = q_polynomial.FortranPolynomialRoutines(replace_dict['maxrank'],\
                                                     coef_format=replace_dict['complex_dp_format'],\
@@ -2544,10 +2532,6 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
         replace_dict['zero_def'] = '0.0d0'
         replace_dict['one_def'] = '1.0d0'
         dp_routine = dp_routine % replace_dict 
-        # MadVfold: SIMD color algebra (step 18j)
-        if self.opt.get('vfold'):
-            from madvfold.python import vfold_codegen
-            dp_routine = vfold_codegen.madloop_create_coefs(self.opt, dp_routine)
         # The quadruple precision version of the basic polynomial routines
         replace_dict['complex_format'] = replace_dict['complex_mp_format']
         replace_dict['real_format'] = replace_dict['real_mp_format']
@@ -2592,13 +2576,8 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
                 # If any of the rank is 0, or if they are both equal to 1, 
                 # then we are better off using the full expanded polynomial, 
                 # and let the compiler optimize it.
-                updater = poly_writer.write_expanded_wl_updater(\
-                                                     wl_update[0],wl_update[1])
-                # MadVfold: SIMD kernels (step 18g)
-                if self.opt.get('vfold'):
-                    from madvfold.python import vfold_codegen
-                    updater = vfold_codegen.madloop_updater(self.opt, updater, wl_update[0], wl_update[1], 0)
-                subroutines.append(updater)
+                subroutines.append(poly_writer.write_expanded_wl_updater(\
+                                                     wl_update[0],wl_update[1]))
                 subroutines.append(mp_poly_writer.write_expanded_wl_updater(\
                                                      wl_update[0],wl_update[1]))
             elif wl_update[0] >= wl_update[1]:
@@ -2606,13 +2585,8 @@ class LoopProcessOptimizedExporterFortranSA(LoopProcessExporterFortranSA):
                 # over the vertex coefficients first. The smallest product for
                 # which the routines below could be used is then 
                 # loop_rank_2 x vertex_rank_1
-                updater = poly_writer.write_compact_wl_updater(\
-                  wl_update[0],wl_update[1],loop_over_vertex_coefs_first=True)
-                # MadVfold: SIMD kernels (step 18g)
-                if self.opt.get('vfold'):
-                    from madvfold.python import vfold_codegen
-                    updater = vfold_codegen.madloop_updater(self.opt, updater, wl_update[0], wl_update[1], 1)
-                subroutines.append(updater)
+                subroutines.append(poly_writer.write_compact_wl_updater(\
+                  wl_update[0],wl_update[1],loop_over_vertex_coefs_first=True))
                 subroutines.append(mp_poly_writer.write_compact_wl_updater(\
                   wl_update[0],wl_update[1],loop_over_vertex_coefs_first=True))
             else:
@@ -3154,10 +3128,6 @@ PARAMETER (NSQUAREDSO=%d)"""%matrix_element.rep_dict['nSquaredSO'])
         
         file = open(os.path.join(self.template_dir,\
                                            'loop_matrix_standalone.inc')).read()
-        # MadVfold: the vfold version of the file (step 18b)
-        if self.opt.get('vfold'):
-            from madvfold.python import vfold_codegen
-            file = vfold_codegen.overlay_text(self.opt, os.path.join('madgraph','iolibs','template_files',os.path.basename(self.template_dir),'loop_matrix_standalone.inc'), file)
 
         # Setup the contextual environment which is used in the splitting
         # functions below
