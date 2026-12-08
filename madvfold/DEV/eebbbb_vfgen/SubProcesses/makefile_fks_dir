@@ -26,7 +26,11 @@ endif
 # file's own header comment (ported verbatim from eebb_vfold).
 CUDACPP_DISPATCH_LIBS = -lstdc++ -ldl
 
-NLOLIBS=-L$(LIBDIR) $(libmadloop) $(libcuttools) $(libOLP)
+# Step 18d: the vninja dispatcher (mode VN of the virtuals, vfold_vninja_dispatcher.cpp)
+# is linked wherever MadLoop is (the vninja library itself is loaded at runtime via dlopen)
+# Step 18g: and the SIMD kernels of MadLoop (mode VM, vfold_madloop_kernels.cpp)
+VNINJA_DISPATCH = $(if $(libmadloop),vfold_vninja_dispatcher.o vfold_madloop_kernels.o -lstdc++ -ldl)
+NLOLIBS=-L$(LIBDIR) $(libmadloop) $(VNINJA_DISPATCH) $(libcuttools) $(libOLP)
 
 # Uncomment the line below to compile with MadLoop without setting the environment
 # variables 'by hand'
@@ -195,6 +199,11 @@ reweight_xsec_events: $(RWGFILES) makefile $(LIBS)
 
 libMadLoop.a:
 	for dir in `ls -d V*`; do cd $$dir; make; cd ../; done
+# Step 18d: build the vninja dispatcher together with MadLoop
+libMadLoop.a: $(if $(libmadloop),vfold_vninja_dispatcher.o vfold_madloop_kernels.o)
+# Step 18g: no FMA contraction (bit-identical to the Fortran code)
+vfold_madloop_kernels.o: vfold_madloop_kernels.cpp
+	$(CXX) -std=c++17 -O3 -ffp-contract=off -fPIC -c $< -o $@
 
 vfold_mode.o: vfold_mode.f90
 vfold_rng_slots.o: vfold_rng_slots.f90 vfold_mode.o

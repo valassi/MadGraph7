@@ -71,6 +71,8 @@ C     These are constants related to the split orders
       INCLUDE 'nsqso_born.inc'
       INTEGER    NSO, NSQUAREDSO, NAMPSO
       PARAMETER (NSO=2, NSQUAREDSO=1, NAMPSO=2)
+      INTEGER NAMPSOSQ
+      PARAMETER (NAMPSOSQ=NAMPSO*NAMPSO)
       INTEGER ANS_DIMENSION
       PARAMETER(ANS_DIMENSION=MAX(NSQSO_BORN,NSQUAREDSO))
       INTEGER NSQSOXNLG
@@ -167,6 +169,15 @@ C      DIFFERENT EVALUATION METHODS IN ORDER TO ASSESS STABILITY.
      $ ,0:NSQUAREDSO),TEMP1(0:NSQUAREDSO)
       COMPLEX*16 CTEMP
       REAL*8 TEMP2
+C     MadVfold step 18j: split order indices for the SIMD CT x Born sum
+      INTEGER VFCT_BORNSO(NBORNAMPS),VFCT_LOOPSO(NCTAMPS)
+     $ ,VFCT_SQSO(NAMPSO,NAMPSO)
+      LOGICAL VFCT_INIT
+      SAVE VFCT_BORNSO,VFCT_LOOPSO,VFCT_SQSO,VFCT_INIT
+      DATA VFCT_INIT/.FALSE./
+      DATA VFCT_SQSO/NAMPSOSQ*-1/
+      INTEGER VFOLD_MADLOOP_SIMD
+      EXTERNAL VFOLD_MADLOOP_SIMD
       COMPLEX*16 COEFS(MAXLWFSIZE,0:VERTEXMAXCOEFS-1,MAXLWFSIZE)
       COMPLEX*16 CFTOT
       LOGICAL FOUNDHELFILTER,FOUNDLOOPFILTER
@@ -990,22 +1001,47 @@ C         FeynRules, there are none of these type of counterterms.
  3000     CONTINUE
           UVCT_REQ_SO_DONE=.TRUE.
 
-          DO J=1,NBORNAMPS
-            CTEMP = 2.0D0*HEL_MULT*DCONJG(AMP(J))
-            DO I=1,NCTAMPS
-              CFTOT=DCMPLX(CF_N(I,J)/DBLE(ABS(CF_D(I,J))),0.0D0)
-              IF(CF_D(I,J).LT.0) CFTOT=CFTOT*IMAG1
-              ITEMP = ML5SQSOINDEX(ML5SOINDEX_FOR_LOOP_AMP(I)
-     $         ,ML5SOINDEX_FOR_BORN_AMP(J))
-              IF (.NOT.FILTER_SO.OR.SQSO_TARGET.EQ.ITEMP) THEN
-                DO K=1,3
-                  TEMP2 = DBLE(CFTOT*AMPL(K,I)*CTEMP)
-                  ANS(K,ITEMP)=ANS(K,ITEMP)+TEMP2
-                  ANS(K,0)=ANS(K,0)+TEMP2
+C         MadVfold step 18j: SIMD CT x Born sum in mode VM
+          IF (VFOLD_MADLOOP_SIMD(4).NE.0) THEN
+            IF (.NOT.VFCT_INIT) THEN
+              DO J=1,NBORNAMPS
+                VFCT_BORNSO(J)=ML5SOINDEX_FOR_BORN_AMP(J)
+              ENDDO
+              DO I=1,NCTAMPS
+                VFCT_LOOPSO(I)=ML5SOINDEX_FOR_LOOP_AMP(I)
+              ENDDO
+              DO J=1,NBORNAMPS
+                DO I=1,NCTAMPS
+                  IF (VFCT_SQSO(VFCT_LOOPSO(I),VFCT_BORNSO(J)).LT.0)
+     $              VFCT_SQSO(VFCT_LOOPSO(I),VFCT_BORNSO(J))
+     $             =ML5SQSOINDEX(VFCT_LOOPSO(I),VFCT_BORNSO(J))
                 ENDDO
-              ENDIF
+              ENDDO
+              VFCT_INIT=.TRUE.
+            ENDIF
+            ITEMP=-1
+            IF (FILTER_SO) ITEMP=SQSO_TARGET
+            CALL VFOLD_MADLOOP_CTSUM(CF_N,CF_D,NCOLORROWS,NBORNAMPS
+     $       ,NCTAMPS,AMPL,AMP,HEL_MULT,NAMPSO,VFCT_LOOPSO,VFCT_BORNSO
+     $       ,VFCT_SQSO,ITEMP,ANS)
+          ELSE
+            DO J=1,NBORNAMPS
+              CTEMP = 2.0D0*HEL_MULT*DCONJG(AMP(J))
+              DO I=1,NCTAMPS
+                CFTOT=DCMPLX(CF_N(I,J)/DBLE(ABS(CF_D(I,J))),0.0D0)
+                IF(CF_D(I,J).LT.0) CFTOT=CFTOT*IMAG1
+                ITEMP = ML5SQSOINDEX(ML5SOINDEX_FOR_LOOP_AMP(I)
+     $           ,ML5SOINDEX_FOR_BORN_AMP(J))
+                IF (.NOT.FILTER_SO.OR.SQSO_TARGET.EQ.ITEMP) THEN
+                  DO K=1,3
+                    TEMP2 = DBLE(CFTOT*AMPL(K,I)*CTEMP)
+                    ANS(K,ITEMP)=ANS(K,ITEMP)+TEMP2
+                    ANS(K,0)=ANS(K,0)+TEMP2
+                  ENDDO
+                ENDIF
+              ENDDO
             ENDDO
-          ENDDO
+          ENDIF
 
           CALL COEF_CONSTRUCTION_1(P,NHEL,H,IC)
  4000     CONTINUE
@@ -1059,8 +1095,18 @@ C     Free cache when using IREGI
         ENDDO
         IF (FILTER_SO.AND.SQSO_TARGET.NE.I_SO) GOTO 5001
         CALL LOOP_CT_CALLS_1(P,NHEL,H,IC)
+C       MadVfold step 18b: evaluate the Ninja calls queued in mode VB
+C       (before LOOPRES is used; step 18s: timed as Virt_reduction)
+        CALL VFOLD_TRED_START(-1,.FALSE.)
+        CALL VFOLD_NINJA_FLUSH()
+        CALL VFOLD_TRED_STOP()
         GOTO 5001
  5000   CONTINUE
+C       MadVfold step 18b: as above, if the loop group calls jumped
+C        here
+        CALL VFOLD_TRED_START(-1,.FALSE.)
+        CALL VFOLD_NINJA_FLUSH()
+        CALL VFOLD_TRED_STOP()
         CTCALL_REQ_SO_DONE=.TRUE.
  5001   CONTINUE
       ENDDO

@@ -436,4 +436,59 @@ contains
       ' AV: Warning in get_cms_costh_fks was issued ', vfold_nwarn_costh, &
       ' times (vfold_quietwarn=', vfold_quietwarn, ')'
   end subroutine vfold_print_warn_counters
+
+  ! Step 18s: print the time spent in the loop reduction library of MadLoop
+  ! (vfold_cpu_time.c), after 'Time spent in Virtuals', and its number of calls
+  ! per library (Ninja, COLLIER, CutTools, other; dp and qp) and of Ninja flushes
+  subroutine vfold_print_tred
+    use, intrinsic :: iso_c_binding, only: c_double, c_int, c_long_long
+    implicit none
+    interface
+      function vfold_tred_time() bind(c, name='vfold_tred_time_')
+        import :: c_double
+        real(c_double) :: vfold_tred_time
+      end function vfold_tred_time
+      function vfold_tred_ncalls(lib, qp) bind(c, name='vfold_tred_ncalls_')
+        import :: c_int, c_long_long
+        integer(c_int), intent(in) :: lib, qp
+        integer(c_long_long) :: vfold_tred_ncalls
+      end function vfold_tred_ncalls
+    end interface
+    integer(c_int) :: lib, qp
+    integer(c_long_long) :: nall(0:7,0:1)
+    do lib = 0, 7
+      do qp = 0, 1
+        nall(lib,qp) = vfold_tred_ncalls(lib, qp)
+      end do
+    end do
+    write(*,*) 'Time spent in Virt_reduction : ', real(vfold_tred_time())
+    ! (MLReductionLib codes: 6 Ninja, 7 COLLIER, 1 CutTools; all others summed as 'other')
+    write(6,'(a,6(a,i0),a,i0)') ' MadVfold: Virt_reduction calls:', &
+      ' Ninja ', nall(6,0), ' (qp ', nall(6,1), ') COLLIER ', nall(7,0)+nall(7,1), &
+      ' CutTools ', nall(1,0)+nall(1,1), &
+      ' other ', sum(nall)-nall(6,0)-nall(6,1)-nall(7,0)-nall(7,1)-nall(1,0)-nall(1,1), &
+      ' Ninja_flushes ', vfold_tred_ncalls(-1_c_int, 0_c_int)
+    call vfold_print_tvirt
+  end subroutine vfold_print_tred
+
+  ! Step 18u: the time of the first virtual points of the job (see vfold_cpu_time.c): three more timers that are
+  ! parts of 'Virtuals' (not in the sum of the timers), and the details of the first point
+  subroutine vfold_print_tvirt
+    use, intrinsic :: iso_c_binding, only: c_double, c_int
+    implicit none
+    interface
+      function vfold_tvirt_get(what) bind(c, name='vfold_tvirt_get_')
+        import :: c_double, c_int
+        integer(c_int), intent(in) :: what
+        real(c_double) :: vfold_tvirt_get
+      end function vfold_tvirt_get
+    end interface
+    write(*,*) 'Time spent in Virt_first : ', real(vfold_tvirt_get(0_c_int))
+    write(*,*) 'Time spent in Virt_first_reduction : ', real(vfold_tvirt_get(1_c_int))
+    write(*,*) 'Time spent in Virt_first_excess : ', real(vfold_tvirt_get(2_c_int))
+    write(6,'(a,i0,a,i0,a,4(a,f10.4),a)') ' MadVfold: Virt_first: ', nint(vfold_tvirt_get(6_c_int)), &
+      ' first points of ', nint(vfold_tvirt_get(7_c_int)), ' virtual points;', &
+      ' all points ', vfold_tvirt_get(5_c_int), ' s; first points ', vfold_tvirt_get(0_c_int), &
+      ' s; point 1 (evaluated twice) ', vfold_tvirt_get(3_c_int), ' s, its reduction ', vfold_tvirt_get(4_c_int), ' s'
+  end subroutine vfold_print_tvirt
 end module vfold_mode

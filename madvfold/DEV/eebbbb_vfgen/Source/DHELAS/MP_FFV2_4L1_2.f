@@ -10,12 +10,12 @@ C
       COMPLEX*32 COUP1
       TYPE(MP_ALOHA) V3
       REAL*16 M2
-      COMPLEX*32 COUP2
+      COMPLEX*32 P2(0:3)
       INCLUDE 'coef_specs.inc'
       COMPLEX*32 COEFF(MAXLWFSIZE,0:VERTEXMAXCOEFS-1,MAXLWFSIZE)
       COMPLEX*32 P1(0:3)
       REAL*16 W2
-      COMPLEX*32 P2(0:3)
+      COMPLEX*32 COUP2
       P2(0) = +P1(0)+V3%P(0)
       P2(1) = +P1(1)+V3%P(1)
       P2(2) = +P1(2)+V3%P(2)
