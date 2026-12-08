@@ -962,6 +962,8 @@ Please also cite ref. 'arXiv:1804.10017' when using results from this code.
             if vfold:
                 self._curr_exporter.opt['vfold'] = vfold
                 self._curr_exporter.opt['vfold_tests'] = vfold_tests
+                # MadVfold: the vfold MadLoop output (step 18x)
+                vfold_codegen.use_vfold_loop_exporter(self._curr_exporter)
 
         # check if a dir with the same name already exists
         if not force and not noclean and os.path.isdir(self._export_dir)\

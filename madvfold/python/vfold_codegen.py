@@ -219,6 +219,18 @@ def use_stock_model_class():
     from madvfold.python import vfold_model
     export_v4.UFO_model_to_mg4 = vfold_model.StockUFO_model_to_mg4
 
+def use_vfold_loop_exporter(exporter):
+    """Make the exporter an instance of the vfold subclass of its class (step
+    18x), whose MadLoop methods write the vfold V0 directories of the virtuals
+    (see vfold_loop.py: these were hooks in loop_exporters.py in steps 18b to
+    18w). The subclass behaves as the stock class unless the 'vfold' option
+    is set"""
+    import madgraph.loop.loop_exporters as loop_exporters
+    from madvfold.python import vfold_loop
+    if not isinstance(exporter, loop_exporters.LoopProcessOptimizedExporterFortranSA):
+        raise MadGraph5Error('MadVfold: the exporter %s is not a LoopProcessOptimizedExporterFortranSA' % type(exporter).__name__)
+    exporter.__class__ = vfold_loop.vfold_class(type(exporter))
+
 #===============================================================================
 # The P directories
 #===============================================================================

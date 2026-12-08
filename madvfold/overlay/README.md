@@ -9,18 +9,21 @@ of the stock mg5amcnlo ones or in addition to them (see `overlays` in
   write the files of the P directories (only where a MadVfold hook in
   `export_fks.py` asks `vfold_codegen.overlay_text` for it: `born_hel_splitorders_fks.inc` for `born_hel.f`,
   `bornmatrix_colorlinks_fks.inc` for `born.f`, `sborn_sf_fks.inc` for
-  `sborn_sf.f`), or where a MadVfold hook in `loop_exporters.py` asks for
-  it (step 18b: `loop_optimized/CT_interface.inc` for `CT_interface.f` and
-  `loop_optimized/loop_matrix_standalone.inc` for `loop_matrix.f`, the
-  MadLoop files of the `V0_*` directories of the virtuals).
+  `sborn_sf.f`), or where the vfold MadLoop exporter of `vfold_loop.py`
+  asks for it (step 18b: `loop_optimized/CT_interface.inc` for
+  `CT_interface.f` and `loop_optimized/loop_matrix_standalone.inc` for
+  `loop_matrix.f`, the MadLoop files of the `V0_*` directories of the
+  virtuals).
 
 All the vfold Python code of the code generator (step 16t) is in
-`madvfold/python` (`vfold_codegen.py`, and `vfold_model.py` for
-`Source/MODEL`), which is imported only by `output DIR --vfold`: the stock
-files `madgraph/interface/amcatnlo_interface.py`,
-`madgraph/iolibs/export_fks.py` and (steps 18b and 18g)
-`madgraph/loop/loop_exporters.py` only call it from short hooks marked
-`MadVfold`, each inside an `if vfold` block.
+`madvfold/python` (`vfold_codegen.py`, `vfold_model.py` for
+`Source/MODEL`, and `vfold_loop.py` for the MadLoop files of the `V0_*`
+directories), which is imported only by `output DIR --vfold`: the stock
+files `madgraph/interface/amcatnlo_interface.py` and
+`madgraph/iolibs/export_fks.py` only call it from short hooks marked
+`MadVfold`, each inside an `if vfold` block. The stock
+`madgraph/loop/loop_exporters.py` is not modified (step 18x: in steps 18b
+to 18w it had MadVfold hooks, now in `vfold_loop.py`).
 
 Each patched stock file is first added here as a verbatim copy of the
 mg5amcnlo version it is based on, so that `git diff` against that commit
