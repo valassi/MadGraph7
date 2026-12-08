@@ -47,8 +47,12 @@ C     coefficients, see vfold_madloop_kernels.cpp)
             MODE=2
           ELSEIF (VAL(1:LENVAL).EQ.'VM') THEN
             MODE=2
+C         Step 18w: VL (the SIMD kernels of MadLoop with scalar
+C         Ninja, see vfold_madloop_kernels.cpp) is VS here
+          ELSEIF (VAL(1:LENVAL).EQ.'VL') THEN
+            MODE=0
           ELSEIF (VAL(1:LENVAL).NE.'VS') THEN
-            WRITE(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE must be VS, VB, VN or VM: ',VAL(1:LENVAL)
+            WRITE(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE must be VS, VL, VB, VN or VM: ',VAL(1:LENVAL)
             STOP 1
           ENDIF
         ENDIF
@@ -56,6 +60,8 @@ C     coefficients, see vfold_madloop_kernels.cpp)
           WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=',VAL(1:LENVAL),' (Ninja calls in SIMD batches)'
         ELSEIF (MODE.EQ.1) THEN
           WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VB (Ninja calls batched)'
+        ELSEIF (ISTAT.EQ.0.AND.LENVAL.EQ.2) THEN
+          WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=',VAL(1:2),' (Ninja calls one by one)'
         ELSE
           WRITE(*,*) 'MadVfold: ENV_VFOLD_VIRT_MODE=VS (Ninja calls one by one)'
         ENDIF
