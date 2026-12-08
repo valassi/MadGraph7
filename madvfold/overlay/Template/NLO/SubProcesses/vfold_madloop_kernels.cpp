@@ -38,6 +38,13 @@
 // halves of B are not zero. Bit-identical; on an Intel Gold 6326 the kernels of
 // g g -> t t~ g g are 8% (512z) and 2-3% (avx2, 512y) faster.
 //
+// Step 18r: the SIMD kernels can also be used without vninja, with the original
+// scalar Ninja (mode "VL" in the tables: ENV_VFOLD_VIRT_MODE=VS, or VB, and
+// ENV_VFOLD_MADLOOP_SIMD=1), to measure the MadLoop and Ninja speedups separately:
+// VS (neither), VN (vninja only), VL (MadLoop kernels only) and VM (both). The
+// kernels do not depend on vninja (they build the loop coefficients of one loop
+// group, before the Ninja calls). Bit-identical to VS, as in VM.
+//
 // Step 18j: the color algebra of MadLoop (loops over color factors CF_N/CF_D,
 // computed once as doubles): the CT x Born sum of SLOOPMATRIX (the lanes are
 // the 3 components of ANS) and the Born constants of CREATE_LOOP_COEFS. Both
@@ -160,7 +167,10 @@ namespace
   int init()
   {
     const char* mode = std::getenv( "ENV_VFOLD_VIRT_MODE" );
-    if( !mode || std::strcmp( mode, "VM" ) != 0 ) return 0;
+    const bool vm = ( mode && std::strcmp( mode, "VM" ) == 0 );
+    const char* mlsimd = std::getenv( "ENV_VFOLD_MADLOOP_SIMD" ); // step 18r: the kernels without vninja ("VL")
+    const bool vl = ( mlsimd && std::strcmp( mlsimd, "1" ) == 0 );
+    if( !vm && !vl ) return 0;
     const char* backend = std::getenv( "ENV_VFOLD_MADLOOP_BACKEND" );
     if( !backend || !backend[0] ) backend = std::getenv( "ENV_VFOLD_CUDACPP_BACKEND" );
     if( !backend || !backend[0] ) backend = "512y";
@@ -183,7 +193,7 @@ namespace
     std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VM is only available on x86_64\n" );
     std::exit( 1 );
 #endif
-    std::printf( "MadVfold: MadLoop SIMD kernels, backend %s\n", backend );
+    std::printf( "MadVfold: MadLoop SIMD kernels, backend %s%s\n", backend, vm ? "" : " (ENV_VFOLD_MADLOOP_SIMD=1)" );
     return simd;
   }
   int simdMode()
