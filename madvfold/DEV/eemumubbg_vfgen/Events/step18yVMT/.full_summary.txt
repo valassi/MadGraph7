@@ -1,0 +1,117 @@
+
+   --------------------------------------------------------------
+      Summary:
+      Process e+ e- > mu+ mu- b b~ g [QCD]
+      Run at l-l collider (500.0 + 500.0 GeV)
+      Number of events generated: 10
+      Total cross section: 1.217e-04 +- 4.7e-05 pb
+   --------------------------------------------------------------
+
+
+  Number of loop ME evaluations (by MadLoop): 239
+    Stability unknown:                   0
+    Stable PS point:                     239
+    Unstable PS point (and rescued):     0
+    Unstable PS point (and not rescued): 0
+    Only double precision used:          239
+    Quadruple precision used:            0
+    Initialization phase-space points:   0
+    Reduction methods used:
+      > COLLIER                          239
+
+  Statistics on virtual integration optimization : 
+  Could not find statistics on the integration optimization. 
+
+  Inclusive timing profile :
+    Overall slowest channel          0:00:04 (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Average channel running time     0:00:02
+    Aggregated total running time    0:00:08
+  Timing profile for <Reals_evaluation> :
+    Overall fraction of time         51.349 %
+    Largest fraction of time         64.174 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        9.016 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Virtuals> :
+    Overall fraction of time         31.681 %
+    Largest fraction of time         80.231 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+    Smallest fraction of time        17.171 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+  Timing profile for <Virt_reduction> :
+    Overall fraction of time         20.740 %
+    Largest fraction of time         53.297 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+    Smallest fraction of time        11.223 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+  Timing profile for <Virt_first> :
+    Overall fraction of time         5.827 %
+    Largest fraction of time         12.150 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+    Smallest fraction of time        3.742 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+  Timing profile for <Born> :
+    Overall fraction of time         5.604 %
+    Largest fraction of time         6.508 % (P0_epem_bbxmummupg/GF58.0 [step 2])
+    Smallest fraction of time        2.431 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Virt_first_excess> :
+    Overall fraction of time         5.493 %
+    Largest fraction of time         11.418 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+    Smallest fraction of time        3.539 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+  Timing profile for <Other_tasks> :
+    Overall fraction of time         4.318 %
+    Largest fraction of time         6.639 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+    Smallest fraction of time        3.540 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+  Timing profile for <Nbody_prefactor> :
+    Overall fraction of time         4.201 %
+    Largest fraction of time         5.735 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.836 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Virt_first_reduction> :
+    Overall fraction of time         1.733 %
+    Largest fraction of time         3.155 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+    Smallest fraction of time        1.334 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+  Timing profile for <Counter_terms> :
+    Overall fraction of time         1.117 %
+    Largest fraction of time         1.491 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.172 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <PS_Generation> :
+    Overall fraction of time         0.438 %
+    Largest fraction of time         0.687 % (P0_epem_bbxmummupg/GF58.0 [step 2])
+    Smallest fraction of time        0.157 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <MCsubtraction> :
+    Overall fraction of time         0.424 %
+    Largest fraction of time         0.612 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.073 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Integrated_CT> :
+    Overall fraction of time         0.422 %
+    Largest fraction of time         0.477 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.289 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <AlphaS_dependencies> :
+    Overall fraction of time         0.141 %
+    Largest fraction of time         0.157 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.055 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Applying_cuts> :
+    Overall fraction of time         0.133 %
+    Largest fraction of time         0.155 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.066 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Write_events> :
+    Overall fraction of time         0.088 %
+    Largest fraction of time         0.320 % (P0_epem_bbxmummupg/GF58.0 [step 2])
+    Smallest fraction of time        0.000 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Adding_alphas_pdf> :
+    Overall fraction of time         0.041 %
+    Largest fraction of time         0.050 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.014 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Sum_ident_contr> :
+    Overall fraction of time         0.038 %
+    Largest fraction of time         0.045 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.015 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <N1body_prefactor> :
+    Overall fraction of time         0.005 %
+    Largest fraction of time         0.006 % (P0_epem_bbxmummupg/GF58.0 [step 1])
+    Smallest fraction of time        0.003 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Timing profile for <Bridge_create_delete> :
+    Overall fraction of time         0.000 %
+    Largest fraction of time         0.001 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+    Smallest fraction of time        0.000 % (P0_epem_bbxmummupg/GF58.0 [step 2])
+  Timing profile for <Pick_unwgt> :
+    Overall fraction of time         0.000 %
+    Largest fraction of time         0.001 % (P0_epem_bbxmummupg/GF58.0 [step 2])
+    Smallest fraction of time        0.000 % (P0_epem_bbxmummupg/GF58.0 [step 0])
+  Zero time record for Delta_Pythia.
+  Zero time record for FxFx_cluster.
+  Zero time record for Reweight_scale.
+  Zero time record for Reweight_pdf.
+  Zero time record for Filling_plots.
