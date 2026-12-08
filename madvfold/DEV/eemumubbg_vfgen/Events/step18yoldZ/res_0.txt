@@ -1,0 +1,21 @@
+
+
+Cross section per integration channel:
+  P0_epem_bbxmummupg             58.0   7.32843131e-05    5.3111e-05       72.4725%  
+
+
+ABS cross section per integration channel:
+  P0_epem_bbxmummupg             58.0   2.97248245e-04    7.4621e-05       25.1038%  
+
+
+ABS cross section per dir
+  P0_epem_bbxmummupg   2.97248245e-04    7.4621e-05 
+
+
+Cross section per dir
+  P0_epem_bbxmummupg   7.32843131e-05    5.3111e-05 
+
+Total ABS and 
+Total: 
+                      2.97248245e-04 +- 7.4621e-05  (2.5104e+01%)
+                      7.32843131e-05 +- 5.3111e-05  (7.2473e+01%) 
