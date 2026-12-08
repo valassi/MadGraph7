@@ -248,6 +248,27 @@ def fortran_table(runs, grouping, fmt='txt'):
             name += "'"
         data[name] = r
     table = mtt.build_table(data, 'gridpack', grouping, rescale=False, isTex=isTex)
+    # Step 18q: two header rows for the virtuals (from ENV_VFOLD_VIRT_MODE and the vninja/MadLoop variables
+    # of the run log), if any run sets them: 'virtuals' (VS scalar, VN SIMD Ninja, VM SIMD Ninja and MadLoop,
+    # '+sym' with the symmetric Ninja integral cache ENV_VFOLD_VNINJA_MICACHE=sym) and 'virt_backend' (the
+    # SIMD backend of vninja, or vninja/MadLoop if they differ; '-' in VS). The virtuals of the Fortran
+    # modes are always scalar (VS). Primes added to make the column names unique are then removed.
+    if any('ENV_VFOLD_VIRT_MODE' in r['env'] for r in data.values()):
+        virts, vbknds = [], []
+        for name, r in data.items():
+            e = r['env']
+            vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if name.startswith('C/') else 'VS'
+            if vm == 'VS':
+                virts.append('VS'); vbknds.append('-'); continue
+            virts.append(vm + ('+sym' if e.get('ENV_VFOLD_VNINJA_MICACHE') == 'sym' else ''))
+            nb = e.get('ENV_VFOLD_VNINJA_BACKEND', '?')
+            mb = e.get('ENV_VFOLD_MADLOOP_BACKEND', nb) if vm == 'VM' else nb
+            vbknds.append(nb if mb == nb else nb + '/' + mb)
+        table['headrows'] += [('virtuals', virts), ('virt_backend', vbknds)]
+        table['colnames'] = [c.rstrip("'") for c in table['colnames']]
+        if any(v != 'VS' for v in virts):
+            table['subtitles'].append('virtuals: VS scalar, VN SIMD Ninja, VM SIMD Ninja and MadLoop'
+                                      ' (+sym: symmetric Ninja integral cache); virt_backend: vninja[/MadLoop]')
     # Say what the F1u column is (step 16w, as F1[u] in vfold/myTimingTable.py)
     if 'F1u' in data:
         table['subtitles'].append('F1u: F1 without two stock MadGraph7 optimizations (cache and %s'

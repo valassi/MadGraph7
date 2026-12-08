@@ -30,6 +30,11 @@
 # gridpack, and MG5aMC in -o mode keeps only the jobs with a res_1.dat. The
 # <nevents> events are then shared among the given channels only, in
 # proportion to their ABS integrals, and the cross section is theirs only.
+#
+# While each mode runs, madvfold/DEV/clockSampler.sh (step 18q) logs the CPU
+# clock and the load of the node every 5 seconds in <outdir>/<mode>/clock.log,
+# and a summary CLOCK line is printed after the mode (to tell node effects,
+# e.g. a lower turbo clock or other load, from code effects).
 
 set -e
 set -o pipefail
@@ -92,6 +97,9 @@ if [ "${nevtjob}" != "" ]; then opts="${opts} -nevtjob ${nevtjob}"; fi
 if [ "${kbatch}" != "" ]; then opts="${opts} -kbatch ${kbatch}"; fi
 
 export ENV_VFOLDTEST_NOSHUFFLE=1
+clk=$(cd $(dirname $0); pwd -P)/clockSampler.sh
+cpid=
+trap 'if [ "${cpid}" != "" ]; then kill ${cpid} 2>/dev/null; fi' EXIT
 for m in ${modes}; do
   if [[ "${m}" =~ ^Ccuda([0-9]+)$ ]]; then mopts="-mode C -backend cuda -vecsize ${BASH_REMATCH[1]}"
   elif [ "${m:0:1}" == "C" ]; then mopts="-mode C -backend ${m:1}"
@@ -112,6 +120,8 @@ for m in ${modes}; do
   fi
   echo "INFO: ${m}: vfold/runGridpack.sh ${mopts} ${opts} ${nevents} (in ${unp}/${top}), started $(date)"
   st=0
+  rm -f ${outdir}/${m}.clock.log
+  ${clk} ${outdir}/${m}.clock.log 5 & cpid=$!
   # (unset only the variables that depend on the mode: the other ENV_VFOLD_ variables of the environment are
   # used in all modes, the others take the defaults of vfold/setupVfoldDefaults.sh)
   if ! (unset ENV_VFOLD_ME_MODE ENV_VFOLD_CUDACPP_BACKEND ENV_VFOLD_VECSIZE_USED ENV_VFOLD_MG7BORNNOOPT; \
@@ -119,7 +129,13 @@ for m in ${modes}; do
         setsid -w ${unp}/${top}/vfold/runGridpack.sh ${mopts} ${opts} ${nevents} < /dev/null > ${outdir}/${m}.out 2>&1); then st=1; fi
   run=$(ls -1trd ${unp}/${top}/Events/run_* 2>/dev/null | tail -1)
   if [ "${run}" != "" ]; then command mv ${run} ${outdir}/${m}; fi
+  kill ${cpid} 2>/dev/null || true; wait ${cpid} 2>/dev/null || true; cpid=
   command mv ${outdir}/${m}.out ${outdir}/${m}/ 2>/dev/null || true
+  if command mv ${outdir}/${m}.clock.log ${outdir}/${m}/clock.log 2>/dev/null; then
+    echo "INFO: ${m}: $(${clk} -summary ${outdir}/${m}/clock.log)"
+  else
+    echo "INFO: ${m}: $(${clk} -summary ${outdir}/${m}.clock.log)"
+  fi
   echo "INFO: ${m}: $(grep -h -E '^ELAPSED|^STATUS' ${outdir}/${m}/GRIDPACKLOG.txt 2>/dev/null | tr '\n' ' ')"
   if [ "${keep}" == "0" ]; then rm -rf ${unp}; fi
   if [ "${st}" != "0" ]; then echo "ERROR! ${m} failed, see ${outdir}/${m}"; exit 1; fi
