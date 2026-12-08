@@ -1,7 +1,7 @@
-START:    Sat Nov 21 02:54:20 PM CET 2026
+START:    Tue Dec  8 06:20:28 PM CET 2026
 HOSTNAME: aicoral92.cern.ch
 Running MG7 in debug mode
-('WARNING: loading of madgraph too slow!!!', 0.5645127296447754)
+('WARNING: loading of madgraph too slow!!!', 0.6452958583831787)
 ********************************************************************************
 *                                                                              *
 *                               W E L C O M E to                               *
@@ -23,7 +23,7 @@ Running MG7 in debug mode
 *                                                [1;34m7[0m                             *
 *                                                                              *
 *                   VERSION 0.2.1                 2026-09-24                   *
-*          GIT valassi_vfold7on20261112dev-39-gf9f543aaa2  vfold7dev           *
+*          GIT valassi_vfold7on20261127dev-24-g677de6854e  vfold7dev           *
 *                                                                              *
 *                 The MadGraph7 Development Team - Find us at                  *
 *                        http://madgraph.phys.ucl.ac.be/                       *
@@ -167,7 +167,7 @@ ALOHA: aloha creates FFV2_3 routines[0m
 ALOHA: aloha creates FFV2_4 routines[0m
 ALOHA: aloha creates FFV2_5 routines[0m
 ALOHA: aloha creates R2_QQ_1_R2_QQ_2 routines[0m
-ALOHA: aloha creates 31 routines in  0.986 s
+ALOHA: aloha creates 31 routines in  0.994 s
 The option include_lepton_initiated_processes is modified [False] but will not be written in the configuration files.
 If you want to make this value the default for future session, you can run 'save options --all'
 The option apply_flavor_grouping is modified [True] but will not be written in the configuration files.
@@ -183,11 +183,11 @@ Run "open index.html" to see more information about this process.
 MadVfold: run /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/eemumubbg_vfgen/vfold/generateCudacpp.sh
 INFO: generate CUDACPP (vfold/genCudacpp.sh)
 INFO: build the cudacpp libraries (vfold/buildCudacppLibs.sh, log in CUDACPP/buildCudacppLibs.log)
-INFO:   build the Born library epem_bbxmummupg.vfold.sa (all backends) at 14:56:36
-INFO:   build the Real library epem_bbxmummupgg.sa (P0_epem_bbxmummupg real1, all backends) at 14:58:13
-INFO:   build the Real library epem_bbxmummupddx.sa (P0_epem_bbxmummupg real2, all backends) at 14:59:44
-INFO:   build the Real library epem_bbxmummupuux.sa (P0_epem_bbxmummupg real3, all backends) at 15:01:13
-INFO:   cudacpp libraries built at 15:02:43
+INFO:   build the Born library epem_bbxmummupg.vfold.sa (all backends) at 18:22:44
+INFO:   build the Real library epem_bbxmummupgg.sa (P0_epem_bbxmummupg real1, all backends) at 18:22:56
+INFO:   build the Real library epem_bbxmummupddx.sa (P0_epem_bbxmummupg real2, all backends) at 18:23:03
+INFO:   build the Real library epem_bbxmummupuux.sa (P0_epem_bbxmummupg real3, all backends) at 18:23:11
+INFO:   cudacpp libraries built at 18:23:19
 INFO: copy the cudacpp libraries to lib/cudacpp (vfold/copyCudacppLibs.sh)
 INFO: generateCudacpp.sh completed (to run in mode C, first: source vfold/setupVfoldDefaults.sh)
 MadVfold: run /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/test/setupVfoldTests.sh /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/eemumubbg_vfgen
@@ -195,6 +195,6 @@ INFO: setupVfoldTests.sh procdir=/data/avalassi/NEGWGT2026/testCG-MadGraph7/madv
 INFO: setupVfoldTests.sh gridsdir=/data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/test/grids/epem_bbxmummupg
 INFO: setupVfoldTests.sh completed
 quit
-START:    Sat Nov 21 02:54:20 PM CET 2026
-END:      Sat Nov 21 03:02:46 PM CET 2026
-ELAPSED:  506 seconds
+START:    Tue Dec  8 06:20:28 PM CET 2026
+END:      Tue Dec  8 06:23:22 PM CET 2026
+ELAPSED:  174 seconds
