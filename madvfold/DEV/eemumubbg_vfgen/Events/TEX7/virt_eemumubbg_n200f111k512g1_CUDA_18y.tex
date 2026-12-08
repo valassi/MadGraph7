@@ -1,0 +1,26 @@
+% \underline{vfold7cg} $|$ epem\_bbxmummupg $|$ step18y $|$ NEVENTS=200 $|$ folding=1,1,1 $|$ kbatch=512
+\begingroup\setlength{\tabcolsep}{0.50em}
+\begin{tabular}{lrrrrr}
+\multicolumn{6}{@{}l@{}}{\makebox[0pt][l]{{\bf \underline{vfold7cg} $|$ epem\_bbxmummupg $|$ step18y $|$ NEVENTS=200 $|$ folding=1,1,1 $|$ kbatch=512}}} \\
+\multicolumn{6}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em timers: getrusage in F1, clock\_gettime in C}}} \\
+\multicolumn{6}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em virtuals: VS scalar, VN avx2 Ninja, VL avx2 MadLoop, VM = VN + VL (+sym: symmetric Ninja integral cache)}}} \\
+\multicolumn{6}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em MINT2: 1 of 1 channels, 13422 kpoints = 2341 virt + 11081 novi $\to$ 200 events (27 virt + 173 novi)}}} \\
+\multicolumn{6}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em mode C: Born / Real 27 / 22 batches, mean batch 399.0 / 869.6}}} \\
+\hline
+mode/backend & F1 & C/cuda1024 & C/cuda1024 & C/cuda1024 & C/cuda1024 \\
+virtuals & VS & VS & VN+sym & VL & VM+sym \\
+\hline
+FORTRAN TOTAL & 41.1 & 28.4 & 20.8 & 21.2 & 13.7 \\
+- Born & 2.6 & 0.1 & 0.1 & 0.1 & 0.1 \\
+- Real & 11.4 & 0.4 & 0.4 & 0.4 & 0.4 \\
+- Virtual & 25.0 & 25.5 & 18.0 & 18.3 & 10.9 \\
+\hspace{1.2em}{\em MadLoop} & {\em 11.5} & {\em 11.9} & {\em 11.9} & {\em 4.8} & {\em 4.8} \\
+\hspace{1.2em}{\em reduction (Ninja, COLLIER)} & {\em 13.6} & {\em 13.6} & {\em 6.1} & {\em 13.5} & {\em 6.1} \\
+- CT\_and\_MCsub & 0.3 & 0.2 & 0.2 & 0.2 & 0.2 \\
+- Bridge\_crt\_del & 0.0 & 0.6 & 0.6 & 0.6 & 0.6 \\
+- PS\_Generation & 0.2 & 0.3 & 0.3 & 0.3 & 0.3 \\
+- Nbody\_prefactor & 0.5 & 0.5 & 0.5 & 0.5 & 0.5 \\
+- Misc & 1.0 & 0.8 & 0.8 & 0.8 & 0.8 \\
+\hline
+\end{tabular}
+\endgroup
