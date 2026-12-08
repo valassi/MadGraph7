@@ -50,6 +50,13 @@ With -f tex1 or -f tex2, only the FORTRAN TIMERS table is printed, as a LaTeX
 tabular with 1 or 2 decimals (the LHE files are not read): the rows outside the
 Fortran timers are summed into a single row. As for vfold/myTimingTable.py, the
 column width \tmtwidth must be defined in the main tex file.
+
+With -f virt (step 18w), only the LaTeX table of the virtuals of the paper is
+printed, for single-core runs in several modes of the virtuals (VS, VN, VL,
+VM): a header row with the mode of the virtuals of each column, the Virtual
+row split into MadLoop and reduction (with --first, each followed by its part
+in the first virtual point of each job), and the options --outside, --batches,
+--bridge, --init, --titleshift and --colsep (see --help).
 """
 
 import argparse
@@ -494,6 +501,197 @@ def lhe_table(runs):
 
 
 #----------------------------------------------------------------------------
+# The LaTeX table of the virtuals (-f virt, step 18w)
+#----------------------------------------------------------------------------
+
+def _virt_esc(s):
+    return s.replace('_', r'\_').replace('|', r'$|$')
+
+
+def virt_labels(runs):
+    """For each run: the virtuals mode (VS, VN+sym, VL, VM+sym) and the SIMD backends (vninja, MadLoop) it uses
+    (VL is ENV_VFOLD_VIRT_MODE=VL since step 18w, and VS or VB with ENV_VFOLD_MADLOOP_SIMD=1 in older logs)"""
+    out = []
+    for r in runs:
+        e = r['env']
+        isC = r['name'].startswith('C/')
+        vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if isC else 'VS'
+        mlsimd = isC and e.get('ENV_VFOLD_MADLOOP_SIMD') == '1'
+        mb = r.get('ml_backend') or e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND')
+        nb = e.get('ENV_VFOLD_VNINJA_BACKEND')
+        sym = '+sym' if e.get('ENV_VFOLD_VNINJA_MICACHE') == 'sym' else ''
+        if vm == 'VL' or ( vm in ('VS', 'VB') and mlsimd ):
+            out.append(('VL', None, mb))
+        elif vm == 'VM' or ( vm == 'VN' and mlsimd ):
+            out.append(('VM' + sym, nb, mb))
+        elif vm == 'VN':
+            out.append(('VN' + sym, nb, None))
+        else:
+            out.append(('VS', None, None))
+    return out
+
+
+def reduction_libs(runs):
+    """The reduction libraries with calls in any of the runs, in the order of MadLoop's codes (from the lines
+    'MadVfold: Virt_reduction calls: Ninja n (qp m) COLLIER n CutTools n other n' of the job logs, step 18s)"""
+    names = ['Ninja', 'COLLIER', 'CutTools', 'other']
+    tot = dict((n, 0) for n in names)
+    nline = 0
+    for r in runs:
+        for log in glob.glob(os.path.join(r['dir'], 'P*', 'GF*', 'log_MINT2.txt')):
+            m = re.search(r'MadVfold: Virt_reduction calls: Ninja (\d+) \(qp \d+\) COLLIER (\d+) CutTools (\d+) other (\d+)',
+                          open(log, errors='replace').read())
+            if m:
+                nline += 1
+                for n, x in zip(names, m.groups()):
+                    tot[n] += int(x)
+    return [n for n in names if tot[n] > 0] if nline else []
+
+
+def virt_table(runs, args):
+    """The LaTeX table of the virtuals (-f virt): two header rows (mode/backend and virtuals: VS, VN+sym, VL,
+    VM+sym), fewer rows than tex1 (Born, Real, Virtual with its parts MadLoop and reduction, CT_and_MCsub,
+    Other, the time outside Fortran), and the SIMD backends of the virtuals in a subtitle (single-core runs)"""
+    data = {}
+    for r in runs:
+        name = r['name']
+        while name in data:
+            name += "'"
+        data[name] = r
+    table = mtt.build_table(data, 'gridpack', 'default', rescale=False, isTex=True)
+    rows = dict(table['rows'])
+    ncol = len(runs)
+    get = lambda k: rows.get(k, [0.0] * ncol)
+    add = lambda *ks: [sum(v) for v in zip(*[get(k) for k in ks])]
+    orch = [_orchestration(r) for r in runs]
+    if any(o is None for o in orch) or any(r['ncores'] != 1 for r in runs):
+        sys.exit('ERROR! -f virt: this layout is for single-core runs with jobtimes.txt')
+    # The rows
+    bridge = args.bridge == 'yes' or ( args.bridge == 'auto' and max(get('Bridge_crt_del')) > 1.0 )
+    other = ['PS_Generation', 'Nbody_prefactor', 'Misc'] + ([] if bridge else ['Bridge_crt_del'])
+    out = [('WALL TOTAL', [o['wall'] for o in orch], 0, None),
+           ('FORTRAN TOTAL', get('TOTAL'), 0, None),
+           ('Born', get('Born'), 1, None),
+           ('Real', get('Real'), 1, None),
+           ('Virtual', get('Virtuals' if 'Virtuals' in rows else 'Virtual'), 1, None)]
+    p1 = p1red = None
+    if args.first:
+        # Point 1 of each job (evaluated twice), and its part in the reduction library, summed over the jobs
+        p1, p1red = [], []
+        for r in runs:
+            t = tr = 0.0
+            nlog = nline = 0
+            for log in glob.glob(os.path.join(r['dir'], 'P*', 'GF*', 'log_MINT2.txt')):
+                nlog += 1
+                m = re.search(r'MadVfold: Virt_first:.* point 1 \(evaluated twice\)\s+([-0-9.Ee+]+) s, its reduction\s+([-0-9.Ee+]+)',
+                              open(log, errors='replace').read())
+                if m:
+                    nline += 1
+                    t += float(m.group(1))
+                    tr += float(m.group(2))
+            if nline != nlog:
+                sys.exit('ERROR! --first: %d of %d job logs of %s have no "MadVfold: Virt_first:" line'
+                         ' (it exists since step 18u)' % (nlog - nline, nlog, r['dir']))
+            p1.append(t)
+            p1red.append(tr)
+    if 'Virt_MadLoop' in rows:
+        # MadLoop and reduction (all points), each followed with --first by its part in point 1 of each job
+        out += [('MadLoop', get('Virt_MadLoop'), 2, 'em')]
+        if args.first:
+            out += [('(1st virtual point)', [a - b for a, b in zip(p1, p1red)], 3, 'emparen')]
+        libs = reduction_libs(runs)
+        out += [('reduction' + (' (%s)' % ', '.join(libs) if libs else ''), get('Virt_reduction'), 2, 'em')]
+        if args.first:
+            out += [('(1st virtual point)', p1red, 3, 'emparen')]
+    elif args.first:
+        sys.exit('ERROR! --first: no Virt_MadLoop/Virt_reduction timers in these runs')
+    if args.init:
+        if 'Virt_first_excess' not in rows:
+            sys.exit('ERROR! --init: no Virt_first_excess timer in these runs (step 18u or later)')
+        out += [('init', get('Virt_first_excess'), 2, None)]
+    out += [('CT\\_and\\_MCsub', get('CT_and_MCsub'), 1, None)]
+    if bridge:
+        out += [('Bridge\\_crt\\_del', get('Bridge_crt_del'), 1, None)]
+    out += [('Other', add(*other), 1, None)]
+    if args.outside == 'merged':
+        out += [('Outside Fortran', [o['wall'] - o['fortran'] for o in orch], 0, None)]
+    else:
+        out += [('Job start/exit', [o['jobwall'] - o['fortran'] for o in orch], 0, None),
+                ('Python outside jobs', [o['pre'] + (o['span'] - o['jobwall']) + o['post'] for o in orch], 0, None)]
+    # Check that the rows add up (FORTRAN TOTAL = level-1 rows; WALL = FORTRAN TOTAL + the level-0 rows after it;
+    # Virtual = MadLoop + reduction)
+    labels = [o[0] for o in out]
+    for j in range(ncol):
+        if 'MadLoop' in labels:
+            iv = labels.index('Virtual')
+            sub = out[labels.index('MadLoop')][1][j] + [o for o in out if o[0].startswith('reduction')][0][1][j]
+            if abs(sub - out[iv][1][j]) > 1e-3 * max(1.0, out[iv][1][j]):
+                sys.stderr.write('WARNING! column %d: MadLoop + reduction = %.3f but Virtual is %.3f\n' % (j + 1, sub, out[iv][1][j]))
+        parts = sum(v[j] for label, v, lev, st in out if lev == 1)
+        if abs(parts - out[1][1][j]) > 1e-3 * max(1.0, out[1][1][j]):
+            sys.stderr.write('WARNING! column %d: the rows sum to %.3f but FORTRAN TOTAL is %.3f\n' % (j + 1, parts, out[1][1][j]))
+        outside = sum(v[j] for label, v, lev, st in out[2:] if lev == 0)
+        if abs(out[1][1][j] + outside - out[0][1][j]) > 1e-3 * max(1.0, out[0][1][j]):
+            sys.stderr.write('WARNING! column %d: FORTRAN TOTAL + the time outside Fortran != WALL TOTAL\n' % (j + 1))
+    # The header rows
+    modes = [r['name'] for r in runs]
+    vl = virt_labels(runs)
+    nbs = sorted(set(nb for v, nb, mb in vl if nb))
+    mbs = sorted(set(mb for v, nb, mb in vl if mb))
+    # The title and subtitles
+    title = _process_name(runs) + ' | ' + (args.step + ' | ' if args.step else '') + table['title']
+    title = _virt_esc(title)
+    if args.branch:
+        title = r'\underline{%s} $|$ %s' % (_virt_esc(args.branch), title)
+    # the SIMD backends of the virtuals on the CPU (vninja nb, MadLoop mb) are given in the 'virtuals' subtitle
+    subs = ['timers: getrusage in F1, clock\\_gettime in C',
+            'virtuals: VS scalar, VN %s Ninja, VL %s MadLoop, VM = VN + VL (+sym: symmetric Ninja integral cache)'
+            % ('/'.join(nbs) if nbs else 'SIMD', '/'.join(mbs) if mbs else 'SIMD')]
+    if args.first:
+        subs.append('(1st virtual point): the part of virtual point 1 of each job, included in MadLoop and reduction')
+    subs.append(('init: excess time of the first virtual points of each job (a part of Virtual); ' if args.init else '')
+                + 'Other: ' + ' + '.join(_virt_esc(k) for k in other)
+                + ('; Outside Fortran: Job start/exit + Python outside jobs' if args.outside == 'merged' else ''))
+    # The MINT2 jobs, kpoints and events (the same in all columns, else a warning) and optionally the batches of mode C
+    c = runs[-1]['counters']
+    key = lambda c: (c['ncand'], c['cand_virt'], c['cand_novi'], c['ev_virt'], c['ev_novi'] + c['ev_born'])
+    if any(key(r['counters']) != key(c) for r in runs):
+        sys.stderr.write('WARNING! the kpoints or events differ between the columns: %s\n' % [key(r['counters']) for r in runs])
+    nrun = sorted(set(len(r['channels']) for r in runs))
+    fold = runs[0]['env'].get('ENV_VFOLDTEST_FOLDING', '').replace(',', '_')
+    grids = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', 'test', 'grids',
+                         _process_name(runs), 'folding_' + fold)
+    ntot = len(glob.glob(os.path.join(grids, 'P*', 'GF*', 'res_1.dat'))) if fold else 0
+    subs.append('MINT2: %s%s channels, %d kpoints = %d virt + %d novi $\\to$ %d events (%d virt + %d novi)'
+                % ('/'.join(str(n) for n in nrun), (' of %d' % ntot) if ntot else '', c['ncand'], c['cand_virt'],
+                   c['cand_novi'], c['ev_virt'] + c['ev_novi'] + c['ev_born'], c['ev_virt'], c['ev_novi'] + c['ev_born']))
+    if args.batches:
+        cc = [r['counters'] for r in runs if r['name'].startswith('C/')][0]
+        bavg = cc['born_entries'] / cc['born_calls'] if cc['born_calls'] else 0.0
+        ravg = cc['real_entries'] / cc['real_calls'] if cc['real_calls'] else 0.0
+        subs.append('mode C: Born / Real %d / %d batches, mean batch %.1f / %.1f' % (cc['born_calls'], cc['real_calls'], bavg, ravg))
+    # LaTeX
+    shift = r'\hspace*{%.2fcm}' % -args.titleshift if args.titleshift else ''
+    span = lambda txt: r'\multicolumn{%d}{@{}l@{}}{\makebox[0pt][l]{%s%s}} \\' % (ncol + 1, shift, txt)
+    ind = {0: '', 1: '- ', 2: r'\hspace{1.2em}', 3: r'\hspace{2.4em}'}
+    fmt = {None: lambda t: t, 'em': lambda t: r'{\em %s}' % t, 'emparen': lambda t: r'{\em (%s)}' % t}
+    L = ['% ' + title,
+         r'\begingroup\setlength{\tabcolsep}{%.2fem}' % ( args.colsep / 2 ),
+         r'\begin{tabular}{l%s}' % ('r' * ncol),
+         span(r'{\bf %s}' % title)]
+    L += [span(r'\footnotesize {\em %s}' % s) for s in subs]
+    L += [r'\hline',
+          'mode/backend & ' + ' & '.join(_virt_esc(m) for m in modes) + r' \\',
+          'virtuals & ' + ' & '.join(v for v, nb, mb in vl) + r' \\',
+          r'\hline']
+    for label, v, lev, st in out:
+        lab = label if st != 'emparen' else label.strip('()')
+        L.append(ind[lev] + fmt[st](lab) + ' & ' + ' & '.join(fmt[st]('%.1f' % x) for x in v) + r' \\')
+    L += [r'\hline', r'\end{tabular}', r'\endgroup']
+    return '\n'.join(L) + '\n'
+
+
+#----------------------------------------------------------------------------
 # Main
 #----------------------------------------------------------------------------
 
@@ -501,18 +699,39 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('rundirs', nargs='+', help='run directories of vfold/runGridpack.sh (Events/run_xx)')
     ap.add_argument('-g', '--grouping', default='default', choices=sorted(mtt.GROUPINGS))
-    ap.add_argument('-f', '--format', default='txt', choices=['txt', 'tex1', 'tex2'],
-                    help='txt: all tables; tex1/tex2: only the FORTRAN TIMERS table in LaTeX (1/2 decimals)')
+    ap.add_argument('-f', '--format', default='txt', choices=['txt', 'tex1', 'tex2', 'virt'],
+                    help='txt: all tables; tex1/tex2: only the FORTRAN TIMERS table in LaTeX (1/2 decimals);'
+                    ' virt: the LaTeX table of the virtuals (step 18w)')
     ap.add_argument('--no-lhe', action='store_true', help='skip the LHE table')
     ap.add_argument('--branch', default=None,
                     help='code branch of the runs, e.g. vfold7cg: printed first in the title of the Fortran timers table')
     ap.add_argument('--step', default=None,
                     help='step of the code of the runs, e.g. step18q: printed before "gridpack" in that title')
+    # The options of -f virt (step 18w)
+    ap.add_argument('--first', action='store_true',
+                    help='-f virt: add the rows (1st virtual point) below MadLoop and reduction: the part of point 1 of each job,'
+                    ' from the MadVfold: Virt_first: lines of the job logs (step 18u or later)')
+    ap.add_argument('--outside', choices=['split', 'merged'], default='split',
+                    help='-f virt: the time outside the Fortran timers as two rows, Job start/exit and Python outside jobs'
+                    ' (split, default) or as one row Outside Fortran (merged)')
+    ap.add_argument('--batches', action='store_true', help='-f virt: add the subtitle of the Born/Real batches of mode C')
+    ap.add_argument('--bridge', choices=['auto', 'yes', 'no'], default='auto',
+                    help='-f virt: Bridge_crt_del as a row of its own (auto: if above 1 s in any column)')
+    ap.add_argument('--init', action='store_true', help='-f virt: add the row init (Virt_first_excess) under Virtual')
+    ap.add_argument('--titleshift', type=float, default=0.0,
+                    help='-f virt: the title and subtitles start this many cm left of the table (default 0)')
+    ap.add_argument('--colsep', type=float, default=1.0, help='-f virt: space between columns in em (default 1.0)')
     args = ap.parse_args()
     for opt, val in (('--branch', args.branch), ('--step', args.step)):
-        if val is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', val):
-            sys.exit('ERROR! invalid %s (letters, digits, dots, dashes, underscores): %s' % (opt, val))
+        if val is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]*', val):
+            sys.exit('ERROR! invalid %s (letters, digits, dots, dashes, underscores, slashes): %s' % (opt, val))
+    if args.format != 'virt' and ( args.first or args.outside != 'split' or args.batches or args.bridge != 'auto'
+                                   or args.init or args.titleshift or args.colsep != 1.0 ):
+        sys.exit('ERROR! --first, --outside, --batches, --bridge, --init, --titleshift and --colsep need -f virt')
     runs = [read_run(d.rstrip('/')) for d in args.rundirs]
+    if args.format == 'virt':
+        sys.stdout.write(virt_table(runs, args))
+        return
     if args.format != 'txt':
         sys.stdout.write(fortran_table(runs, args.grouping, args.format, args.branch, args.step))
         return
