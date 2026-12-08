@@ -6,7 +6,7 @@
 cd $(dirname $0)/..
 
 usage(){
-  echo "Usage: $0 [-p prefix] [-o] [-nd3|-nd5|-linkDumps] [-nolhe|-vs363] [-xihat] [-dedupJacpdf] [Events/]run_A [Events/]run_B"
+  echo "Usage: $0 [-p prefix] [-o] [-nd3|-nd5|-linkDumps] [-nolhe|-vs363|-nobanner] [-xihat] [-dedupJacpdf] [Events/]run_A [Events/]run_B"
   exit 1
 }
 
@@ -31,6 +31,8 @@ while [ "$3" != "" ]; do
     lhe=0; shift
   elif [ "$1" == "-vs363" ] && [ "${lhe}" == "1" ]; then
     lhe=-1; shift
+  elif [ "$1" == "-nobanner" ] && [ "${lhe}" == "1" ]; then
+    lhe=2; shift
   elif [ "$1" == "-xihat" ] && [ "${xihat}" == "0" ]; then
     xihat=1; shift
   elif [ "$1" == "-dedupJacpdf" ] && [ "${dedupjac}" == "0" ]; then
@@ -122,6 +124,10 @@ elif [ "${lhe}" == "-1" ]; then # cross-compare v3.8.1 and v3.6.3 LHE files
     | sed "s|  </event>|</event>|" \
     | sed "s|  <event>|<event>|" \
     > ${runB}/events.lhe.tmp
+  resfiles="events.lhe.tmp ${resfiles}"
+elif [ "${lhe}" == "2" ]; then # step 18y: skip the banner (e.g. MG5 vs MG7 runs), compare from <event>
+  awk '/<event>/{ok=1} ok' ${runA}/events.lhe > ${runA}/events.lhe.tmp
+  awk '/<event>/{ok=1} ok' ${runB}/events.lhe > ${runB}/events.lhe.tmp
   resfiles="events.lhe.tmp ${resfiles}"
 fi
 
