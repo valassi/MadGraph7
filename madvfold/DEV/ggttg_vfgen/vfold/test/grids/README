@@ -199,3 +199,26 @@ P0_uxu_ttxg, all 45 channels):
   so the integral does not converge (its gridpack integrals with folding
   8,4,1 and 1,1,1 differed by 7 sigma, 7800 +- 220 pb and 6023 +- 127 pb)
 - there are no Delta grids yet
+
+pp_ttxjj (ppttjj, 'generate p p > t t~ j j [QCD]', 18 P directories
+listed in pdirs.txt, all 448 channels):
+- step 17g: folding_1_1_1, 2_2_1 and 8_4_1 come from the gridpacks
+  ppttjj_gridpack_f<f> (genGridpack.sh -mode C -backend avx2 -reqacc 0.1
+  -savegrids, seed 84100), computed with the step 17f code. Their settings
+  are in grids.txt and LOG.txt, the results of each channel in summary.txt.
+- MINT0 was run only once, with folding 1,1,1 on aicoral92 (MINT0 does not
+  fold), and its results were reused for MINT1 in all three foldings with
+  genGridpack.sh -mint0from (step 17d), so the 'MINT0+MINT1' times in
+  grids.txt are those of MINT1 only: 15513 s on aicoral92 with -j 4
+  (f111), 3256 s (f221) and 13598 s (f841) on itgold91 with -j 32.
+  MINT0 took about 83 core hours in total.
+- the '(with local changes)' in grids.txt of f221 and f841 is an artefact
+  of the sshfs mount (with follow_symlinks) through which itgold91 used
+  this repository: git sees its symlinks as regular files. The code had
+  no local changes.
+- the sums of res_1.dat (pb) for all foldings:
+    folding    ABS integral        integral         f-       C(f-)
+    1_1_1      4015.1 +- 13.2      693.6 +- 13.1    41.36%    33.51
+    2_2_1      3319.0 +- 10.0      685.2 +- 9.9     39.68%    23.47
+    8_4_1      3122.7 +- 8.3       684.9 +- 8.7     39.03%    20.79
+- there are no Delta grids yet

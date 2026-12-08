@@ -1,217 +1,217 @@
 Copy the cudacpp libraries from /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/ggttg_vfgen/CUDACPP
 lib/cudacpp/build.512y_d_inl0_hrd0/P0_gg_ttxg/born
 total 272
-lrwxrwxrwx. 1 avalassi zg     24 Nov 21 15:12 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_born.so
--rwxr-xr-x. 1 avalassi zg 191216 Nov 21 15:12 libmg5amc_gg_ttxg_cpp.so
+lrwxrwxrwx. 1 avalassi zg     24 Dec  8 18:27 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_born.so
+-rwxr-xr-x. 1 avalassi zg 191216 Dec  8 18:27 libmg5amc_gg_ttxg_cpp.so
 lib/cudacpp/build.512y_d_inl0_hrd0/P0_gg_ttxg/real1
 total 292
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real1.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
--rwxr-xr-x. 1 avalassi zg 211928 Nov 21 15:12 libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real1.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 211928 Dec  8 18:27 libmg5amc_gg_ttxgg_cpp.so
 lib/cudacpp/build.512y_d_inl0_hrd0/P0_gg_ttxg/real2
 total 264
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real2.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real2.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_dxg_ttxdxg_cpp.so
 lib/cudacpp/build.512y_d_inl0_hrd0/P0_gg_ttxg/real3
 total 264
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real3.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real3.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_dg_ttxdg_cpp.so
 lib/cudacpp/build.512y_d_inl0_hrd0/P0_gg_ttxg/real4
 total 264
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real4.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real4.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_gdx_ttxdxg_cpp.so
 lib/cudacpp/build.512y_d_inl0_hrd0/P0_gg_ttxg/real5
 total 264
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real5.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real5.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_gd_ttxdg_cpp.so
 lib/cudacpp/build.512y_d_inl0_hrd0/P0_gg_ttxg/real6
 total 264
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real6.so
-lrwxrwxrwx. 1 avalassi zg     26 Nov 21 15:12 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real6.so
+lrwxrwxrwx. 1 avalassi zg     26 Dec  8 18:27 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_gg_ttxddx_cpp.so
 
 lib/cudacpp/build.512z_d_inl0_hrd0/P0_gg_ttxg/born
 total 280
-lrwxrwxrwx. 1 avalassi zg     24 Nov 21 15:12 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_born.so
--rwxr-xr-x. 1 avalassi zg 199056 Nov 21 15:12 libmg5amc_gg_ttxg_cpp.so
+lrwxrwxrwx. 1 avalassi zg     24 Dec  8 18:27 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_born.so
+-rwxr-xr-x. 1 avalassi zg 199056 Dec  8 18:27 libmg5amc_gg_ttxg_cpp.so
 lib/cudacpp/build.512z_d_inl0_hrd0/P0_gg_ttxg/real1
 total 304
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real1.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
--rwxr-xr-x. 1 avalassi zg 224216 Nov 21 15:12 libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real1.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 224216 Dec  8 18:27 libmg5amc_gg_ttxgg_cpp.so
 lib/cudacpp/build.512z_d_inl0_hrd0/P0_gg_ttxg/real2
 total 272
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real2.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 190680 Nov 21 15:12 libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real2.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 190680 Dec  8 18:27 libmg5amc_dxg_ttxdxg_cpp.so
 lib/cudacpp/build.512z_d_inl0_hrd0/P0_gg_ttxg/real3
 total 272
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real3.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 190680 Nov 21 15:12 libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real3.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 190680 Dec  8 18:27 libmg5amc_dg_ttxdg_cpp.so
 lib/cudacpp/build.512z_d_inl0_hrd0/P0_gg_ttxg/real4
 total 272
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real4.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 190680 Nov 21 15:12 libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real4.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 190680 Dec  8 18:27 libmg5amc_gdx_ttxdxg_cpp.so
 lib/cudacpp/build.512z_d_inl0_hrd0/P0_gg_ttxg/real5
 total 272
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real5.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 190680 Nov 21 15:12 libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real5.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 190680 Dec  8 18:27 libmg5amc_gd_ttxdg_cpp.so
 lib/cudacpp/build.512z_d_inl0_hrd0/P0_gg_ttxg/real6
 total 272
--rwxr-xr-x. 1 avalassi zg  83392 Nov 21 15:12 libmg5amc_cudacpp_common_real6.so
-lrwxrwxrwx. 1 avalassi zg     26 Nov 21 15:12 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
--rwxr-xr-x. 1 avalassi zg 190680 Nov 21 15:12 libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83392 Dec  8 18:27 libmg5amc_cudacpp_common_real6.so
+lrwxrwxrwx. 1 avalassi zg     26 Dec  8 18:27 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg 190680 Dec  8 18:27 libmg5amc_gg_ttxddx_cpp.so
 
 lib/cudacpp/build.avx2_d_inl0_hrd0/P0_gg_ttxg/born
 total 276
-lrwxrwxrwx. 1 avalassi zg     24 Nov 21 15:12 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_born.so
--rwxr-xr-x. 1 avalassi zg 195312 Nov 21 15:12 libmg5amc_gg_ttxg_cpp.so
+lrwxrwxrwx. 1 avalassi zg     24 Dec  8 18:27 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_born.so
+-rwxr-xr-x. 1 avalassi zg 195312 Dec  8 18:27 libmg5amc_gg_ttxg_cpp.so
 lib/cudacpp/build.avx2_d_inl0_hrd0/P0_gg_ttxg/real1
 total 292
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real1.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
--rwxr-xr-x. 1 avalassi zg 211928 Nov 21 15:12 libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real1.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 211928 Dec  8 18:27 libmg5amc_gg_ttxgg_cpp.so
 lib/cudacpp/build.avx2_d_inl0_hrd0/P0_gg_ttxg/real2
 total 264
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real2.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real2.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_dxg_ttxdxg_cpp.so
 lib/cudacpp/build.avx2_d_inl0_hrd0/P0_gg_ttxg/real3
 total 264
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real3.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real3.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_dg_ttxdg_cpp.so
 lib/cudacpp/build.avx2_d_inl0_hrd0/P0_gg_ttxg/real4
 total 264
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real4.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real4.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_gdx_ttxdxg_cpp.so
 lib/cudacpp/build.avx2_d_inl0_hrd0/P0_gg_ttxg/real5
 total 264
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real5.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real5.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_gd_ttxdg_cpp.so
 lib/cudacpp/build.avx2_d_inl0_hrd0/P0_gg_ttxg/real6
 total 264
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real6.so
-lrwxrwxrwx. 1 avalassi zg     26 Nov 21 15:12 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real6.so
+lrwxrwxrwx. 1 avalassi zg     26 Dec  8 18:27 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_gg_ttxddx_cpp.so
 
 lib/cudacpp/build.cuda_d_inl0_hrd0/P0_gg_ttxg/born
 total 2592
-lrwxrwxrwx. 1 avalassi zg      25 Nov 21 15:12 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cuda.so
--rwxr-xr-x. 1 avalassi zg  896120 Nov 21 15:12 libmg5amc_cudacpp_common_born.so
--rwxr-xr-x. 1 avalassi zg 1756672 Nov 21 15:12 libmg5amc_gg_ttxg_cuda.so
+lrwxrwxrwx. 1 avalassi zg      25 Dec  8 18:27 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cuda.so
+-rwxr-xr-x. 1 avalassi zg  896120 Dec  8 18:27 libmg5amc_cudacpp_common_born.so
+-rwxr-xr-x. 1 avalassi zg 1756672 Dec  8 18:27 libmg5amc_gg_ttxg_cuda.so
 lib/cudacpp/build.cuda_d_inl0_hrd0/P0_gg_ttxg/real1
 total 4316
--rwxr-xr-x. 1 avalassi zg  896120 Nov 21 15:12 libmg5amc_cudacpp_common_real1.so
-lrwxrwxrwx. 1 avalassi zg      26 Nov 21 15:12 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cuda.so
--rwxr-xr-x. 1 avalassi zg 3520952 Nov 21 15:12 libmg5amc_gg_ttxgg_cuda.so
+-rwxr-xr-x. 1 avalassi zg  896120 Dec  8 18:27 libmg5amc_cudacpp_common_real1.so
+lrwxrwxrwx. 1 avalassi zg      26 Dec  8 18:27 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cuda.so
+-rwxr-xr-x. 1 avalassi zg 3520952 Dec  8 18:27 libmg5amc_gg_ttxgg_cuda.so
 lib/cudacpp/build.cuda_d_inl0_hrd0/P0_gg_ttxg/real2
 total 2776
--rwxr-xr-x. 1 avalassi zg  896120 Nov 21 15:12 libmg5amc_cudacpp_common_real2.so
-lrwxrwxrwx. 1 avalassi zg      28 Nov 21 15:12 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cuda.so
--rwxr-xr-x. 1 avalassi zg 1943992 Nov 21 15:12 libmg5amc_dxg_ttxdxg_cuda.so
+-rwxr-xr-x. 1 avalassi zg  896120 Dec  8 18:27 libmg5amc_cudacpp_common_real2.so
+lrwxrwxrwx. 1 avalassi zg      28 Dec  8 18:27 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cuda.so
+-rwxr-xr-x. 1 avalassi zg 1943992 Dec  8 18:27 libmg5amc_dxg_ttxdxg_cuda.so
 lib/cudacpp/build.cuda_d_inl0_hrd0/P0_gg_ttxg/real3
 total 2772
--rwxr-xr-x. 1 avalassi zg  896120 Nov 21 15:12 libmg5amc_cudacpp_common_real3.so
-lrwxrwxrwx. 1 avalassi zg      26 Nov 21 15:12 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cuda.so
--rwxr-xr-x. 1 avalassi zg 1939896 Nov 21 15:12 libmg5amc_dg_ttxdg_cuda.so
+-rwxr-xr-x. 1 avalassi zg  896120 Dec  8 18:27 libmg5amc_cudacpp_common_real3.so
+lrwxrwxrwx. 1 avalassi zg      26 Dec  8 18:27 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cuda.so
+-rwxr-xr-x. 1 avalassi zg 1939896 Dec  8 18:27 libmg5amc_dg_ttxdg_cuda.so
 lib/cudacpp/build.cuda_d_inl0_hrd0/P0_gg_ttxg/real4
 total 2884
--rwxr-xr-x. 1 avalassi zg  896120 Nov 21 15:12 libmg5amc_cudacpp_common_real4.so
-lrwxrwxrwx. 1 avalassi zg      28 Nov 21 15:12 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cuda.so
--rwxr-xr-x. 1 avalassi zg 2054584 Nov 21 15:12 libmg5amc_gdx_ttxdxg_cuda.so
+-rwxr-xr-x. 1 avalassi zg  896120 Dec  8 18:27 libmg5amc_cudacpp_common_real4.so
+lrwxrwxrwx. 1 avalassi zg      28 Dec  8 18:27 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cuda.so
+-rwxr-xr-x. 1 avalassi zg 2054584 Dec  8 18:27 libmg5amc_gdx_ttxdxg_cuda.so
 lib/cudacpp/build.cuda_d_inl0_hrd0/P0_gg_ttxg/real5
 total 2884
--rwxr-xr-x. 1 avalassi zg  896120 Nov 21 15:12 libmg5amc_cudacpp_common_real5.so
-lrwxrwxrwx. 1 avalassi zg      26 Nov 21 15:12 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cuda.so
--rwxr-xr-x. 1 avalassi zg 2054584 Nov 21 15:12 libmg5amc_gd_ttxdg_cuda.so
+-rwxr-xr-x. 1 avalassi zg  896120 Dec  8 18:27 libmg5amc_cudacpp_common_real5.so
+lrwxrwxrwx. 1 avalassi zg      26 Dec  8 18:27 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cuda.so
+-rwxr-xr-x. 1 avalassi zg 2054584 Dec  8 18:27 libmg5amc_gd_ttxdg_cuda.so
 lib/cudacpp/build.cuda_d_inl0_hrd0/P0_gg_ttxg/real6
 total 2884
--rwxr-xr-x. 1 avalassi zg  896120 Nov 21 15:12 libmg5amc_cudacpp_common_real6.so
-lrwxrwxrwx. 1 avalassi zg      27 Nov 21 15:12 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cuda.so
--rwxr-xr-x. 1 avalassi zg 2054584 Nov 21 15:12 libmg5amc_gg_ttxddx_cuda.so
+-rwxr-xr-x. 1 avalassi zg  896120 Dec  8 18:27 libmg5amc_cudacpp_common_real6.so
+lrwxrwxrwx. 1 avalassi zg      27 Dec  8 18:27 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cuda.so
+-rwxr-xr-x. 1 avalassi zg 2054584 Dec  8 18:27 libmg5amc_gg_ttxddx_cuda.so
 
 lib/cudacpp/build.none_d_inl0_hrd0/P0_gg_ttxg/born
 total 260
-lrwxrwxrwx. 1 avalassi zg     24 Nov 21 15:12 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_born.so
--rwxr-xr-x. 1 avalassi zg 178368 Nov 21 15:12 libmg5amc_gg_ttxg_cpp.so
+lrwxrwxrwx. 1 avalassi zg     24 Dec  8 18:27 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_born.so
+-rwxr-xr-x. 1 avalassi zg 178368 Dec  8 18:27 libmg5amc_gg_ttxg_cpp.so
 lib/cudacpp/build.none_d_inl0_hrd0/P0_gg_ttxg/real1
 total 284
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real1.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
--rwxr-xr-x. 1 avalassi zg 203184 Nov 21 15:12 libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real1.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 203184 Dec  8 18:27 libmg5amc_gg_ttxgg_cpp.so
 lib/cudacpp/build.none_d_inl0_hrd0/P0_gg_ttxg/real2
 total 248
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real2.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 166000 Nov 21 15:12 libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real2.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 166000 Dec  8 18:27 libmg5amc_dxg_ttxdxg_cpp.so
 lib/cudacpp/build.none_d_inl0_hrd0/P0_gg_ttxg/real3
 total 248
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real3.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 166000 Nov 21 15:12 libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real3.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 166000 Dec  8 18:27 libmg5amc_dg_ttxdg_cpp.so
 lib/cudacpp/build.none_d_inl0_hrd0/P0_gg_ttxg/real4
 total 248
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real4.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 166000 Nov 21 15:12 libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real4.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 166000 Dec  8 18:27 libmg5amc_gdx_ttxdxg_cpp.so
 lib/cudacpp/build.none_d_inl0_hrd0/P0_gg_ttxg/real5
 total 248
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real5.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 166000 Nov 21 15:12 libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real5.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 166000 Dec  8 18:27 libmg5amc_gd_ttxdg_cpp.so
 lib/cudacpp/build.none_d_inl0_hrd0/P0_gg_ttxg/real6
 total 248
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real6.so
-lrwxrwxrwx. 1 avalassi zg     26 Nov 21 15:12 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
--rwxr-xr-x. 1 avalassi zg 166000 Nov 21 15:12 libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real6.so
+lrwxrwxrwx. 1 avalassi zg     26 Dec  8 18:27 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg 166000 Dec  8 18:27 libmg5amc_gg_ttxddx_cpp.so
 
 lib/cudacpp/build.sse4_d_inl0_hrd0/P0_gg_ttxg/born
 total 276
-lrwxrwxrwx. 1 avalassi zg     24 Nov 21 15:12 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_born.so
--rwxr-xr-x. 1 avalassi zg 195312 Nov 21 15:12 libmg5amc_gg_ttxg_cpp.so
+lrwxrwxrwx. 1 avalassi zg     24 Dec  8 18:27 libmg5amc_cudacpp_born.so -> libmg5amc_gg_ttxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_born.so
+-rwxr-xr-x. 1 avalassi zg 195312 Dec  8 18:27 libmg5amc_gg_ttxg_cpp.so
 lib/cudacpp/build.sse4_d_inl0_hrd0/P0_gg_ttxg/real1
 total 300
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real1.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
--rwxr-xr-x. 1 avalassi zg 220120 Nov 21 15:12 libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real1.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real1.so -> libmg5amc_gg_ttxgg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 220120 Dec  8 18:27 libmg5amc_gg_ttxgg_cpp.so
 lib/cudacpp/build.sse4_d_inl0_hrd0/P0_gg_ttxg/real2
 total 264
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real2.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real2.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real2.so -> libmg5amc_dxg_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_dxg_ttxdxg_cpp.so
 lib/cudacpp/build.sse4_d_inl0_hrd0/P0_gg_ttxg/real3
 total 264
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real3.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 182944 Nov 21 15:12 libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real3.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real3.so -> libmg5amc_dg_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 182944 Dec  8 18:27 libmg5amc_dg_ttxdg_cpp.so
 lib/cudacpp/build.sse4_d_inl0_hrd0/P0_gg_ttxg/real4
 total 268
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real4.so
-lrwxrwxrwx. 1 avalassi zg     27 Nov 21 15:12 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
--rwxr-xr-x. 1 avalassi zg 187040 Nov 21 15:12 libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real4.so
+lrwxrwxrwx. 1 avalassi zg     27 Dec  8 18:27 libmg5amc_cudacpp_real4.so -> libmg5amc_gdx_ttxdxg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 187040 Dec  8 18:27 libmg5amc_gdx_ttxdxg_cpp.so
 lib/cudacpp/build.sse4_d_inl0_hrd0/P0_gg_ttxg/real5
 total 268
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real5.so
-lrwxrwxrwx. 1 avalassi zg     25 Nov 21 15:12 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
--rwxr-xr-x. 1 avalassi zg 187040 Nov 21 15:12 libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real5.so
+lrwxrwxrwx. 1 avalassi zg     25 Dec  8 18:27 libmg5amc_cudacpp_real5.so -> libmg5amc_gd_ttxdg_cpp.so
+-rwxr-xr-x. 1 avalassi zg 187040 Dec  8 18:27 libmg5amc_gd_ttxdg_cpp.so
 lib/cudacpp/build.sse4_d_inl0_hrd0/P0_gg_ttxg/real6
 total 268
--rwxr-xr-x. 1 avalassi zg  83384 Nov 21 15:12 libmg5amc_cudacpp_common_real6.so
-lrwxrwxrwx. 1 avalassi zg     26 Nov 21 15:12 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
--rwxr-xr-x. 1 avalassi zg 187040 Nov 21 15:12 libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg  83384 Dec  8 18:27 libmg5amc_cudacpp_common_real6.so
+lrwxrwxrwx. 1 avalassi zg     26 Dec  8 18:27 libmg5amc_cudacpp_real6.so -> libmg5amc_gg_ttxddx_cpp.so
+-rwxr-xr-x. 1 avalassi zg 187040 Dec  8 18:27 libmg5amc_gg_ttxddx_cpp.so
 

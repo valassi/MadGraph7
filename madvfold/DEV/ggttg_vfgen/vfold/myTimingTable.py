@@ -83,7 +83,29 @@ MISC = 'MISC'  # placeholder: all raw labels not used by another row (except Tot
 RESCALE_BASELINE = True
 RESCALE_BY = {
     'Virtuals': 'virt',
+    'Virt_reduction': 'virt',  # step 18s
+    'Virt_first': 'virt',  # step 18u
+    'Virt_first_reduction': 'virt',  # step 18u
+    'Virt_first_excess': 'virt',  # step 18u
 }
+
+# Step 18s: sub-rows of the Virtual row, from the 'Virt_reduction' timer (the
+# reduction library of MadLoop: Ninja, COLLIER, CutTools..., a part of
+# 'Virtuals'): 'Virt_MadLoop' is Virtuals minus Virt_reduction. They are shown
+# right after the row of 'Virtuals' if all columns have the timer, are not
+# part of the sum of the rows, and Virt_reduction is never in Misc.
+VIRT_TOTAL = 'Virtuals'
+VIRT_REDUCTION = 'Virt_reduction'
+VIRT_SUBROWS = ('Virt_MadLoop', 'Virt_reduction')
+
+# Step 18u: three more sub-rows of the Virtual row (parts of 'Virtuals', not in
+# the sum of the rows, never in Misc), shown after those of step 18s if all
+# columns have them: the time of the first ENV_VFOLD_VIRT_NFIRST (default 1)
+# virtual points of each job, its part in the reduction library, and its excess
+# over NFIRST times the mean time of the other points of the job (an estimate of
+# the initialisation of MadLoop), all summed over the jobs.
+VIRT_FIRST = ('Virt_first', 'Virt_first_reduction', 'Virt_first_excess')
+VIRT_PARTS = set([VIRT_REDUCTION]).union(VIRT_FIRST)  # the timers that are parts of 'Virtuals'
 
 # Row definitions: (row label, list of raw labels from 'Time spent in X : ...')
 GROUPINGS = {
@@ -196,6 +218,9 @@ def read_channel_log(path):
     c['vecsize_log'] = m.group(1) if m else None
     m = re.search(r'AV: (?:av|vfold)_cpu_time mode=\s*(\d+)', text)
     c['cputime_log'] = m.group(1) if m else None
+    # Step 17i: number of real libraries (mode C: the dispatcher prints one 'realN:' line per library);
+    # each Real batch is split into one cudacpp call per real library (and per vecsize chunk)
+    c['real_libs'] = len(set(re.findall(r'^\[cudacpp_dispatcher\] (real\d+):', text, re.M)))
     return times, order, c
 
 
@@ -222,8 +247,12 @@ def read_mode(rundir):
     if not logs:
         return None
     times, order, cnt = {}, [], {}
+    libs = {}  # step 17i: real libraries per P directory (not summed over channels)
     for log in logs:
         t, o, c = read_channel_log(log)
+        nlib = c.pop('real_libs')
+        if nlib > 0:
+            libs[os.path.basename(os.path.dirname(os.path.dirname(log)))] = nlib
         for k in o:
             if k not in times:
                 order.append(k)
@@ -234,6 +263,7 @@ def read_mode(rundir):
             else:
                 cnt.setdefault(k, v)
     cnt['nchannels'] = len(logs)
+    cnt['real_libs'] = (min(libs.values()), max(libs.values())) if libs else None
     return {'dir': rundir, 'times': times, 'order': order, 'counters': cnt,
             'env': read_env(os.path.join(rundir, 'LOG.txt'))}
 
@@ -404,7 +434,7 @@ def _rescale_factors(cbase, cref):
 def _rescaled_times(times, factors):
     """Rescale each raw label; the new Total is the sum of the rescaled labels."""
     out = {k: v * factors[RESCALE_BY.get(k, 'novi')] for k, v in times.items() if k != 'Total'}
-    out['Total'] = sum(out.values())
+    out['Total'] = sum(v for k, v in out.items() if k not in VIRT_PARTS)  # step 18u: not the parts of Virtuals
     return out
 
 
@@ -495,14 +525,24 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
         subtitles.append(line)
         bavg = cb['born_entries'] / cb['born_calls'] if cb['born_calls'] else 0.0
         ravg = cb['real_entries'] / cb['real_calls'] if cb['real_calls'] else 0.0
+        # Step 17i: 'batches', not 'batched calls' (in mode C, a batch may need several cudacpp
+        # calls: one per real library and per vecsize chunk); the number of real libraries
+        # (per P directory) is added if there is more than one, from the logs of the mode C columns
+        libs = [data[n]['counters'].get('real_libs') for n in columns if n.startswith('C')]
+        libs = [x for x in libs if x]
+        libnote = ''
+        if libs and max(x[1] for x in libs) > 1:
+            lo, hi = min(x[0] for x in libs), max(x[1] for x in libs)
+            libnote = ' (mode C: each Real batch is split over %s libraries)' % (
+                ('%d' % lo) if lo == hi else ('%d to %d' % (lo, hi)))
         if not isTex:
-            subtitles.append('mode %s: Born %d batched calls, mean batch %.3f | '
-                             'Real %d batched calls, mean batch %.3f'
-                             % (MODE_BATCHED, cb['born_calls'], bavg, cb['real_calls'], ravg))
+            subtitles.append('mode %s: Born %d batches, mean batch %.3f | '
+                             'Real %d batches, mean batch %.3f'
+                             % (MODE_BATCHED, cb['born_calls'], bavg, cb['real_calls'], ravg) + libnote)
         else:
-            subtitles.append('mode %s: Born / Real %d / %d batched calls, mean batch %.1f / %.1f'
+            subtitles.append('mode %s: Born / Real %d / %d batches, mean batch %.1f / %.1f'
                              % ('%s, Cs'%MODE_BATCHED,
-                                cb['born_calls'], cb['real_calls'], bavg, ravg))
+                                cb['born_calls'], cb['real_calls'], bavg, ravg) + libnote)
     # Per-column timings, with the baseline optionally rescaled (column 'F0*')
     times = {n: data[n]['times'] for n in columns}
     if rescale and MODE_BASELINE in data and MODE_BATCHED in data:
@@ -538,7 +578,7 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
     nonzero = lambda raws: any(data[n]['times'].get(k, 0.0) for n in data for k in raws)
     rowdefs = [(label, raws) for label, raws in rowdefs
                if not (any(k in NONZERO_ROWS for k in raws) and not nonzero(raws))]
-    used = set()
+    used = set(VIRT_PARTS)  # step 18s, 18u: parts of Virtuals, never in Misc
     for label, raws in rowdefs:
         if raws != MISC:
             dup = used.intersection(raws)
@@ -546,17 +586,37 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
                 sys.stderr.write('WARNING! %s counted in more than one row\n' % sorted(dup))
             used.update(raws)
     rows = []
+    istot = []  # True: Total, False: a part of Total, None: a sub-row (step 18s)
+    hasred = all(VIRT_REDUCTION in times[n] for n in columns)
+    hasfirst = all(VIRT_FIRST[0] in times[n] for n in columns)  # step 18u
     for label, raws in rowdefs:
         if raws == MISC:
             raws = [k for k in allraw if k not in used]
         rows.append((label, [sum(times[n].get(k, 0.0) for k in raws)
                              for n in columns]))
+        istot.append(raws == ['Total'])
+        if hasred and raws == [VIRT_TOTAL]:
+            red = [times[n][VIRT_REDUCTION] for n in columns]
+            rows.append((VIRT_SUBROWS[0], [v - r for v, r in zip(rows[-1][1], red)]))
+            rows.append((VIRT_SUBROWS[1], red))
+            istot += [None, None]
+        if hasfirst and raws == [VIRT_TOTAL]:
+            for k in VIRT_FIRST:
+                rows.append((k, [times[n][k] for n in columns]))
+                istot.append(None)
+    if hasred and any(raws == [VIRT_TOTAL] for label, raws in rowdefs):
+        subtitles.append('%s: the loop reduction library of MadLoop (ml_reduction), %s: the rest of %s'
+                         ' (both are parts of %s, not in the sum of the rows)'
+                         % (VIRT_SUBROWS[1], VIRT_SUBROWS[0], 'Virtual', 'Virtual'))
+    if hasfirst and any(raws == [VIRT_TOTAL] for label, raws in rowdefs):
+        subtitles.append('%s: the first ENV_VFOLD_VIRT_NFIRST (default 1) virtual points of each job, %s: its part in the'
+                         ' reduction library, %s: its excess over NFIRST times the mean of the other points of the job'
+                         ' (an estimate of the initialisation of MadLoop; parts of Virtual, not in the sum)' % VIRT_FIRST)
     # Sanity check: the rows other than Total should add up to Total
     # (MG5's Other_tasks is itself the residual that closes the sum)
-    istot = [raws == ['Total'] for label, raws in rowdefs]
     for i, n in enumerate(columns):
         tot = sum(v[i] for (label, v), t in zip(rows, istot) if t)
-        parts = sum(v[i] for (label, v), t in zip(rows, istot) if not t)
+        parts = sum(v[i] for (label, v), t in zip(rows, istot) if t is False)
         if tot and abs(parts - tot) > 1e-3 * max(1.0, tot):
             sys.stderr.write('WARNING! %s: rows sum to %.4f but Total is %.4f\n'
                              % (n, parts, tot))

@@ -263,6 +263,8 @@ c AV road B step 7k: size the Born memo from the folding
       call vfold_born_memo_init(ixi_i*iy_ij*iphi_i)
 c AV road B step 11h: size the served-point ring from the folding
       call vfold_served_init(ixi_i*iy_ij*iphi_i)
+c AV step 17e: size SBORN's amplitude cache for the batch from the folding
+      call vfold_saveamp_init(ixi_i*iy_ij*iphi_i)
 c AV road B step 11m: one pair of fold slots per dipole for MC@NLO-Delta
       if (mcatnlo_delta) call vfold_delta_slots_init(nexternal-1)
 
@@ -449,6 +451,7 @@ c but keep the original unconditional call in the reference modes F0/F1
       write(*,*) 'Time spent in Counter_terms : ',tCount
       write(*,*) 'Time spent in Integrated_CT : ',tIS-tOLP
       write(*,*) 'Time spent in Virtuals : ',tOLP      
+      call vfold_print_tred ! AV (step 18s): Virt_reduction, a part of Virtuals
       write(*,*) 'Time spent in FxFx_cluster : ',tFxFx
       write(*,*) 'Time spent in Nbody_prefactor : ',tf_nb
       write(*,*) 'Time spent in N1body_prefactor : ',tf_all

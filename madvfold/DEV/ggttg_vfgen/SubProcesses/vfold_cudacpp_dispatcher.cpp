@@ -121,7 +121,8 @@ constexpr int kMaxRealLibs = VFOLD_MAX_REAL_LIBS;
 // DOUBLE PRECISION -> double*, LOGICAL (default 4 bytes in gfortran) -> int*.
 typedef void (*fp_create_t)(long long* pbridge, int* nevt, int* npar, int* np4);
 // Delete a bridge: fbridgedelete_ also resets the GPU (used for the Born, deleted
-// last), fbridgedelete_nohwreset_ does not (used for the Reals, deleted first)
+// last, only if ENV_VFOLD_BORNHWRESET=1 since step 17f), fbridgedelete_nohwreset_
+// does not (used for the Reals, deleted first, and for the Born by default)
 typedef void (*fp_delete_t)(long long* pbridge);
 typedef void (*fp_sequence_nomc_t)(
     long long* pbridge,
@@ -260,9 +261,17 @@ void init_born() {
         (fp_create_t) dlsym(g_born_handle, "fbridgecreate_");
     if (!g_born_create) fatal("dlsym fbridgecreate_ (born) failed: %s", dlerror());
 
+    // Step 17f: by default the Born bridge is also deleted without a GPU reset
+    // (cudaDeviceReset is only needed to check memory leaks, e.g. with
+    // compute-sanitizer, and the context is destroyed at process exit anyway):
+    // set ENV_VFOLD_BORNHWRESET=1 to reset the GPU as before step 17f
+    const char* born_delete_name =
+        (std::string(getenv_or("ENV_VFOLD_BORNHWRESET", "0")) == "1")
+        ? "fbridgedelete_" : "fbridgedelete_nohwreset_";
+    std::fprintf(stderr, "[cudacpp_dispatcher] born delete: %s\n", born_delete_name);
     g_born_delete =
-        (fp_delete_t) dlsym(g_born_handle, "fbridgedelete_");
-    if (!g_born_delete) fatal("dlsym fbridgedelete_ (born) failed: %s", dlerror());
+        (fp_delete_t) dlsym(g_born_handle, born_delete_name);
+    if (!g_born_delete) fatal("dlsym %s (born) failed: %s", born_delete_name, dlerror());
 
     g_born_sequence_nomc =
         (fp_sequence_nomc_t) dlsym(g_born_handle, "fbridgesequence_nomultichannel_");
@@ -344,7 +353,7 @@ void fbridge_born_create_(long long* pbridge, int* nevt, int* npar, int* np4) {
 // CALL FBRIDGE_BORN_DELETE(PBRIDGE)
 void fbridge_born_delete_(long long* pbridge) {
     ensure_born_initialized();
-    g_born_delete(pbridge); // fbridgedelete_: also resets the GPU (only for the Born)
+    g_born_delete(pbridge); // GPU reset only if ENV_VFOLD_BORNHWRESET=1 (step 17f)
 }
 
 // CALL FBRIDGE_BORN_SEQUENCE_NOMULTICHANNEL(PBRIDGE, MOMENTA, GS, RNDHEL, RNDCOL,
