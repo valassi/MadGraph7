@@ -1,0 +1,21 @@
+
+
+Cross section per integration channel:
+          P0_gg_ttxg             10.0   7.01646644e+01    7.3690e+01       105.0245%  
+
+
+ABS cross section per integration channel:
+          P0_gg_ttxg             10.0   3.44320935e+02    1.1668e+02       33.8882%  
+
+
+ABS cross section per dir
+          P0_gg_ttxg   3.44320935e+02    1.1668e+02 
+
+
+Cross section per dir
+          P0_gg_ttxg   7.01646644e+01    7.3690e+01 
+
+Total ABS and 
+Total: 
+                      3.44320935e+02 +- 1.1668e+02  (3.3888e+01%)
+                      7.01646644e+01 +- 7.3690e+01  (1.0502e+02%) 
