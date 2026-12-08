@@ -58,6 +58,8 @@
 // VS (neither), VN (vninja only), VL (MadLoop kernels only) and VM (both). The
 // kernels do not depend on vninja (they build the loop coefficients of one loop
 // group, before the Ninja calls). Bit-identical to VS, as in VM.
+// Step 18w: mode VL is now ENV_VFOLD_VIRT_MODE=VL (one variable for all modes);
+// ENV_VFOLD_MADLOOP_SIMD is no longer supported (the job stops if it is set).
 //
 // Step 18j: the color algebra of MadLoop (loops over color factors CF_N/CF_D,
 // computed once as doubles): the CT x Born sum of SLOOPMATRIX (the lanes are
@@ -246,8 +248,14 @@ namespace
   {
     const char* mode = std::getenv( "ENV_VFOLD_VIRT_MODE" );
     const bool vm = ( mode && std::strcmp( mode, "VM" ) == 0 );
-    const char* mlsimd = std::getenv( "ENV_VFOLD_MADLOOP_SIMD" ); // step 18r: the kernels without vninja ("VL")
-    const bool vl = ( mlsimd && std::strcmp( mlsimd, "1" ) == 0 );
+    const bool vl = ( mode && std::strcmp( mode, "VL" ) == 0 ); // step 18w: the kernels without vninja
+    // Step 18w: ENV_VFOLD_MADLOOP_SIMD=1 (steps 18r-18v) is replaced by ENV_VFOLD_VIRT_MODE=VL: stop if it is set
+    const char* mlsimd = std::getenv( "ENV_VFOLD_MADLOOP_SIMD" );
+    if( mlsimd && mlsimd[0] )
+    {
+      std::fprintf( stderr, "ERROR! ENV_VFOLD_MADLOOP_SIMD is no longer supported: use ENV_VFOLD_VIRT_MODE=VL (or VM)\n" );
+      std::exit( 1 );
+    }
     if( !vm && !vl ) return 0;
     // Only avx2 and 512z (cudacpp's 512y is not supported); never a silent choice (see THE BACKENDS above)
     auto supported = []( const char* b ) { return b && ( std::strcmp( b, "avx2" ) == 0 || std::strcmp( b, "512z" ) == 0 ); };
@@ -285,7 +293,7 @@ namespace
       std::exit( 1 );
     }
 #endif
-    std::printf( "MadVfold: MadLoop SIMD kernels, backend %s (from %s)%s\n", backend, from, vm ? "" : " (ENV_VFOLD_MADLOOP_SIMD=1)" );
+    std::printf( "MadVfold: MadLoop SIMD kernels, backend %s (from %s)%s\n", backend, from, vm ? "" : " (ENV_VFOLD_VIRT_MODE=VL)" );
     return simd;
   }
   int simdMode()

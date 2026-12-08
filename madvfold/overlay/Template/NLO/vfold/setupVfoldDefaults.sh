@@ -80,6 +80,8 @@ export CUDACPP_RUNTIME_HELPAIR=${CUDACPP_RUNTIME_HELPAIR:-1}
 # here), else mode VN (vninja only), with the symmetric cache of the master integrals
 # (sym: faster, but not bit-identical to scalar Ninja, users must check their results).
 # Otherwise ENV_VFOLD_VIRT_MODE is not set: unset, the Fortran default is VS (scalar).
+# The modes are VS, VL (MadLoop kernels only), VN and VM (step 18w: VL was VS with
+# ENV_VFOLD_MADLOOP_SIMD=1, which is no longer supported).
 # The vninja backend is ENV_VFOLD_VNINJA_BACKEND, or else ENV_VFOLD_CUDACPP_BACKEND
 # (which must then be avx2, 512y or 512z: on a GPU, set ENV_VFOLD_VNINJA_BACKEND).
 if [ "${ENV_VFOLD_VIRT_MODE}" == "" ] && [ "${ENV_VFOLD_VNINJA_BASE}" != "" ]; then
@@ -114,6 +116,5 @@ echo "ENV_VFOLD_VIRT_MODE=${ENV_VFOLD_VIRT_MODE}"
 echo "ENV_VFOLD_VNINJA_BASE=${ENV_VFOLD_VNINJA_BASE}"
 echo "ENV_VFOLD_VNINJA_BACKEND=${ENV_VFOLD_VNINJA_BACKEND}"
 echo "ENV_VFOLD_VNINJA_MICACHE=${ENV_VFOLD_VNINJA_MICACHE}"
-echo "ENV_VFOLD_MADLOOP_SIMD=${ENV_VFOLD_MADLOOP_SIMD}"
 echo "ENV_VFOLD_MADLOOP_BACKEND=${ENV_VFOLD_MADLOOP_BACKEND}"
 echo "ENV_VFOLD_VIRT_NFIRST=${ENV_VFOLD_VIRT_NFIRST}"

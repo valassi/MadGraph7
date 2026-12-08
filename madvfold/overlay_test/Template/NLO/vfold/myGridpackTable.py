@@ -276,8 +276,9 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
             vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if name.startswith('C/') else 'VS'
             # Step 18r: the MadLoop SIMD kernels without vninja (VS or VB with ENV_VFOLD_MADLOOP_SIMD=1) are 'VL',
             # and with vninja (VN with ENV_VFOLD_MADLOOP_SIMD=1) they are the same as VM
+            # Step 18w: VL is now ENV_VFOLD_VIRT_MODE=VL (ENV_VFOLD_MADLOOP_SIMD=1 still read from old logs)
             mlsimd = name.startswith('C/') and e.get('ENV_VFOLD_MADLOOP_SIMD') == '1'
-            if vm in ('VS', 'VB') and mlsimd:
+            if vm == 'VL' or (vm in ('VS', 'VB') and mlsimd):
                 virts.append('VL')
                 vbknds.append(r.get('ml_backend') or e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', '?')); continue
             if vm == 'VN' and mlsimd:
