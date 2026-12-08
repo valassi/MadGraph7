@@ -451,6 +451,7 @@ c but keep the original unconditional call in the reference modes F0/F1
       write(*,*) 'Time spent in Counter_terms : ',tCount
       write(*,*) 'Time spent in Integrated_CT : ',tIS-tOLP
       write(*,*) 'Time spent in Virtuals : ',tOLP      
+      call vfold_print_tred ! AV (step 18s): Virt_reduction, a part of Virtuals
       write(*,*) 'Time spent in FxFx_cluster : ',tFxFx
       write(*,*) 'Time spent in Nbody_prefactor : ',tf_nb
       write(*,*) 'Time spent in N1body_prefactor : ',tf_all
