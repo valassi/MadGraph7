@@ -79,6 +79,12 @@
 // and comments relate each kernel to the Fortran code that it replaces (see "The
 // kernels of UPDATE_WL" and "the color algebra" below). Bit-identical to step 18t.
 //
+// Step 18v: the loops on the parts h of J=1,4 of the accumulators are unrolled
+// (GCC unroll pragmas). With one part (512-bit kernels), gcc 11 otherwise kept
+// the accumulators of each coefficient C in memory (copied to the stack and back
+// for each C), and the 512z kernels were ~5% slower in MadLoop than in step 18s.
+// Bit-identical to step 18u (the same code, only unrolled).
+//
 // THE BACKENDS (step 18t). Only two backends are supported: avx2 (namespace
 // vfold_madloop_256, compiled for AVX2: j=1,4 as two halves of 4 doubles) and
 // 512z (namespace vfold_madloop_512, compiled for AVX512F: j=1,4 as one vector
@@ -675,6 +681,7 @@ static inline __attribute__( ( always_inline ) ) void addTerm( V ( &acc )[LCUT][
     for( int i = 0; i < LCUT; i++ )
     {
       const V ar = bcast<V>( at[stride * i] ), ai = bcast<V>( at[stride * i + 1] );
+#pragma GCC unroll 2
       for( int h = 0; h < NH<V>; h++ ) acc[i][h] = acc[i][h] + ( ar * bx[2 * h] + ai * bx[2 * h + 1] );
     }
     return;
@@ -713,8 +720,12 @@ static void updatePlan( const Plan& plan, int ncb, int ldb, const double* a, con
     }
   for( int c = 0; c < plan.ncout; c++ )
   {
-    V acc[LCUT][nh]; // OUT(:,C,I), I=1,LCUT
+    // OUT(:,C,I), I=1,LCUT. Step 18v: all loops on acc are unrolled, so that acc is kept in registers (with nh=1,
+    // gcc 11 does not otherwise remove the loops on h early enough, and keeps acc in memory)
+    V acc[LCUT][nh];
+#pragma GCC unroll 4
     for( int i = 0; i < LCUT; i++ )
+#pragma GCC unroll 2
       for( int h = 0; h < nh; h++ ) acc[i][h] = V{};
     const int p0 = plan.start[c], p1 = plan.start[c + 1];
     if( ORDER == 0 ) // as in Fortran: by K, then by L
@@ -736,7 +747,9 @@ static void updatePlan( const Plan& plan, int ncb, int ldb, const double* a, con
         }
     }
     double* outc = out + 2 * W * c;
+#pragma GCC unroll 4
     for( int i = 0; i < LCUT; i++ )
+#pragma GCC unroll 2
       for( int h = 0; h < nh; h++ ) store<V>( outc + stride * i + nd * h, acc[i][h] );
   }
 }
