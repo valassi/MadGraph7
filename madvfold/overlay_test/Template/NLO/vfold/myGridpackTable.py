@@ -124,6 +124,16 @@ def read_run(rundir):
         d['name'] += env.get('ENV_VFOLD_VECSIZE_USED', '')
     if mode != 'C' and env.get('ENV_VFOLD_MG7BORNNOOPT') == '1':  # e.g. F1u (step 16w)
         d['name'] += 'u'
+    # Step 18t: the MadLoop SIMD backend really used, from the first 'MadLoop SIMD kernels' line of the
+    # channel logs. Before step 18t that line has no '(from ...)' and its backend 512y was the avx2 kernels
+    # (an alias, removed in step 18t, where only avx2 and 512z are supported): it is labelled avx2.
+    d['ml_backend'] = None
+    for log in sorted(glob.glob(os.path.join(rundir, 'P*', 'GF*', 'log_MINT2.txt'))):
+        m = re.search(r'^MadVfold: MadLoop SIMD kernels, backend (\S+)( \(from )?', open(log, errors='replace').read(), re.M)
+        if m:
+            d['ml_backend'] = 'avx2' if (m.group(1) == '512y' and not m.group(2)) else m.group(1)
+            d['ml_alias'] = d['ml_backend'] != m.group(1)
+            break
     d['lhe'] = None
     for name in ('events.lhe.gz', 'events.lhe'):
         if os.path.isfile(os.path.join(rundir, name)):
@@ -269,20 +279,23 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
             mlsimd = name.startswith('C/') and e.get('ENV_VFOLD_MADLOOP_SIMD') == '1'
             if vm in ('VS', 'VB') and mlsimd:
                 virts.append('VL')
-                vbknds.append(e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', '?')); continue
+                vbknds.append(r.get('ml_backend') or e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', '?')); continue
             if vm == 'VN' and mlsimd:
                 vm = 'VM'
             if vm == 'VS':
                 virts.append('VS'); vbknds.append('-'); continue
             virts.append(vm + ('+sym' if e.get('ENV_VFOLD_VNINJA_MICACHE') == 'sym' else ''))
             nb = e.get('ENV_VFOLD_VNINJA_BACKEND', '?')
-            mb = (e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', nb)) if vm == 'VM' else nb
+            mb = (r.get('ml_backend') or e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', nb)) if vm == 'VM' else nb
             vbknds.append(nb if mb == nb else nb + '/' + mb)
         table['headrows'] += [('virtuals', virts), ('virt_backend', vbknds)]
         table['colnames'] = [c.rstrip("'") for c in table['colnames']]
         if any(v != 'VS' for v in virts):
             table['subtitles'].append('virtuals: VS scalar, VN SIMD Ninja, VL SIMD MadLoop, VM SIMD Ninja and MadLoop'
                                       ' (+sym: symmetric Ninja integral cache); virt_backend: vninja[/MadLoop]')
+        if any(r.get('ml_alias') for r in data.values()):
+            table['subtitles'].append('MadLoop backend avx2: the MadLoop kernels of ENV_VFOLD_MADLOOP_BACKEND=512y'
+                                      ' before step 18t (an alias of avx2)')
     # Say what the F1u column is (step 16w, as F1[u] in vfold/myTimingTable.py)
     if 'F1u' in data:
         table['subtitles'].append('F1u: F1 without two stock MadGraph7 optimizations (cache and %s'
