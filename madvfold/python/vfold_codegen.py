@@ -170,6 +170,22 @@ def madloop_collier_interface(opt, text):
                     '        VFOLD_COLLIER_DIRTY=.TRUE.\n', text[mark.end():commons[1].end()], decl, func,
                     text[commons[1].end():loop.start()], hook, text[loop.start():]])
 
+def madloop_loop_amplitude(opt, text):
+    """Step 18s: time the reduction library in the LOOP_* subroutines of
+    CT_interface.f (text, from helas_loop_amplitude.inc): VFOLD_TRED_START and
+    VFOLD_TRED_STOP (vfold_cpu_time.c) around the dispatch of the loop group to
+    the library chosen by CHOOSE_LOOPLIB (Ninja, COLLIER via TIRLOOP, CutTools...),
+    whose time is printed as 'Virt_reduction', a part of 'Virtuals'"""
+    if not opt.get('vfold'):
+        return text
+    choose = re.search(r'^[ \t]*CALL %\(proc_prefix\)sCHOOSE_LOOPLIB\(.*\)[ \t]*\n', text, re.M)
+    endif = list(re.finditer(r'^      ENDIF[ \t]*\n(?=\t  ELSE[ \t]*\n)', text, re.M))
+    if not choose or len(endif) != 1 or not choose.end() < endif[0].start():
+        raise MadGraph5Error('MadVfold: unexpected helas_loop_amplitude.inc')
+    start = 'C MadVfold step 18s: time the reduction library (Virt_reduction)\n      CALL VFOLD_TRED_START(MLReductionLib(I_LIB),DOING_QP)\n'
+    stop = '      CALL VFOLD_TRED_STOP()\n'
+    return ''.join([text[:choose.end()], start, text[choose.end():endif[0].end()], stop, text[endif[0].end():]])
+
 def limit(opt, name):
     """Return the integer value of '#define <name> <value>' in vfold_limits.h
     (step 16k: the limits shared by C++, Fortran and python are defined only

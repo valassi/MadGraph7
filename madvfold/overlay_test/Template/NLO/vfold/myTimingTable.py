@@ -83,7 +83,17 @@ MISC = 'MISC'  # placeholder: all raw labels not used by another row (except Tot
 RESCALE_BASELINE = True
 RESCALE_BY = {
     'Virtuals': 'virt',
+    'Virt_reduction': 'virt',  # step 18s
 }
+
+# Step 18s: sub-rows of the Virtual row, from the 'Virt_reduction' timer (the
+# reduction library of MadLoop: Ninja, COLLIER, CutTools..., a part of
+# 'Virtuals'): 'Virt_MadLoop' is Virtuals minus Virt_reduction. They are shown
+# right after the row of 'Virtuals' if all columns have the timer, are not
+# part of the sum of the rows, and Virt_reduction is never in Misc.
+VIRT_TOTAL = 'Virtuals'
+VIRT_REDUCTION = 'Virt_reduction'
+VIRT_SUBROWS = ('Virt_MadLoop', 'Virt_reduction')
 
 # Row definitions: (row label, list of raw labels from 'Time spent in X : ...')
 GROUPINGS = {
@@ -556,7 +566,7 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
     nonzero = lambda raws: any(data[n]['times'].get(k, 0.0) for n in data for k in raws)
     rowdefs = [(label, raws) for label, raws in rowdefs
                if not (any(k in NONZERO_ROWS for k in raws) and not nonzero(raws))]
-    used = set()
+    used = set([VIRT_REDUCTION])  # step 18s: a part of Virtuals, never in Misc
     for label, raws in rowdefs:
         if raws != MISC:
             dup = used.intersection(raws)
@@ -564,17 +574,28 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
                 sys.stderr.write('WARNING! %s counted in more than one row\n' % sorted(dup))
             used.update(raws)
     rows = []
+    istot = []  # True: Total, False: a part of Total, None: a sub-row (step 18s)
+    hasred = all(VIRT_REDUCTION in times[n] for n in columns)
     for label, raws in rowdefs:
         if raws == MISC:
             raws = [k for k in allraw if k not in used]
         rows.append((label, [sum(times[n].get(k, 0.0) for k in raws)
                              for n in columns]))
+        istot.append(raws == ['Total'])
+        if hasred and raws == [VIRT_TOTAL]:
+            red = [times[n][VIRT_REDUCTION] for n in columns]
+            rows.append((VIRT_SUBROWS[0], [v - r for v, r in zip(rows[-1][1], red)]))
+            rows.append((VIRT_SUBROWS[1], red))
+            istot += [None, None]
+    if hasred and any(raws == [VIRT_TOTAL] for label, raws in rowdefs):
+        subtitles.append('%s: the loop reduction library of MadLoop (ml_reduction), %s: the rest of %s'
+                         ' (both are parts of %s, not in the sum of the rows)'
+                         % (VIRT_SUBROWS[1], VIRT_SUBROWS[0], 'Virtual', 'Virtual'))
     # Sanity check: the rows other than Total should add up to Total
     # (MG5's Other_tasks is itself the residual that closes the sum)
-    istot = [raws == ['Total'] for label, raws in rowdefs]
     for i, n in enumerate(columns):
         tot = sum(v[i] for (label, v), t in zip(rows, istot) if t)
-        parts = sum(v[i] for (label, v), t in zip(rows, istot) if not t)
+        parts = sum(v[i] for (label, v), t in zip(rows, istot) if t is False)
         if tot and abs(parts - tot) > 1e-3 * max(1.0, tot):
             sys.stderr.write('WARNING! %s: rows sum to %.4f but Total is %.4f\n'
                              % (n, parts, tot))

@@ -159,6 +159,64 @@ void vfold_cpu_time_( float* t )
     *t = (float)vfold_mono_since0();
 }
 
+/* Step 18s: the time spent in the loop reduction library of MadLoop (Ninja,
+ * COLLIER, CutTools...), a part of the 'Virtuals' timer of the job, printed as
+ * 'Virt_reduction' (the rest, 'Virtuals' minus 'Virt_reduction', is MadLoop).
+ * MadLoop calls vfold_tred_start(lib,qp) and vfold_tred_stop() around each
+ * dispatch of a loop group to the library chosen by CHOOSE_LOOPLIB (lib is its
+ * MLReductionLib code, qp is DOING_QP), and around VFOLD_NINJA_FLUSH (lib=-1),
+ * where the queued Ninja calls of modes VB/VN/VM are evaluated. There are about
+ * 10^3 of these per point, so the clock is always clock_gettime monotonic via
+ * the vDSO (no syscall, ~20 ns), also in modes F0/F1 where cpu_time is getrusage:
+ * this is the same clock as 'Virtuals' in modes F2/F/C (ENV_VFOLD_CPUTIME=-1),
+ * and in F0/F1 it is wall time instead of CPU time (the same in single-core
+ * CPU runs). The calls are counted per library (1..7) and precision (dp/qp). */
+#define VFOLD_TRED_NLIB 8
+static double vfold_tred_sum = 0;
+static double vfold_tred_t0 = -1;
+static long long vfold_tred_ncalls[VFOLD_TRED_NLIB][2] = { { 0 } };
+static long long vfold_tred_nflush = 0;
+
+static double vfold_tred_now( void )
+{
+  struct timespec t;
+  clock_gettime( CLOCK_MONOTONIC, &t );
+  return t.tv_sec + 1e-9 * t.tv_nsec;
+}
+
+/* Fortran (MadLoop): CALL VFOLD_TRED_START(LIB,QP) with INTEGER LIB, LOGICAL QP */
+void vfold_tred_start_( const int* lib, const int* qp )
+{
+  if( *lib < 0 )
+    vfold_tred_nflush++;
+  else
+    vfold_tred_ncalls[( *lib < VFOLD_TRED_NLIB ) ? *lib : 0][*qp ? 1 : 0]++;
+  vfold_tred_t0 = vfold_tred_now();
+}
+
+/* Fortran (MadLoop): CALL VFOLD_TRED_STOP() */
+void vfold_tred_stop_( void )
+{
+  if( vfold_tred_t0 < 0 ) return; /* (no start: should not happen) */
+  vfold_tred_sum += vfold_tred_now() - vfold_tred_t0;
+  vfold_tred_t0 = -1;
+}
+
+/* Fortran (driver): the accumulated time in seconds */
+double vfold_tred_time_( void )
+{
+  return vfold_tred_sum;
+}
+
+/* Fortran (driver): the number of calls of library lib (0..7) in dp (qp=0) or qp (qp=1),
+   or the number of VFOLD_NINJA_FLUSH calls (lib=-1) */
+long long vfold_tred_ncalls_( const int* lib, const int* qp )
+{
+  if( *lib < 0 ) return vfold_tred_nflush;
+  if( *lib >= VFOLD_TRED_NLIB ) return 0;
+  return vfold_tred_ncalls[*lib][*qp ? 1 : 0];
+}
+
 #ifndef VFOLD_NO_CPU_TIME_INTERPOSE
 /* gfortran's entry point for "call cpu_time(t)" with a real*4 t */
 void _gfortran_cpu_time_4( float* t )

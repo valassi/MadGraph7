@@ -1546,6 +1546,10 @@ p= [[None,]*4]*%d"""%len(curr_proc.get('legs'))
             
             file = open(os.path.join(self.template_dir,\
                                              'helas_loop_amplitude.inc')).read()
+            # MadVfold: time the reduction library (step 18s)
+            if self.opt.get('vfold'):
+                from madvfold.python import vfold_codegen
+                file = vfold_codegen.madloop_loop_amplitude(self.opt, file)
             file = misc.apply_template(file, replace_dict)
             files.append(file)
         

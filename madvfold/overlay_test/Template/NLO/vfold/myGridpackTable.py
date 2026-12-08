@@ -237,7 +237,7 @@ def orchestration_table(runs):
     return _table('ORCHESTRATION (bash/python of MG5aMC vs MINT2 jobs)', cols, table, notes=notes)
 
 
-def fortran_table(runs, grouping, fmt='txt'):
+def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
     isTex = fmt != 'txt'
     data = {}
     for r in runs:
@@ -248,6 +248,12 @@ def fortran_table(runs, grouping, fmt='txt'):
             name += "'"
         data[name] = r
     table = mtt.build_table(data, 'gridpack', grouping, rescale=False, isTex=isTex)
+    # Step 18r: as in the tex tables of vfold/myTimingTable.py --branch (e.g. those of eebbbb), the code
+    # branch of the runs first in the title (underlined in tex), and the step of the code before 'gridpack'
+    # (e.g. '\underline{vfold7cg} | pp_ttxjj | step18q | gridpack | NEVENTS=1000 | ...' in tex)
+    if step:
+        table['title'] = step + ' | ' + table['title']
+    table['branch'] = branch
     # Step 18q: two header rows for the virtuals (from ENV_VFOLD_VIRT_MODE and the vninja/MadLoop variables
     # of the run log), if any run sets them: 'virtuals' (VS scalar, VN SIMD Ninja, VM SIMD Ninja and MadLoop,
     # '+sym' with the symmetric Ninja integral cache ENV_VFOLD_VNINJA_MICACHE=sym) and 'virt_backend' (the
@@ -258,16 +264,24 @@ def fortran_table(runs, grouping, fmt='txt'):
         for name, r in data.items():
             e = r['env']
             vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if name.startswith('C/') else 'VS'
+            # Step 18r: the MadLoop SIMD kernels without vninja (VS or VB with ENV_VFOLD_MADLOOP_SIMD=1) are 'VL',
+            # and with vninja (VN with ENV_VFOLD_MADLOOP_SIMD=1) they are the same as VM
+            mlsimd = name.startswith('C/') and e.get('ENV_VFOLD_MADLOOP_SIMD') == '1'
+            if vm in ('VS', 'VB') and mlsimd:
+                virts.append('VL')
+                vbknds.append(e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', '?')); continue
+            if vm == 'VN' and mlsimd:
+                vm = 'VM'
             if vm == 'VS':
                 virts.append('VS'); vbknds.append('-'); continue
             virts.append(vm + ('+sym' if e.get('ENV_VFOLD_VNINJA_MICACHE') == 'sym' else ''))
             nb = e.get('ENV_VFOLD_VNINJA_BACKEND', '?')
-            mb = e.get('ENV_VFOLD_MADLOOP_BACKEND', nb) if vm == 'VM' else nb
+            mb = (e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', nb)) if vm == 'VM' else nb
             vbknds.append(nb if mb == nb else nb + '/' + mb)
         table['headrows'] += [('virtuals', virts), ('virt_backend', vbknds)]
         table['colnames'] = [c.rstrip("'") for c in table['colnames']]
         if any(v != 'VS' for v in virts):
-            table['subtitles'].append('virtuals: VS scalar, VN SIMD Ninja, VM SIMD Ninja and MadLoop'
+            table['subtitles'].append('virtuals: VS scalar, VN SIMD Ninja, VL SIMD MadLoop, VM SIMD Ninja and MadLoop'
                                       ' (+sym: symmetric Ninja integral cache); virt_backend: vninja[/MadLoop]')
     # Say what the F1u column is (step 16w, as F1[u] in vfold/myTimingTable.py)
     if 'F1u' in data:
@@ -476,16 +490,23 @@ def main():
     ap.add_argument('-f', '--format', default='txt', choices=['txt', 'tex1', 'tex2'],
                     help='txt: all tables; tex1/tex2: only the FORTRAN TIMERS table in LaTeX (1/2 decimals)')
     ap.add_argument('--no-lhe', action='store_true', help='skip the LHE table')
+    ap.add_argument('--branch', default=None,
+                    help='code branch of the runs, e.g. vfold7cg: printed first in the title of the Fortran timers table')
+    ap.add_argument('--step', default=None,
+                    help='step of the code of the runs, e.g. step18q: printed before "gridpack" in that title')
     args = ap.parse_args()
+    for opt, val in (('--branch', args.branch), ('--step', args.step)):
+        if val is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', val):
+            sys.exit('ERROR! invalid %s (letters, digits, dots, dashes, underscores): %s' % (opt, val))
     runs = [read_run(d.rstrip('/')) for d in args.rundirs]
     if args.format != 'txt':
-        sys.stdout.write(fortran_table(runs, args.grouping, args.format))
+        sys.stdout.write(fortran_table(runs, args.grouping, args.format, args.branch, args.step))
         return
     procs = sorted(set(os.path.dirname(ch) for r in runs for ch in r['channels']))
     print('==================== %s ====================' % '+'.join(p.replace('P0_', '') for p in procs))
     print('runs: ' + ', '.join('%s=%s' % (r['name'], r['dir']) for r in runs))
     sys.stdout.write(orchestration_table(runs))
-    sys.stdout.write(fortran_table(runs, args.grouping))
+    sys.stdout.write(fortran_table(runs, args.grouping, branch=args.branch, step=args.step))
     sys.stdout.write(channel_table(runs))
     if not args.no_lhe:
         sys.stdout.write(lhe_table(runs))
