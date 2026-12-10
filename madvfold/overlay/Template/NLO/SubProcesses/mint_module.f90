@@ -965,11 +965,13 @@ contains
        call vfold_reset_born_batch
        call vfold_reset_real_batch
        call vfold_reset_sde_batch
+       call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
        call compute_integrand_gather(fun,x,vol)
 
        call vfold_evaluate_born_batch
        call vfold_evaluate_real_batch
        call vfold_evaluate_sde_batch
+       call vfold_vp_evaluate_batch ! Step 19b
 
        call vfold_reset_born_retrieve
        call vfold_reset_real_retrieve
@@ -1189,6 +1191,7 @@ contains
        call vfold_reset_born_batch
        call vfold_reset_real_batch
        call vfold_reset_sde_batch
+       call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
        call vfold_reset_fold_idx ! start of a fresh shared fold history
        ! ---- walk 1: gather all nb kpoints, evaluating no ME at all ----
        vfold_kp_hold_fold_idx = .true. ! this loop now owns vfold_fold_idx
@@ -1209,6 +1212,7 @@ contains
        call vfold_evaluate_born_batch
        call vfold_evaluate_real_batch
        call vfold_evaluate_sde_batch
+       call vfold_vp_evaluate_batch ! Step 19b
        ! ---- walk 2: replay each kpoint serially, exactly as before ----
        call vfold_reset_born_retrieve
        call vfold_reset_real_retrieve
@@ -1279,6 +1283,7 @@ contains
        call vfold_reset_born_batch
        call vfold_reset_real_batch
        call vfold_reset_sde_batch
+       call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
     endif
     call vfold_reset_fold_idx
     vfold_kp_hold_fold_idx = .true. ! this loop owns vfold_fold_idx
@@ -1311,6 +1316,7 @@ contains
        call vfold_evaluate_born_batch
        call vfold_evaluate_real_batch
        call vfold_evaluate_sde_batch
+       call vfold_vp_evaluate_batch ! Step 19b
        call vfold_reset_born_retrieve
        call vfold_reset_real_retrieve
        call vfold_reset_sde_retrieve
@@ -1357,6 +1363,7 @@ contains
     call vfold_reset_born_batch
     call vfold_reset_real_batch
     call vfold_reset_sde_batch
+    call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
     klast = mint2_next(vn) + mint2_navail(vn) - 1
     saved_dump69 = dump69
     dump69 = .false. ! this is a repeat: never dump again
@@ -1373,6 +1380,7 @@ contains
     call vfold_evaluate_born_batch
     call vfold_evaluate_real_batch
     call vfold_evaluate_sde_batch
+    call vfold_vp_evaluate_batch ! Step 19b
     call vfold_reset_born_retrieve
     call vfold_reset_real_retrieve
     call vfold_reset_sde_retrieve

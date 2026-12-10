@@ -84,7 +84,8 @@ def linkfiles():
             'vfold_rng_hash.c', 'vfold_rng_slots.f90', 'vfold_born_batch.f90',
             'vfold_real_batch.f90', 'vfold_cudacpp_dispatcher.cpp', 'vfold_limits.h',
             'vfold_vninja_dispatcher.cpp', # step 18d
-            'vfold_madloop_kernels.cpp'] # step 18g
+            'vfold_madloop_kernels.cpp', # step 18g
+            'vfold_pyac_dispatcher.cpp'] # step 19b
 
 def madloop_updater(opt, text, r_1, r_2, order):
     """Step 18g: make the double precision UPDATE_WL_<r_1>_<r_2> of polynomial.f

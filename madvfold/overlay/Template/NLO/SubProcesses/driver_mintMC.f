@@ -989,6 +989,9 @@ c born_collecting gates -- see vfold_born_batch.f90's header comment.
             if (abrv.ne.'born') then
                if (.not. born_gathering) then
                call compute_nbody_noborn
+               else
+c Step 19b: modes VPb1/VPb, stash the virtual for the batch (no-op otherwise)
+               call vfold_vp_gather_virtual
                endif
             endif
          endif

@@ -1,0 +1,859 @@
+diff --git a/SubProcesses/driver_mintMC.f b/SubProcesses/driver_mintMC.f
+index 131fd4edb0..4282e9529f 100644
+--- a/SubProcesses/driver_mintMC.f
++++ b/SubProcesses/driver_mintMC.f
+@@ -989,6 +989,9 @@ c born_collecting gates -- see vfold_born_batch.f90's header comment.
+             if (abrv.ne.'born') then
+                if (.not. born_gathering) then
+                call compute_nbody_noborn
++               else
++c Step 19b: modes VPb1/VPb, stash the virtual for the batch (no-op otherwise)
++               call vfold_vp_gather_virtual
+                endif
+             endif
+          endif
+diff --git a/SubProcesses/fks_singular.f b/SubProcesses/fks_singular.f
+index a6fd2c715c..981ff07316 100644
+--- a/SubProcesses/fks_singular.f
++++ b/SubProcesses/fks_singular.f
+@@ -9070,3 +9070,60 @@ c Shared code is also linked by MC@NLO, where there are no hard jobs.
+       common /c_real_channel_type/ real_channel_type
+       data real_channel_type /0/
+       end
++
++
++      subroutine vfold_vp_gather_virtual
++c Step 19b: modes VPb1/VPb of the virtuals (pyAmpliCol,
++c batched over the kpoints of a batch). In the gathering walk (walk 1) of
++c the two-walk ME modes, where compute_nbody_noborn is skipped, stash the
++c inputs of the virtual that bornsoftvirtual will compute for this fold in
++c the replay walk (walk 2): same predicate as there (compute_nbody_noborn:
++c f_nb and the xi cut; bornsoftvirtual: not 'born', fold 0, the virtual
++c fraction from its event slot, a pure read in the slot modes). The inputs
++c are those of BinothLHA (via binothlha_frame, the same frame and the same
++c helicity, picked from a fold slot), which only stashes them in this walk.
++c A point stashed and not used, or used and not stashed, is not an error
++c (walk 2 then evaluates it directly): only the batching is lost.
++      use mint_module
++      use vfold_rng_slots
++      implicit none
++      include 'nexternal.inc'
++      double precision p_born(0:3,nexternal-1)
++      common/pborn/p_born
++      integer fold,ifold_counter
++      common /cfl/fold,ifold_counter
++      character*4 abrv
++      common /to_abrv/ abrv
++      double precision f_b,f_nb
++      common /factor_nbody/ f_b,f_nb
++      double precision xiimax_cnt(-2:2)
++      common /cxiimaxcnt/xiimax_cnt
++      double precision xi_i_hat_ev,xi_i_hat_cnt(-2:2)
++      common /cxi_i_hat/xi_i_hat_ev,xi_i_hat_cnt
++      double precision xiScut_used,xiBSVcut_used
++      common /cxiScut_used/xiScut_used,xiBSVcut_used
++      logical vp_gathering
++      common /vfold_vp_gath/ vp_gathering
++      logical vfold_vp_batch_on
++      external vfold_vp_batch_on
++      double precision born_dummy, virt_dummy
++      include 'timing_variables.inc'
++      real tb, ta
++      if (.not.vfold_vp_batch_on()) return
++      if (f_nb.eq.0d0) return
++      if (xi_i_hat_ev*xiimax_cnt(0) .gt. xiBSVcut_used) return
++      if (abrv.eq.'born') return
++      if (fold.ne.0) return
++      if (.not.((vfold_newran2(ISLOT_EV_VIRTUAL_FRACTION,.false.)
++     $     .le.virtual_fraction(ichan) .and. abrv(1:3).ne.'nov')
++     $     .or. abrv(1:4).eq.'virt')) return
++      born_dummy = 1d0
++C     The gathering is time of the virtuals (Time spent in Virtuals)
++      call cpu_time(tb)
++      vp_gathering = .true.
++      call binothlha_frame(p_born, born_dummy, virt_dummy)
++      vp_gathering = .false.
++      call cpu_time(ta)
++      tOLP = tOLP + (ta-tb)
++      tIS = tIS + (ta-tb) ! as the virtual is inside tIS (Integrated_CT = tIS-tOLP)
++      end
+diff --git a/SubProcesses/makefile_fks_dir b/SubProcesses/makefile_fks_dir
+index 133b16304c..6e1b5fbd1e 100644
+--- a/SubProcesses/makefile_fks_dir
++++ b/SubProcesses/makefile_fks_dir
+@@ -29,7 +29,9 @@ CUDACPP_DISPATCH_LIBS = -lstdc++ -ldl
+ # Step 18d: the vninja dispatcher (mode VN of the virtuals, vfold_vninja_dispatcher.cpp)
+ # is linked wherever MadLoop is (the vninja library itself is loaded at runtime via dlopen)
+ # Step 18g: and the SIMD kernels of MadLoop (mode VM, vfold_madloop_kernels.cpp)
+-VNINJA_DISPATCH = $(if $(libmadloop),vfold_vninja_dispatcher.o vfold_madloop_kernels.o -lstdc++ -ldl)
++# Step 19b: and the pyAmpliCol dispatcher (mode VP of the virtuals, vfold_pyac_dispatcher.cpp; the
++# library libvfold_pyamplicol.so is loaded at runtime via dlopen, from ENV_VFOLD_PYAC_BASE)
++VNINJA_DISPATCH = $(if $(libmadloop),vfold_vninja_dispatcher.o vfold_madloop_kernels.o vfold_pyac_dispatcher.o -lstdc++ -ldl)
+ NLOLIBS=-L$(LIBDIR) $(libmadloop) $(VNINJA_DISPATCH) $(libcuttools) $(libOLP)
+ 
+ # Uncomment the line below to compile with MadLoop without setting the environment
+@@ -200,7 +202,9 @@ reweight_xsec_events: $(RWGFILES) makefile $(LIBS)
+ libMadLoop.a:
+ 	for dir in `ls -d V*`; do cd $$dir; make; cd ../; done
+ # Step 18d: build the vninja dispatcher together with MadLoop
+-libMadLoop.a: $(if $(libmadloop),vfold_vninja_dispatcher.o vfold_madloop_kernels.o)
++libMadLoop.a: $(if $(libmadloop),vfold_vninja_dispatcher.o vfold_madloop_kernels.o vfold_pyac_dispatcher.o)
++# Step 19b: the dispatcher finds the artifact of this P directory (ENV_VFOLD_PYAC_BASE/artifacts/<PDIR without P<n>_>)
++vfold_pyac_dispatcher.o: CXXFLAGS += -DVFOLD_PDIR='"$(PDIR)"'
+ # Step 18g: no FMA contraction (bit-identical to the Fortran code)
+ vfold_madloop_kernels.o: vfold_madloop_kernels.cpp
+ 	$(CXX) -std=c++17 -O3 -ffp-contract=off -fPIC -c $< -o $@
+diff --git a/SubProcesses/mint_module.f90 b/SubProcesses/mint_module.f90
+index a8d530be47..33ffb3dfe0 100644
+--- a/SubProcesses/mint_module.f90
++++ b/SubProcesses/mint_module.f90
+@@ -965,11 +965,13 @@ contains
+        call vfold_reset_born_batch
+        call vfold_reset_real_batch
+        call vfold_reset_sde_batch
++       call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
+        call compute_integrand_gather(fun,x,vol)
+ 
+        call vfold_evaluate_born_batch
+        call vfold_evaluate_real_batch
+        call vfold_evaluate_sde_batch
++       call vfold_vp_evaluate_batch ! Step 19b
+ 
+        call vfold_reset_born_retrieve
+        call vfold_reset_real_retrieve
+@@ -1189,6 +1191,7 @@ contains
+        call vfold_reset_born_batch
+        call vfold_reset_real_batch
+        call vfold_reset_sde_batch
++       call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
+        call vfold_reset_fold_idx ! start of a fresh shared fold history
+        ! ---- walk 1: gather all nb kpoints, evaluating no ME at all ----
+        vfold_kp_hold_fold_idx = .true. ! this loop now owns vfold_fold_idx
+@@ -1209,6 +1212,7 @@ contains
+        call vfold_evaluate_born_batch
+        call vfold_evaluate_real_batch
+        call vfold_evaluate_sde_batch
++       call vfold_vp_evaluate_batch ! Step 19b
+        ! ---- walk 2: replay each kpoint serially, exactly as before ----
+        call vfold_reset_born_retrieve
+        call vfold_reset_real_retrieve
+@@ -1279,6 +1283,7 @@ contains
+        call vfold_reset_born_batch
+        call vfold_reset_real_batch
+        call vfold_reset_sde_batch
++       call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
+     endif
+     call vfold_reset_fold_idx
+     vfold_kp_hold_fold_idx = .true. ! this loop owns vfold_fold_idx
+@@ -1311,6 +1316,7 @@ contains
+        call vfold_evaluate_born_batch
+        call vfold_evaluate_real_batch
+        call vfold_evaluate_sde_batch
++       call vfold_vp_evaluate_batch ! Step 19b
+        call vfold_reset_born_retrieve
+        call vfold_reset_real_retrieve
+        call vfold_reset_sde_retrieve
+@@ -1357,6 +1363,7 @@ contains
+     call vfold_reset_born_batch
+     call vfold_reset_real_batch
+     call vfold_reset_sde_batch
++    call vfold_vp_reset_batch ! Step 19b: the virtuals of modes VPb1/VPb
+     klast = mint2_next(vn) + mint2_navail(vn) - 1
+     saved_dump69 = dump69
+     dump69 = .false. ! this is a repeat: never dump again
+@@ -1373,6 +1380,7 @@ contains
+     call vfold_evaluate_born_batch
+     call vfold_evaluate_real_batch
+     call vfold_evaluate_sde_batch
++    call vfold_vp_evaluate_batch ! Step 19b
+     call vfold_reset_born_retrieve
+     call vfold_reset_real_retrieve
+     call vfold_reset_sde_retrieve
+--- a/SubProcesses/BinothLHA.f
++++ b/SubProcesses/BinothLHA.f
+@@ -73,6 +73,14 @@
+       integer ret_code_common
+       common /to_ret_code/ret_code_common
+       double precision born_hel_from_virt
++C     Step 19b: mode VP of the virtuals (ENV_VFOLD_VIRT_MODE=VP, pyAmpliCol)
++      logical vfold_vp_on, vfold_vp_helsum
++      external vfold_vp_on, vfold_vp_helsum
++      logical vp_gathering
++      common /vfold_vp_gath/ vp_gathering
++      logical vp_need_setup, vp_first
++      save vp_need_setup, vp_first
++      data vp_need_setup, vp_first /.true., .true./
+ 
+       logical cs_run
+       COMMON /to_cs_run/ cs_run
+@@ -136,13 +144,45 @@
+          endif
+          firsttime_run = .false.
+       endif
++C     Step 19b: the gathering walk of modes VPb1/VPb (vfold_vp_gather_virtual):
++C     stash what the replay walk will ask for at this point, and return.
++C     The MC over helicities is set up here if not done yet (in the replay
++C     walk it is set up after the first point, see the pole check below,
++C     and the same is then done again there); the first point of the job is
++C     evaluated twice by the replay walk (firsttime_virt in fks_singular.f),
++C     with the helicity sum (firsttime) and then with the picked helicity.
++      if (vp_gathering) then
++         if (vp_need_setup) then
++            if (mc_hel.ne.0) call vfold_vp_mchel_setup(goodhel,hel)
++            vp_need_setup = .false.
++         endif
++         if (firsttime .and. vp_first) then
++            call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
++     $           MLResArrayDim,nsqso,accuracies,ret_code)
++         endif
++         vp_first = .false.
++         if (mc_hel.eq.0 .or. hel(0).le.0 .or. vfold_vp_helsum()) then
++            call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
++     $           MLResArrayDim,nsqso,accuracies,ret_code)
++         else
++            call PickHelicityMC(p,goodhel,hel,ihel,volh)
++            call vfold_vp_virt(p,hel(ihel),qes2,alpha_s,virt_wgts_hel,
++     $           MLResArrayDim,nsqso,accuracies,ret_code)
++         endif
++         return
++      endif
+       firsttime=firsttime.or.force_polecheck
+       if (firsttime) then
+          write(*,*) "alpha_s value used for the virtuals"/
+      &        /" is (for the first PS point): ", alpha_S
+          tolerance=IRPoleCheckThreshold/10d0 ! for the pole check below
++         if (vfold_vp_on()) then ! Step 19b
++            call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
++     $           MLResArrayDim,nsqso,accuracies,ret_code)
++         else
+          call sloopmatrix_thres(p, virt_wgts, tolerance, accuracies,
+      $        ret_code)
++         endif
+ C        look for orders which match the nlo order constraint 
+          do i = 1, nsqso
+            keep_order(i) = .true.
+@@ -184,8 +224,13 @@
+ c once the initial pole check is performed.
+          if (mc_hel.eq.0) then
+ 
++            if (vfold_vp_on()) then ! Step 19b
++               call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
++     $              MLResArrayDim,nsqso,accuracies,ret_code)
++            else
+             call sloopmatrix_thres(p,virt_wgts,tolerance,accuracies
+      $           ,ret_code)
++            endif
+             do i = 1, nsqso
+               if (keep_order(i)) then
+                 virt_wgt= virt_wgt + virt_wgts(1,i)
+@@ -212,8 +257,27 @@
+             call PickHelicityMC(p,goodhel,hel,ihel,volh)
+             !
+             fillh=.false.
++            if (vfold_vp_on() .and. vfold_vp_helsum()) then ! Step 19b
++C              ENV_VFOLD_PYAC_HELSUM=1: the exact helicity sum instead of
++C              the picked helicity (the pick is kept, as are the random
++C              numbers): divided by hel_fact, which multiplies it below
++               call vfold_vp_virt(p,0,qes2,alpha_s,
++     $              virt_wgts_hel,MLResArrayDim,nsqso,accuracies,
++     $              ret_code)
++               do i = 0, min(MLResArrayDim,nsqso)
++                 do j = 0, 3
++                   virt_wgts_hel(j,i) = virt_wgts_hel(j,i)
++     $                  / (dble(goodhel(ihel))/volh/4d0)
++                 enddo
++               enddo
++            elseif (vfold_vp_on()) then ! Step 19b
++               call vfold_vp_virt(p,hel(ihel),qes2,alpha_s,
++     $              virt_wgts_hel,MLResArrayDim,nsqso,accuracies,
++     $              ret_code)
++            else
+             call sloopmatrixhel_thres(p,hel(ihel),virt_wgts_hel
+      $           ,tolerance,accuracies,ret_code)
++            endif
+             hel_fact = dble(goodhel(ihel))/volh/4d0
+             do i = 1, nsqso
+               if (keep_order(i)) then
+@@ -257,6 +321,10 @@
+          endif
+       endif
+ 
++C     Step 19b: in the gathering walk of modes VPb1/VPb the virtual was only
++C     stashed (vfold_vp_virt): skip everything else (no statistics, no pole check)
++      if (vp_gathering) return
++
+       if(cs_run) then     
+         print*,"I am skipping checkpoles"
+         return
+@@ -707,3 +775,208 @@
+  889  write (*,*) 'Error in contract file'
+       stop
+       end
++
++
++C     Step 19b: mode VP of the virtuals (ENV_VFOLD_VIRT_MODE=VP).
++C     Is mode VP on? (the other modes are checked in CT_interface.f)
++      logical function vfold_vp_on()
++      implicit none
++      logical firsttime, vp
++      save firsttime, vp
++      data firsttime /.true./
++      character*16 val
++      integer lenval, istat
++      if (firsttime) then
++        val = ''
++        call get_environment_variable('ENV_VFOLD_VIRT_MODE', val,
++     $       lenval, istat)
++        vp = (istat.eq.0 .and. (val(1:lenval).eq.'VP' .or.
++     $       val(1:lenval).eq.'VPb1' .or. val(1:lenval).eq.'VPb'))
++        firsttime = .false.
++      endif
++      vfold_vp_on = vp
++      end
++
++C     Step 19b: the virtual of one PS point from pyAmpliCol (vfold_pyac_dispatcher.cpp),
++C     with the same outputs as MadLoop's SLOOPMATRIX_THRES (ihel=0, helicity sum)
++C     or SLOOPMATRIXHEL_THRES (ihel>0, MadLoop helicity ihel): ans(0:3,0:ndim)
++C     (Born, finite, single and double pole), accuracies(0:nsqso), ret_code.
++      subroutine vfold_vp_virt(p,ihel,qes2,alpha_s,ans,ndim,nsqso,
++     $     accuracies,ret_code)
++      implicit none
++      include "nexternal.inc"
++      double precision p(0:3,nexternal-1)
++      integer ihel, ndim, nsqso, ret_code
++      double precision qes2, alpha_s
++      double precision ans(0:3,0:ndim), accuracies(0:nsqso)
++      double precision vans(0:3)
++      integer i, j, vstatus, nfailed, found
++      save nfailed
++      data nfailed /0/
++      logical vp_gathering
++      common /vfold_vp_gath/ vp_gathering
++      integer vfold_pyac_mode
++      external vfold_pyac_mode
++      if (nsqso.ne.1) then
++        write(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE=VP supports only one'//
++     $       ' squared split order, nsqso=', nsqso
++        stop 1
++      endif
++C     Modes VPb1/VPb (two-walk ME modes): stash in the gathering walk,
++C     retrieve in the replay walk (or evaluate directly if not stashed)
++      if (vp_gathering) then
++        call vfold_pyac_stash(p, qes2, alpha_s, ihel)
++        do j = 0, 3
++          vans(j) = 0d0
++        enddo
++        vstatus = 0
++      else
++        found = 0
++        if (vfold_pyac_mode().gt.0) call vfold_pyac_lookup(p, qes2,
++     $       alpha_s, ihel, vans, vstatus, found)
++        if (found.eq.0)
++     $       call vfold_pyac_virt(1, p, qes2, alpha_s, ihel, vans, vstatus)
++      endif
++      do i = 0, min(ndim,nsqso)
++        do j = 0, 3
++          ans(j,i) = vans(j)
++        enddo
++      enddo
++      do i = 0, nsqso
++        accuracies(i) = 0d0
++      enddo
++C     MadLoop return code 100*H+10*T+U: H=2 stable, T=1 double precision,
++C     U=6 (Ninja-type reduction, NinjaRS); a failed point is exceptional (H=4)
++C     with a zero virtual and accuracy 1 (BinothLHA then sets it to zero)
++      if (vstatus.eq.2) then
++        ret_code = 416
++        do i = 0, nsqso
++          accuracies(i) = 1d0
++        enddo
++        nfailed = nfailed + 1
++        if (nfailed.le.10) write(*,*)
++     $       'WARNING! pyAmpliCol failed for a virtual point'
++      else
++        ret_code = 216
++      endif
++      end
++
++
++C     Step 19b: the number of external legs of the virtual (for vfold_pyac_dispatcher.cpp)
++      integer function vfold_pyac_nleg()
++      implicit none
++      include "nexternal.inc"
++      vfold_pyac_nleg = nexternal-1
++      end
++
++C     Step 19b: the batch of the virtuals of modes VPb1/VPb (vfold_pyac_dispatcher.cpp),
++C     reset before the gathering walk and evaluated before the replay walk of
++C     each batch of kpoints, as the Born/Real/SDE batches (mint_module.f90);
++C     no-ops in all other modes
++      subroutine vfold_vp_reset_batch()
++      implicit none
++      logical vfold_vp_on
++      external vfold_vp_on
++      if (vfold_vp_on()) call vfold_pyac_reset_batch()
++      end
++
++      subroutine vfold_vp_evaluate_batch()
++      implicit none
++      include 'timing_variables.inc'
++      logical vfold_vp_on
++      external vfold_vp_on
++      real tb, ta
++C     The time of the batch is time of the virtuals (Time spent in Virtuals)
++      if (vfold_vp_on()) then
++        call cpu_time(tb)
++        call vfold_pyac_evaluate_batch()
++        call cpu_time(ta)
++        tOLP = tOLP + (ta-tb)
++        tIS = tIS + (ta-tb) ! as the virtual is inside tIS (Integrated_CT = tIS-tOLP)
++      endif
++      end
++
++C     Step 19b: is a batched VP mode on (VPb1 or VPb)?
++      logical function vfold_vp_batch_on()
++      implicit none
++      logical vfold_vp_on
++      external vfold_vp_on
++      integer vfold_pyac_mode
++      external vfold_pyac_mode
++      vfold_vp_batch_on = .false.
++      if (vfold_vp_on()) vfold_vp_batch_on = (vfold_pyac_mode().gt.0)
++      end
++
++C     Step 19b: ENV_VFOLD_PYAC_HELSUM=1, the exact helicity sum of the virtual in
++C     mode VP also with MC over helicities (pyAmpliCol's sum costs about as
++C     much as one helicity)
++      logical function vfold_vp_helsum()
++      implicit none
++      logical firsttime, hs
++      save firsttime, hs
++      data firsttime /.true./
++      character*16 val
++      integer lenval, istat
++      if (firsttime) then
++        val = ''
++        call get_environment_variable('ENV_VFOLD_PYAC_HELSUM', val,
++     $       lenval, istat)
++        hs = (istat.eq.0 .and. val(1:lenval).eq.'1')
++        if (hs) write(*,*) 'MadVfold: ENV_VFOLD_PYAC_HELSUM=1 (VP: exact'
++     $       //' helicity sum of the virtual)'
++        firsttime = .false.
++      endif
++      vfold_vp_helsum = hs
++      end
++
++C     Step 19b: the set-up of the MC over helicities of BinothLHA (the helicities
++C     of HelFilter.dat, optimized format, and the NHelForMCoverHels rules),
++C     for the gathering walk of modes VPb1/VPb before the replay walk has done
++C     it; if it fails, hel(0)=0 and the gathering walk stashes the helicity
++C     sum (the replay walk then evaluates its points directly: no error)
++      subroutine vfold_vp_mchel_setup(goodhel,hel)
++      use FKSParams
++      implicit none
++      include 'born_nhel.inc'
++      integer goodhel(max_bhel),hel(0:max_bhel)
++      logical fillh
++      integer mc_hel,ihel
++      double precision volh
++      common/mc_int2/volh,mc_hel,ihel,fillh
++      integer i, j, ios
++      hel(0)=0
++      if (NHelForMCoverHels.lt.0) then
++         mc_hel=0
++         return
++      endif
++      open (unit=67, file='../MadLoop5_resources/HelFilter.dat',
++     $     status='old', action='read', iostat=ios)
++      if (ios.ne.0) then
++         write(*,*) 'WARNING! VPb: cannot read HelFilter.dat in the'//
++     $        ' gathering walk (no batching of the first points)'
++         return
++      endif
++      j=0
++      do i=1,max_bhel
++         read(67,*,iostat=ios) goodhel(i)
++         if (ios.ne.0) then
++            write(*,*) 'WARNING! VPb: unexpected HelFilter.dat format'
++            hel(0)=0
++            close(67)
++            return
++         endif
++         if (goodhel(i).gt.-10000 .and. goodhel(i).ne.0) then
++            j=j+1
++            goodhel(j)=goodhel(i)
++            hel(0)=hel(0)+1
++            hel(j)=i
++         endif
++      enddo
++      close(67)
++      if (NHelForMCoverHels.eq.-1) then
++         mc_hel=0
++      elseif (hel(0).lt.NHelForMCoverHels) then
++         mc_hel=0
++      endif
++      end
++
+--- a/SubProcesses/BinothLHADummy.f
++++ b/SubProcesses/BinothLHADummy.f
+@@ -29,3 +29,14 @@
+       virt_wgts(3)=0d0
+       return
+       end
++
++C     Step 19b: no-op batch hooks of mode VP of the virtuals (see BinothLHA.f)
++      subroutine vfold_vp_reset_batch()
++      end
++
++      subroutine vfold_vp_evaluate_batch()
++      end
++
++      logical function vfold_vp_batch_on()
++      vfold_vp_batch_on = .false.
++      end
+--- /dev/null
++++ b/SubProcesses/vfold_pyac_dispatcher.cpp
+@@ -0,0 +1,343 @@
++// Copyright (C) 2026 CERN.
++// Licensed under the GNU Lesser General Public License (version 3 or later).
++// Created by A. Valassi (Dec 2026) for project MadVfold (arXiv:2609.23500).
++//
++// Step 19b: mode VP of the virtuals (ENV_VFOLD_VIRT_MODE=VP): the one-loop virtuals
++// of MadLoop are computed by pyAmpliCol (arXiv:2610.10729), see BinothLHA.f.
++// As for vninja (vfold_vninja_dispatcher.cpp), the library that serves them,
++// libvfold_pyamplicol.so (pyAmpliCol's virtual runtime and a thin interface,
++// see madvfold/pyamplicol), is loaded at runtime with dlopen,
++// so that this process directory does not depend on it at build time.
++//
++// Environment:
++// - ENV_VFOLD_PYAC_BASE (required): the directory with lib/libvfold_pyamplicol.so
++//   and the artifacts (artifacts/<process>, e.g. artifacts/epem_bbxmummupg for
++//   P0_epem_bbxmummupg: the P directory name without its P<n>_ prefix);
++// - ENV_VFOLD_PYAC_ARTIFACT (optional): the artifact directory, overriding the above;
++// - ENV_VFOLD_PYAC_THREADS (optional, default 1): the threads of pyAmpliCol
++//   (1 because MG5aMC runs one job per core).
++// SELinux: pyAmpliCol compiles the loop coefficients at runtime (SymJIT), which
++// needs executable memory; if SELinux denies it on the heap (selinuxuser_execheap
++// off), preload jemalloc, whose memory comes from mmap (see the README).
++
++#include <dlfcn.h>
++
++#include <chrono>
++
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <fstream>
++#include <string>
++#include <unordered_map>
++#include <vector>
++
++#ifndef VFOLD_PDIR
++#define VFOLD_PDIR ""
++#endif
++
++extern "C" int vfold_pyac_nleg_();
++
++namespace
++{
++  typedef int ( *open_t )( const char*, int, int );
++  typedef int ( *eval_t )( int, const double*, const double*, const double*, const int*, double*, int* );
++  eval_t evaluateRaw = nullptr;
++  double tEval = 0; // seconds in pyAmpliCol (all calls)
++  long nEvalCalls = 0, nEvalPoints = 0;
++  int evaluate( int n, const double* p, const double* m, const double* a, const int* h, double* o, int* s )
++  {
++    // ENV_VFOLD_PYAC_DUMP=<file>: append the inputs of every point (the format of test/benchVfoldPyac.cpp, without its header line)
++    static FILE* dump = nullptr;
++    static bool dumpInit = false;
++    if( !dumpInit )
++    {
++      dumpInit = true;
++      const char* d = std::getenv( "ENV_VFOLD_PYAC_DUMP" );
++      if( d && d[0] ) dump = std::fopen( d, "a" );
++    }
++    if( dump )
++    {
++      const int nleg = vfold_pyac_nleg_();
++      for( int i = 0; i < n; i++ )
++      {
++        std::fprintf( dump, "%d %.17g", h[i], m[i] );
++        for( int k = 0; k < 4 * nleg; k++ ) std::fprintf( dump, " %.17g", p[(size_t)i * 4 * nleg + k] );
++        std::fprintf( dump, " %.17g 1 1 1\n", a[i] );
++      }
++      std::fflush( dump );
++    }
++    auto t0 = std::chrono::steady_clock::now();
++    int rc = evaluateRaw( n, p, m, a, h, o, s );
++    tEval += std::chrono::duration<double>( std::chrono::steady_clock::now() - t0 ).count();
++    nEvalCalls++;
++    nEvalPoints += n;
++    return rc;
++  }
++  void printEvalStats()
++  {
++    if( nEvalCalls )
++      std::printf( "MadVfold: pyAmpliCol: %ld calls, %ld points, %.3f s (%.3f ms/point)\n", nEvalCalls, nEvalPoints, tEval,
++                   1e3 * tEval / nEvalPoints );
++  }
++
++  int readInt( const char* path )
++  {
++    std::ifstream in( path );
++    int v = -1;
++    if( in ) in >> v;
++    return v;
++  }
++
++  void checkSelinux()
++  {
++    // enforce=1 and selinuxuser_execheap=0: executable heap memory is denied
++    if( readInt( "/sys/fs/selinux/enforce" ) != 1 ) return;
++    if( readInt( "/sys/fs/selinux/booleans/selinuxuser_execheap" ) != 0 ) return;
++    const char* pre = std::getenv( "LD_PRELOAD" );
++    if( pre && std::strstr( pre, "jemalloc" ) ) return;
++    std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VP: SELinux denies executable heap memory (selinuxuser_execheap=0),\n"
++                          "which the JIT of pyAmpliCol needs: run with LD_PRELOAD=<path>/libjemalloc.so.2 and MALLOC_CONF=dss:disabled\n"
++                          "(e.g. /cvmfs/sft.cern.ch/lcg/releases/jemalloc/5.3.0-15d8d/x86_64-el9-gcc13-opt/lib/libjemalloc.so.2)\n" );
++    std::exit( 1 );
++  }
++
++  void init( int nleg )
++  {
++    const char* base = std::getenv( "ENV_VFOLD_PYAC_BASE" );
++    if( !base || !base[0] )
++    {
++      std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VP needs ENV_VFOLD_PYAC_BASE (the directory of libvfold_pyamplicol.so)\n" );
++      std::exit( 1 );
++    }
++    checkSelinux();
++    const std::string lib = std::string( base ) + "/lib/libvfold_pyamplicol.so";
++    void* h = dlopen( lib.c_str(), RTLD_NOW | RTLD_LOCAL );
++    if( !h )
++    {
++      std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VP: cannot load %s: %s\n", lib.c_str(), dlerror() );
++      std::exit( 1 );
++    }
++    auto op = (open_t)dlsym( h, "vfold_pyac_open" );
++    evaluateRaw = (eval_t)dlsym( h, "vfold_pyac_evaluate" );
++    std::atexit( printEvalStats );
++    if( !op || !evaluateRaw )
++    {
++      std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VP: missing symbols in %s\n", lib.c_str() );
++      std::exit( 1 );
++    }
++    std::string artifact;
++    const char* art = std::getenv( "ENV_VFOLD_PYAC_ARTIFACT" );
++    if( art && art[0] )
++      artifact = art;
++    else
++    {
++      std::string pdir = VFOLD_PDIR; // e.g. P0_epem_bbxmummupg
++      const size_t us = pdir.find( '_' );
++      if( pdir.empty() || pdir[0] != 'P' || us == std::string::npos )
++      {
++        std::fprintf( stderr, "ERROR! ENV_VFOLD_VIRT_MODE=VP: unknown P directory '%s', set ENV_VFOLD_PYAC_ARTIFACT\n", pdir.c_str() );
++        std::exit( 1 );
++      }
++      artifact = std::string( base ) + "/artifacts/" + pdir.substr( us + 1 );
++    }
++    int threads = 1;
++    const char* th = std::getenv( "ENV_VFOLD_PYAC_THREADS" );
++    if( th && th[0] ) threads = std::atoi( th );
++    op( artifact.c_str(), nleg, threads );
++  }
++}
++
++extern "C"
++{
++  // Fortran: CALL VFOLD_PYAC_VIRT(NPTS, P(0:3,NEXTERNAL-1,NPTS), MUR2(NPTS), ALPHAS(NPTS), IHEL(NPTS), ANS(0:3,NPTS), STATUS(NPTS))
++  // (in BinothLHA.f, nleg = NEXTERNAL-1 is the size of the second dimension of P, passed by VFOLD_VP_VIRT as NPTS=1 points)
++  void vfold_pyac_virt_( const int* npts, const double* p, const double* mur2, const double* alphas, const int* ihel, double* ans,
++                         int* status );
++}
++
++// The number of external legs of the virtual: nexternal-1 (from nexternal.inc via vfold_pyac_nleg_ in BinothLHA.f)
++extern "C" int vfold_pyac_nleg_();
++
++void vfold_pyac_virt_( const int* npts, const double* p, const double* mur2, const double* alphas, const int* ihel, double* ans,
++                       int* status )
++{
++  if( !evaluateRaw ) init( vfold_pyac_nleg_() );
++  evaluate( *npts, p, mur2, alphas, ihel, ans, status );
++}
++// Step 19b: batching of the virtuals over the kpoints (modes VPb1 and VPb, the two-walk ME modes F and C).
++// Walk 1 (gathering: mint_module.f90 -> vfold_vp_gather_virtual in fks_singular.f -> BinothLHA) stashes the
++// inputs of each virtual that walk 2 will compute, in the order of walk 2. They are evaluated lazily, when walk 2
++// (BinothLHA) first asks for one of them: that point and the next pending ones, up to a chunk of
++// ENV_VFOLD_PYAC_CHUNK points (default 64) in one call in mode VPb, or only that point in mode VPb1 (the batch
++// infrastructure, one point per call, as mode F for the MEs). Lazily, because the MINT2 candidate queues gather
++// more kpoints than they use (mint_module.f90): the virtuals of the candidates that are never popped are never
++// evaluated (except within the last chunk). Each result is retrieved once, by an exact match of its inputs; a point
++// that was not stashed is evaluated directly (a miss is never wrong). The stash is not cleared by the batch resets:
++// the MINT2 queues park, unpark and regather their batches, so a virtual may be gathered again (it is then ignored)
++// and retrieved after other batches were gathered.
++namespace
++{
++  struct Item
++  {
++    std::string key;
++    std::vector<double> p;
++    double mur2, alphas;
++    int ihel;
++    bool evaluated;
++    double ans[4];
++    int status;
++  };
++  struct Cache
++  {
++    int nleg = 0;
++    std::vector<Item> items; // in stash order
++    size_t first = 0; // items before this index are all evaluated or retrieved (compaction)
++    std::unordered_map<std::string, size_t> index; // key -> position in items (not yet retrieved)
++    long nstash = 0, nstashDup = 0, nhit = 0, nmiss = 0, ncalls = 0, neval = 0;
++  };
++  Cache cache;
++  int vpMode = -1; // 0 VP (one point per call, no batching), 1 VPb1, 2 VPb
++  int chunk = 64;
++
++  std::string makeKey( const double* p, const double* mur2, const double* alphas, const int* ihel )
++  {
++    if( cache.nleg == 0 ) cache.nleg = vfold_pyac_nleg_();
++    const size_t n4 = 4 * (size_t)cache.nleg;
++    std::string k( ( n4 + 2 ) * sizeof( double ) + sizeof( int ), '\0' );
++    char* c = &k[0];
++    std::memcpy( c, p, n4 * sizeof( double ) );
++    c += n4 * sizeof( double );
++    std::memcpy( c, mur2, sizeof( double ) );
++    c += sizeof( double );
++    std::memcpy( c, alphas, sizeof( double ) );
++    c += sizeof( double );
++    std::memcpy( c, ihel, sizeof( int ) );
++    return k;
++  }
++
++  // Evaluate the pending items from position i0 on, up to n of them, in one call (VPb) or one per call (VPb1)
++  void evaluateFrom( size_t i0, int n )
++  {
++    if( !evaluateRaw ) init( vfold_pyac_nleg_() );
++    const size_t n4 = 4 * (size_t)cache.nleg;
++    std::vector<size_t> sel;
++    for( size_t i = i0; i < cache.items.size() && (int)sel.size() < n; i++ )
++      if( !cache.items[i].evaluated && cache.index.count( cache.items[i].key ) ) sel.push_back( i );
++    const int m = (int)sel.size();
++    std::vector<double> p( m * n4 ), mur2( m ), as( m ), ans( 4 * (size_t)m );
++    std::vector<int> ih( m ), st( m );
++    for( int j = 0; j < m; j++ )
++    {
++      const Item& it = cache.items[sel[j]];
++      std::memcpy( &p[j * n4], it.p.data(), n4 * sizeof( double ) );
++      mur2[j] = it.mur2; as[j] = it.alphas; ih[j] = it.ihel;
++    }
++    evaluate( m, p.data(), mur2.data(), as.data(), ih.data(), ans.data(), st.data() );
++    cache.ncalls++;
++    cache.neval += m;
++    for( int j = 0; j < m; j++ )
++    {
++      Item& it = cache.items[sel[j]];
++      for( int c = 0; c < 4; c++ ) it.ans[c] = ans[4 * (size_t)j + c];
++      it.status = st[j];
++      it.evaluated = true;
++    }
++  }
++
++  void compact()
++  {
++    // drop the leading items that were retrieved (no longer in the index), and rebuild the index if many were dropped
++    size_t i = cache.first;
++    while( i < cache.items.size() && !cache.index.count( cache.items[i].key ) ) i++;
++    cache.first = i;
++    if( cache.first > 4096 && cache.first * 2 > cache.items.size() )
++    {
++      cache.items.erase( cache.items.begin(), cache.items.begin() + cache.first );
++      cache.first = 0;
++      cache.index.clear();
++      for( size_t j = 0; j < cache.items.size(); j++ ) cache.index[cache.items[j].key] = j;
++    }
++  }
++
++  void printStats()
++  {
++    if( vpMode > 0 )
++    {
++      long nunev = 0;
++      for( auto& kv : cache.index ) if( !cache.items[kv.second].evaluated ) nunev++;
++      std::printf( "MadVfold: VP%s (chunk %d): stashed %ld virtuals (%ld again), evaluated %ld in %ld calls, retrieved %ld,"
++                   " missed (evaluated directly) %ld, evaluated and unused %ld, never evaluated %ld\n",
++                   vpMode == 2 ? "b" : "b1", chunk, cache.nstash, cache.nstashDup, cache.neval, cache.ncalls, cache.nhit, cache.nmiss,
++                   (long)cache.index.size() - nunev, nunev );
++    }
++  }
++}
++
++extern "C"
++{
++  // 0 VP, 1 VPb1, 2 VPb (ENV_VFOLD_VIRT_MODE)
++  int vfold_pyac_mode_()
++  {
++    if( vpMode < 0 )
++    {
++      const char* m = std::getenv( "ENV_VFOLD_VIRT_MODE" );
++      vpMode = ( m && std::strcmp( m, "VPb" ) == 0 ) ? 2 : ( m && std::strcmp( m, "VPb1" ) == 0 ) ? 1 : 0;
++      const char* c = std::getenv( "ENV_VFOLD_PYAC_CHUNK" );
++      if( c && c[0] ) chunk = std::atoi( c );
++      if( chunk < 1 ) chunk = 1;
++      if( vpMode == 1 ) chunk = 1;
++      if( vpMode > 0 ) std::atexit( printStats );
++    }
++    return vpMode;
++  }
++
++  // The batch resets and evaluations of mint_module.f90: nothing to do (the stash is kept, the evaluation is lazy)
++  void vfold_pyac_reset_batch_() {}
++  void vfold_pyac_evaluate_batch_() {}
++
++  void vfold_pyac_stash_( const double* p, const double* mur2, const double* alphas, const int* ihel )
++  {
++    const std::string k = makeKey( p, mur2, alphas, ihel );
++    cache.nstash++;
++    if( cache.index.count( k ) ) { cache.nstashDup++; return; }
++    const size_t n4 = 4 * (size_t)cache.nleg;
++    Item it;
++    it.key = k;
++    it.p.assign( p, p + n4 );
++    it.mur2 = *mur2; it.alphas = *alphas; it.ihel = *ihel;
++    it.evaluated = false;
++    it.status = 0;
++    cache.index[k] = cache.items.size();
++    cache.items.push_back( std::move( it ) );
++  }
++
++  // found=1 and ans/status set if the inputs were stashed (exact match; evaluated now if pending, with the next
++  // pending ones up to a chunk; the entry is then removed), else found=0
++  void vfold_pyac_lookup_( const double* p, const double* mur2, const double* alphas, const int* ihel, double* ans, int* status,
++                           int* found )
++  {
++    *found = 0;
++    if( vfold_pyac_mode_() == 0 ) return;
++    auto it = cache.index.find( makeKey( p, mur2, alphas, ihel ) );
++    if( it == cache.index.end() )
++    {
++      cache.nmiss++;
++      static const bool debug = std::getenv( "ENV_VFOLD_PYAC_DEBUG" ) && std::getenv( "ENV_VFOLD_PYAC_DEBUG" )[0] == '1';
++      static int ndebug = 0;
++      if( debug && ndebug++ < 20 )
++        std::printf( "PYACDEBUG miss: ihel %d mur2 %.17g as %.17g p0 %.17g (stash %zu)\n", *ihel, *mur2, *alphas, p[0], cache.index.size() );
++      return;
++    }
++    const size_t i = it->second;
++    if( !cache.items[i].evaluated ) evaluateFrom( i, chunk );
++    const Item& item = cache.items[i];
++    for( int c = 0; c < 4; c++ ) ans[c] = item.ans[c];
++    *status = item.status;
++    cache.index.erase( it );
++    cache.nhit++;
++    *found = 1;
++    compact();
++  }
++}
