@@ -97,6 +97,16 @@ RESCALE_BY = {
 VIRT_TOTAL = 'Virtuals'
 VIRT_REDUCTION = 'Virt_reduction'
 VIRT_SUBROWS = ('Virt_MadLoop', 'Virt_reduction')
+# Step 19d: with the virtuals from pyAmpliCol (ENV_VFOLD_VIRT_MODE=VP, VPb1 or VPb,
+# step 19b) MadLoop is not called: all of 'Virtuals' is in the sub-row
+# 'Virt_pyAmpliCol' (shown if a column uses pyAmpliCol), and Virt_MadLoop and
+# Virt_reduction are 0 (and Virt_pyAmpliCol is 0 in the other columns).
+VIRT_PYAC = 'Virt_pyAmpliCol'
+
+
+def is_vp(d):
+    """Step 19d: does this run (read_mode) use the virtuals from pyAmpliCol?"""
+    return d['env'].get('ENV_VFOLD_VIRT_MODE', '').startswith('VP')
 
 # Step 18u: three more sub-rows of the Virtual row (parts of 'Virtuals', not in
 # the sum of the rows, never in Misc), shown after those of step 18s if all
@@ -595,11 +605,17 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
         rows.append((label, [sum(times[n].get(k, 0.0) for k in raws)
                              for n in columns]))
         istot.append(raws == ['Total'])
-        if hasred and raws == [VIRT_TOTAL]:
-            red = [times[n][VIRT_REDUCTION] for n in columns]
-            rows.append((VIRT_SUBROWS[0], [v - r for v, r in zip(rows[-1][1], red)]))
-            rows.append((VIRT_SUBROWS[1], red))
-            istot += [None, None]
+        if raws == [VIRT_TOTAL]:
+            virt = rows[-1][1]
+            vp = [is_vp(data[n.rstrip('*')]) for n in columns]  # step 19d (n* is the baseline column)
+            if hasred:
+                red = [times[n][VIRT_REDUCTION] for n in columns]
+                rows.append((VIRT_SUBROWS[0], [0.0 if p else v - r for v, r, p in zip(virt, red, vp)]))
+                rows.append((VIRT_SUBROWS[1], [0.0 if p else r for r, p in zip(red, vp)]))
+                istot += [None, None]
+            if any(vp):
+                rows.append((VIRT_PYAC, [v if p else 0.0 for v, p in zip(virt, vp)]))
+                istot.append(None)
         if hasfirst and raws == [VIRT_TOTAL]:
             for k in VIRT_FIRST:
                 rows.append((k, [times[n][k] for n in columns]))
@@ -608,6 +624,9 @@ def build_table(data, step, grouping='default', rescale=RESCALE_BASELINE, isTex=
         subtitles.append('%s: the loop reduction library of MadLoop (ml_reduction), %s: the rest of %s'
                          ' (both are parts of %s, not in the sum of the rows)'
                          % (VIRT_SUBROWS[1], VIRT_SUBROWS[0], 'Virtual', 'Virtual'))
+    if any(r[0] == VIRT_PYAC for r in rows):
+        subtitles.append('%s: the virtuals from pyAmpliCol (modes VP, VPb1, VPb: MadLoop is not called, %s and %s are 0;'
+                         ' a part of %s, not in the sum of the rows)' % (VIRT_PYAC, VIRT_SUBROWS[0], VIRT_SUBROWS[1], 'Virtual'))
     if hasfirst and any(raws == [VIRT_TOTAL] for label, raws in rowdefs):
         subtitles.append('%s: the first ENV_VFOLD_VIRT_NFIRST (default 1) virtual points of each job, %s: its part in the'
                          ' reduction library, %s: its excess over NFIRST times the mean of the other points of the job'

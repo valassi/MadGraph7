@@ -144,6 +144,14 @@ def read_run(rundir):
             d['ml_backend'] = 'avx2' if (m.group(1) == '512y' and not m.group(2)) else m.group(1)
             d['ml_alias'] = d['ml_backend'] != m.group(1)
             break
+    # Step 19d: the vninja backend really used, from the first 'vninja backend ... loaded' line of the channel
+    # logs (if ENV_VFOLD_VNINJA_BACKEND is not set, the vninja dispatcher uses that of cudacpp, e.g. 512z on GOLD)
+    d['vn_backend'] = None
+    for log in sorted(glob.glob(os.path.join(rundir, 'P*', 'GF*', 'log_MINT2.txt'))):
+        m = re.search(r'^MadVfold: vninja backend (\S+) loaded', open(log, errors='replace').read(), re.M)
+        if m:
+            d['vn_backend'] = m.group(1)
+            break
     d['lhe'] = None
     for name in ('events.lhe.gz', 'events.lhe'):
         if os.path.isfile(os.path.join(rundir, name)):
@@ -285,7 +293,7 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
             e = r['env']
             # Step 19b: the virtuals from pyAmpliCol (VP, VPb1, VPb) are possible in every ME mode
             if e.get('ENV_VFOLD_VIRT_MODE', '').startswith('VP'):
-                virts.append(e['ENV_VFOLD_VIRT_MODE']); vbknds.append('pyAmpliCol'); continue
+                virts.append(vp_label(e)); vbknds.append('pyAmpliCol'); continue
             vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if name.startswith('C/') else 'VS'
             # Step 18r: the MadLoop SIMD kernels without vninja (VS or VB with ENV_VFOLD_MADLOOP_SIMD=1) are 'VL',
             # and with vninja (VN with ENV_VFOLD_MADLOOP_SIMD=1) they are the same as VM
@@ -299,7 +307,7 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
             if vm == 'VS':
                 virts.append('VS'); vbknds.append('-'); continue
             virts.append(vm + ('+sym' if e.get('ENV_VFOLD_VNINJA_MICACHE') == 'sym' else ''))
-            nb = e.get('ENV_VFOLD_VNINJA_BACKEND', '?')
+            nb = r.get('vn_backend') or e.get('ENV_VFOLD_VNINJA_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', '?')
             mb = (r.get('ml_backend') or e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND', nb)) if vm == 'VM' else nb
             vbknds.append(nb if mb == nb else nb + '/' + mb)
         table['headrows'] += [('virtuals', virts), ('virt_backend', vbknds)]
@@ -308,8 +316,7 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
             table['subtitles'].append('virtuals: VS scalar, VN SIMD Ninja, VL SIMD MadLoop, VM SIMD Ninja and MadLoop'
                                       ' (+sym: symmetric Ninja integral cache); virt_backend: vninja[/MadLoop]')
         if any(v.startswith('VP') for v in virts):
-            table['subtitles'].append('Step 19b: VP pyAmpliCol instead of MadLoop+Ninja, one point per call; VPb1 batched'
-                                      ' over the kpoints, one point per call; VPb batched, one call per batch')
+            table['subtitles'].append(vp_subtitle(virts))
         if any(r.get('ml_alias') for r in data.values()):
             table['subtitles'].append('MadLoop backend avx2: the MadLoop kernels of ENV_VFOLD_MADLOOP_BACKEND=512y'
                                       ' before step 18t (an alias of avx2)')
@@ -368,9 +375,7 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
         nrun = sorted(set(len(r['channels']) for r in runs))
         sub = 'MINT2 jobs: %s channels run (those with at least one event)' % '/'.join(str(n) for n in nrun)
         fold = runs[0]['env'].get('ENV_VFOLDTEST_FOLDING', '').replace(',', '_')
-        grids = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..',
-                             'test', 'grids', proc, 'folding_' + fold)
-        ntot = len(glob.glob(os.path.join(grids, 'P*', 'GF*', 'res_1.dat'))) if fold else 0
+        ntot = _ngrids(proc, fold)
         if ntot > 0:
             sub += ' out of %d' % ntot
         table['subtitles'].append(sub)
@@ -432,6 +437,23 @@ def _orchestration(r):
     return {'wall': r['end'] - r['start'], 'span': last - first, 'pre': first - r['start'], 'post': r['end'] - last,
             'jobwall': sum(e - s for s, e in r['jobs'].values()),
             'fortran': sum(c['total'] for c in r['channels'].values())}
+
+
+def _ngrids(proc, fold):
+    """The number of channels with MINT1 grids in madvfold/test/grids/<proc>/folding_<fold> (0 if not found).
+    Step 19d: the first directory above this script with that test/grids/<proc>/folding_<fold>, wherever this
+    copy is (e.g. madvfold/overlay_test/Template/NLO/vfold or madvfold/DEV/<proc dir>/vfold, whose own
+    vfold/test/grids has no <proc>): before, it was four directories above, which is only right for
+    overlay_test (the total was dropped for the other copies)"""
+    if not fold:
+        return 0
+    d = os.path.dirname(os.path.abspath(__file__))
+    while not os.path.isdir(os.path.join(d, 'test', 'grids', proc, 'folding_' + fold)):
+        if os.path.dirname(d) == d:
+            return 0
+        d = os.path.dirname(d)
+    grids = os.path.join(d, 'test', 'grids', proc, 'folding_' + fold)
+    return len(glob.glob(os.path.join(grids, 'P*', 'GF*', 'res_1.dat')))
 
 
 def channel_table(runs):
@@ -517,6 +539,30 @@ def _virt_esc(s):
     return s.replace('_', r'\_').replace('|', r'$|$')
 
 
+# Step 19d: the virtuals from pyAmpliCol (step 19b)
+def vp_subtitle(labels):
+    """Step 19d: the subtitle of the virtuals from pyAmpliCol, given the virtuals labels of the columns (see vp_label):
+    VPb/n (1 call per n kpoints) and +hsum (the exact helicity sum) are only explained if a column has them"""
+    sub = ('VP / VPb1 / VPb: pyAmpliCol, unbatched (1 call per kpoint) / batched (1 call per kpoint)'
+           ' / batched (1 call per 64 kpoints)')
+    if any(v.startswith('VPb/') for v in labels):
+        sub += '; VPb/n: batched (1 call per n kpoints)'
+    if any(v.startswith('VP') and v.endswith('+hsum') for v in labels):
+        sub += '; +hsum: the exact helicity sum'
+    return sub
+
+
+def vp_label(e):
+    """Step 19d: the label of the virtuals from pyAmpliCol: VP, VPb1 or VPb, with '/<n>' for VPb in chunks of n points
+    (ENV_VFOLD_PYAC_CHUNK, if not the default 64) and '+hsum' for the exact helicity sum (ENV_VFOLD_PYAC_HELSUM=1)"""
+    v = e['ENV_VFOLD_VIRT_MODE']
+    if v == 'VPb' and e.get('ENV_VFOLD_PYAC_CHUNK', '') not in ('', '64'):
+        v += '/' + e['ENV_VFOLD_PYAC_CHUNK']
+    if e.get('ENV_VFOLD_PYAC_HELSUM') == '1':
+        v += '+hsum'
+    return v
+
+
 def virt_labels(runs):
     """For each run: the virtuals mode (VS, VN+sym, VL, VM+sym) and the SIMD backends (vninja, MadLoop) it uses
     (VL is ENV_VFOLD_VIRT_MODE=VL since step 18w, and VS or VB with ENV_VFOLD_MADLOOP_SIMD=1 in older logs)"""
@@ -526,11 +572,11 @@ def virt_labels(runs):
         isC = r['name'].startswith('C/')
         # Step 19b: the virtuals from pyAmpliCol (VP, VPb1, VPb), in every ME mode
         if e.get('ENV_VFOLD_VIRT_MODE', '').startswith('VP'):
-            out.append((e['ENV_VFOLD_VIRT_MODE'], None, None)); continue
+            out.append((vp_label(e), None, None)); continue
         vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if isC else 'VS'
         mlsimd = isC and e.get('ENV_VFOLD_MADLOOP_SIMD') == '1'
         mb = r.get('ml_backend') or e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND')
-        nb = e.get('ENV_VFOLD_VNINJA_BACKEND')
+        nb = r.get('vn_backend') or e.get('ENV_VFOLD_VNINJA_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND')
         sym = '+sym' if e.get('ENV_VFOLD_VNINJA_MICACHE') == 'sym' else ''
         if vm == 'VL' or ( vm in ('VS', 'VB') and mlsimd ):
             out.append(('VL', None, mb))
@@ -616,14 +662,19 @@ def virt_table(runs, args):
     if 'Virt_MadLoop' in rows:
         # MadLoop and reduction (all points), each followed with --first by its part in point 1 of each job
         out += [('MadLoop', get('Virt_MadLoop'), 2, 'em')]
-        if args.first:
-            out += [('(1st virtual point)', [a - b for a, b in zip(p1, p1red)], 3, 'emparen')]
+        if args.first:  # step 19d: 0 in the columns with the virtuals from pyAmpliCol (see below)
+            out += [('(1st virtual point)', [0.0 if mtt.is_vp(r) else a - b for a, b, r in zip(p1, p1red, runs)], 3, 'emparen')]
         libs = reduction_libs(runs)
         out += [('reduction' + (' (%s)' % ', '.join(libs) if libs else ''), get('Virt_reduction'), 2, 'em')]
         if args.first:
             out += [('(1st virtual point)', p1red, 3, 'emparen')]
     elif args.first:
         sys.exit('ERROR! --first: no Virt_MadLoop/Virt_reduction timers in these runs')
+    if 'Virt_pyAmpliCol' in rows:
+        # Step 19d: the virtuals from pyAmpliCol (MadLoop and reduction are 0 in these columns, and vice versa)
+        out += [('pyAmpliCol', get('Virt_pyAmpliCol'), 2, 'em')]
+        if args.first:
+            out += [('(1st virtual point)', [a if mtt.is_vp(r) else 0.0 for a, r in zip(p1, runs)], 3, 'emparen')]
     if args.init:
         if 'Virt_first_excess' not in rows:
             sys.exit('ERROR! --init: no Virt_first_excess timer in these runs (step 18u or later)')
@@ -652,8 +703,11 @@ def virt_table(runs, args):
         if 'MadLoop' in labels:
             iv = labels.index('Virtual')
             sub = out[labels.index('MadLoop')][1][j] + [o for o in out if o[0].startswith('reduction')][0][1][j]
+            if 'pyAmpliCol' in labels:  # step 19d
+                sub += out[labels.index('pyAmpliCol')][1][j]
             if abs(sub - out[iv][1][j]) > 1e-3 * max(1.0, out[iv][1][j]):
-                sys.stderr.write('WARNING! column %d: MadLoop + reduction = %.3f but Virtual is %.3f\n' % (j + 1, sub, out[iv][1][j]))
+                sys.stderr.write('WARNING! column %d: MadLoop + reduction (+ pyAmpliCol) = %.3f but Virtual is %.3f\n'
+                                 % (j + 1, sub, out[iv][1][j]))
         parts = sum(v[j] for label, v, lev, st in out if lev == 1)
         if abs(parts - out[ift][1][j]) > 1e-3 * max(1.0, out[ift][1][j]):
             sys.stderr.write('WARNING! column %d: the rows sum to %.3f but FORTRAN TOTAL is %.3f\n' % (j + 1, parts, out[ift][1][j]))
@@ -662,8 +716,10 @@ def virt_table(runs, args):
         outside = sum(v[j] for label, v, lev, st in out[2:] if lev == 0)
         if abs(out[1][1][j] + outside - out[0][1][j]) > 1e-3 * max(1.0, out[0][1][j]):
             sys.stderr.write('WARNING! column %d: FORTRAN TOTAL + the time outside Fortran != WALL TOTAL\n' % (j + 1))
-    # The header rows
-    modes = [r['name'] for r in runs]
+    # The header rows. Step 19d: as in vfold/myTimingTable.py, the cuda columns are named C/cuda (narrower)
+    # and their vecsize is in a cudacpp_vecsize row ('-' in the other columns), if there are cuda columns
+    modes = [re.sub(r'^(C/cuda)\d+$', r'\1', r['name']) for r in runs]
+    vecsizes = [m.group(1) if m else '-' for m in (re.match(r'^C/cuda(\d+)$', r['name']) for r in runs)]
     vl = virt_labels(runs)
     nbs = sorted(set(nb for v, nb, mb in vl if nb))
     mbs = sorted(set(mb for v, nb, mb in vl if mb))
@@ -673,14 +729,16 @@ def virt_table(runs, args):
     if args.branch:
         title = r'\underline{%s} $|$ %s' % (_virt_esc(args.branch), title)
     # the SIMD backends of the virtuals on the CPU (vninja nb, MadLoop mb) are given in the 'virtuals' subtitle
-    subs = ['timers: getrusage in F1, clock\\_gettime in C',
-            'virtuals: VS scalar, VN %s Ninja, VL %s MadLoop, VM = VN + VL (+sym: symmetric Ninja integral cache)'
+    # the timers line only if there are F0/F1 (getrusage) columns (step 19d)
+    fmodes = [m for m in ('F0', 'F1') if m in modes]
+    subs = ['timers: getrusage in %s, clock\\_gettime in C' % '/'.join(fmodes)] if fmodes else []
+    subs += ['virtuals: VS scalar, VN %s Ninja, VL %s MadLoop, VM = VN + VL (+sym: symmetric Ninja integral cache)'
             % ('/'.join(nbs) if nbs else 'SIMD', '/'.join(mbs) if mbs else 'SIMD')]
     if any(v.startswith('VP') for v, nb, mb in vl):  # Step 19b
-        subs.append('VP: pyAmpliCol (NinjaRS) instead of MadLoop+Ninja, one point per call; VPb1: batched over the kpoints,'
-                    ' one point per call; VPb: batched, one call per batch')
+        subs.append(vp_subtitle([v for v, nb, mb in vl]))
     if args.first:
-        subs.append('(1st virtual point): the part of virtual point 1 of each job, included in MadLoop and reduction')
+        subs.append('(1st virtual point): the part of virtual point 1 of each job, included in MadLoop and reduction'
+                    + (' (or pyAmpliCol)' if any(mtt.is_vp(r) for r in runs) else ''))
     sub = '; '.join(x for x in (
         'init: excess time of the first virtual points of each job (a part of Virtual)' if args.init else '',
         'Other: ' + ' + '.join(_virt_esc(k) for k in other) if not args.split_other else '',
@@ -694,9 +752,7 @@ def virt_table(runs, args):
         sys.stderr.write('WARNING! the kpoints or events differ between the columns: %s\n' % [key(r['counters']) for r in runs])
     nrun = sorted(set(len(r['channels']) for r in runs))
     fold = runs[0]['env'].get('ENV_VFOLDTEST_FOLDING', '').replace(',', '_')
-    grids = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', 'test', 'grids',
-                         _process_name(runs), 'folding_' + fold)
-    ntot = len(glob.glob(os.path.join(grids, 'P*', 'GF*', 'res_1.dat'))) if fold else 0
+    ntot = _ngrids(_process_name(runs), fold)
     subs.append('MINT2: %s%s channels, %d kpoints = %d virt + %d novi $\\to$ %d events (%d virt + %d novi)'
                 % ('/'.join(str(n) for n in nrun), (' of %d' % ntot) if ntot else '', c['ncand'], c['cand_virt'],
                    c['cand_novi'], c['ev_virt'] + c['ev_novi'] + c['ev_born'], c['ev_virt'], c['ev_novi'] + c['ev_born']))
@@ -710,18 +766,31 @@ def virt_table(runs, args):
     span = lambda txt: r'\multicolumn{%d}{@{}l@{}}{\makebox[0pt][l]{%s%s}} \\' % (ncol + 1, shift, txt)
     ind = {0: '', 1: '- ', 2: r'\hspace{1.2em}', 3: r'\hspace{2.4em}'}
     fmt = {None: lambda t: t, 'em': lambda t: r'{\em %s}' % t, 'emparen': lambda t: r'{\em (%s)}' % t}
+    # Step 19d: equally spaced columns, all of the same width \virtcolw, that of the widest header or number
+    # (measured by LaTeX as the width of a one-column tabular holding them all, in the order of the table)
+    heads = [_virt_esc(m) for m in modes] + [v for v, nb, mb in vl]
+    if any(x != '-' for x in vecsizes):
+        heads += vecsizes
+    nums = [('%.1f' % x, st) for label, v, lev, st in out for x in v]
+    nmax = max((len(t) for t, st in nums), default=0)
+    widest = list(dict.fromkeys(heads + sorted(set(fmt[st](t) for t, st in nums if len(t) == nmax))))
+    cell = lambda t: r'\makebox[\virtcolw][r]{%s}' % t
     L = ['% ' + title,
          r'\begingroup\setlength{\tabcolsep}{%.2fem}' % ( args.colsep / 2 ),
+         r'\ifdefined\virtcolw\else\newlength{\virtcolw}\fi',
+         r'\settowidth{\virtcolw}{\begin{tabular}{@{}r@{}}%s\end{tabular}}' % r'\\'.join(widest),
          r'\begin{tabular}{l%s}' % ('r' * ncol),
          span(r'{\bf %s}' % title)]
     L += [span(r'\footnotesize {\em %s}' % s) for s in subs]
     L += [r'\hline',
-          'mode/backend & ' + ' & '.join(_virt_esc(m) for m in modes) + r' \\',
-          'virtuals & ' + ' & '.join(v for v, nb, mb in vl) + r' \\',
+          'mode/backend & ' + ' & '.join(cell(_virt_esc(m)) for m in modes) + r' \\']
+    if any(x != '-' for x in vecsizes):
+        L += [r'cudacpp\_vecsize & ' + ' & '.join(cell(x) for x in vecsizes) + r' \\']
+    L += ['virtuals & ' + ' & '.join(cell(v) for v, nb, mb in vl) + r' \\',
           r'\hline']
     for label, v, lev, st in out:
         lab = label if st != 'emparen' else label.strip('()')
-        L.append(ind[lev] + fmt[st](lab) + ' & ' + ' & '.join(fmt[st]('%.1f' % x) for x in v) + r' \\')
+        L.append(ind[lev] + fmt[st](lab) + ' & ' + ' & '.join(cell(fmt[st]('%.1f' % x)) for x in v) + r' \\')
     L += [r'\hline', r'\end{tabular}', r'\endgroup']
     return '\n'.join(L) + '\n'
 

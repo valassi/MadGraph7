@@ -534,6 +534,15 @@ dumpENV() {
   echo "ENV_VFOLD_VNINJA_MICACHE=${ENV_VFOLD_VNINJA_MICACHE}" | tee -a $out
   echo "ENV_VFOLD_MADLOOP_BACKEND=${ENV_VFOLD_MADLOOP_BACKEND}" | tee -a $out
   echo "ENV_VFOLD_VIRT_NFIRST=${ENV_VFOLD_VIRT_NFIRST}" | tee -a $out # unset: 1
+  # Step 19d: the virtuals from pyAmpliCol (ENV_VFOLD_VIRT_MODE=VP, VPb1 or VPb, step 19b)
+  echo "ENV_VFOLD_PYAC_BASE=${ENV_VFOLD_PYAC_BASE}" | tee -a $out
+  echo "ENV_VFOLD_PYAC_ARTIFACT=${ENV_VFOLD_PYAC_ARTIFACT}" | tee -a $out # unset: <BASE>/artifacts/<P dir without P<n>_>
+  echo "ENV_VFOLD_PYAC_THREADS=${ENV_VFOLD_PYAC_THREADS}" | tee -a $out # unset: 1
+  echo "ENV_VFOLD_PYAC_CHUNK=${ENV_VFOLD_PYAC_CHUNK}" | tee -a $out # unset: 64 (VPb)
+  echo "ENV_VFOLD_PYAC_HELSUM=${ENV_VFOLD_PYAC_HELSUM}" | tee -a $out # unset: 0 (one helicity, as VS)
+  echo "ENV_VFOLD_PYAC_OPTIONS=${ENV_VFOLD_PYAC_OPTIONS}" | tee -a $out
+  echo "LD_PRELOAD=${LD_PRELOAD}" | tee -a $out # jemalloc for pyAmpliCol where SELinux denies execheap
+  echo "MALLOC_CONF=${MALLOC_CONF}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_ACC=${ENV_VFOLDTEST_MINT0_ACC}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NITERS=${ENV_VFOLDTEST_MINT0_NITERS}" | tee -a $out
   echo "ENV_VFOLDTEST_MINT0_NPOINTS=${ENV_VFOLDTEST_MINT0_NPOINTS}" | tee -a $out

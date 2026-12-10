@@ -128,7 +128,7 @@ done
 # The log (in the format of vfold/myLaunch.sh, which vfold/myTimingTable.py can also read)
 log=$(pwd)/GRIDPACKLOG.txt
 dumpENV() {
-  env | grep -E '^(ENV_VFOLD_|ENV_VFOLDTEST_|CUDACPP_RUNTIME_)' | sort
+  env | grep -E '^(ENV_VFOLD_|ENV_VFOLDTEST_|CUDACPP_RUNTIME_|LD_PRELOAD=|MALLOC_CONF=)' | sort # step 19d: also jemalloc (pyAmpliCol)
   echo "GRIDPACK_NEVENTS=${nevents}"
   echo "GRIDPACK_SEED=${seed}"
   echo "GRIDPACK_NCORES=${ncores:-$(nproc)}"
