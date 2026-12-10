@@ -12,7 +12,14 @@
 # 4. pyamplicol self-test (with jemalloc preloaded, see README.md for SELinux)
 # Then: bin/genArtifacts.sh for each process directory (artifacts/).
 #
-# Usage: setup.sh [python3.12]   (default: the LCG Python 3.12 of cvmfs)
+# Usage: installPyAmpliCol.sh [python3.12]   (default: the LCG Python 3.12 of cvmfs)
+# (run it, do not source it: it refuses to be sourced)
+
+# Refuse to be sourced (its 'set -e' and 'exit' would close the calling shell)
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
+  echo "ERROR! Do not source ${BASH_SOURCE[0]}, run it: ${BASH_SOURCE[0]} [python3.12]" >&2
+  return 1
+fi
 
 set -e
 set -o pipefail

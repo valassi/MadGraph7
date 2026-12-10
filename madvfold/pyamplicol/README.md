@@ -13,7 +13,7 @@ pyAmpliCol, build the interface library and generate the pyAmpliCol inputs
 
 | path | what |
 |---|---|
-| `setup.sh` | installs `venv/` (pyamplicol from PyPI), the restriction `vfold_wt0`, builds `lib/libvfold_pyamplicol.so`, runs `pyamplicol self-test` |
+| `installPyAmpliCol.sh` | installs `venv/` (pyamplicol from PyPI), the restriction `vfold_wt0`, builds `lib/libvfold_pyamplicol.so`, runs `pyamplicol self-test` |
 | `models/restrict_vfold_wt0.dat` | loop_sm `restrict_default.dat` with the top width 0 (the param_card of ppttjj) |
 | `src/vfold_pyamplicol.cpp`, `src/Makefile` | the interface library (`make -C src`), statically linked with pyAmpliCol's C API from the wheel (`sdk/`) |
 | `bin/genArtifacts.sh` | the artifacts of all (or some) P directories of a process directory, into `artifacts/<P dir without P<n>_>` |
@@ -28,7 +28,7 @@ Not committed (`.gitignore`): `venv/`, `sdk/`, `lib/`, `artifacts/`, `gridpacks/
 ## Install and use
 
 ```
-madvfold/pyamplicol/setup.sh                       # ~1 minute, ~1 GB (venv, sdk, lib)
+madvfold/pyamplicol/installPyAmpliCol.sh            # run, do not source; ~1 minute, ~1 GB (venv, sdk, lib)
 madvfold/pyamplicol/bin/genArtifacts.sh -r default madvfold/DEV/eemumubbg_vfgen   # eemumubbg (WT=1.4915)
 madvfold/pyamplicol/bin/genArtifacts.sh madvfold/DEV/<ppttjj process dir>       # ppttjj (vfold_wt0, the default)
 export ENV_VFOLD_PYAC_BASE=$PWD/madvfold/pyamplicol ENV_VFOLD_VIRT_MODE=VPb
