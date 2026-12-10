@@ -1,0 +1,70 @@
+==================== epem_bbxmummupg ====================
+runs: F1=Events/REF7/CUDA/n200f841k64g1/step19dVSS, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step19dVSCcuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step19dVNsymCcuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step19dVLCcuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step19dVMsymCcuda1024, F1=Events/REF7/CUDA/n200f841k64g1/step19dVPS, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step19dVPCcuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step19dVPb1Ccuda1024, C/cuda1024=Events/REF7/CUDA/n200f841k64g1/step19dVPbCcuda1024
+
+### ORCHESTRATION (bash/python of MG5aMC vs MINT2 jobs)
+- times in seconds; gridpack created in mode ?; NEVENTS=200
+- job wall times from the ajob script (birth and modification times of each channel log.txt)
+- F0/F1 Fortran timers use getrusage (process CPU time), the other modes clock_gettime (wall time)
+|-----------------------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+| mode                              |         F1 | C/cuda1024 | C/cuda1024 | C/cuda1024 | C/cuda1024 |         F1 | C/cuda1024 | C/cuda1024 | C/cuda1024 |
+|-----------------------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+| Wall (generate_events -o)         |      0.000 |      0.000 |      0.000 |      0.000 |      0.000 |      0.000 |      0.000 |      0.000 |      0.000 |
+|   before first job (python)       |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+|   MINT2 jobs span                 |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+|   after last job (python+polling) |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+| Sum of job wall times             |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+|   Fortran Total timers            |    463.032 |     92.836 |     75.550 |     78.384 |     63.448 |    489.553 |    116.874 |    118.076 |     95.737 |
+|   outside Fortran timers          |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+| ncores                            |          0 |          0 |          0 |          0 |          0 |          0 |          0 |          0 |          0 |
+| Core occupancy in span            |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+| Fraction outside jobs             |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+| Speedup (wall) vs F1              |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+|-----------------------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+
+==================== FORTRAN TIMERS (summed over all channels) ====================
+### vfold7cg | step19d | gridpack | NEVENTS=200 | folding=8,4,1 | kbatch=64 | bsffused=N/A | sborn=1
+- N/A: that switch does not exist in the code of this step
+- sborn 1: SBORN served from cudacpp, in mode C only
+- timers: getrusage in F1, F1'; clock_gettime in C/cuda
+- Virt_reduction: the loop reduction library of MadLoop (ml_reduction), Virt_MadLoop: the rest of Virtual (both are parts of Virtual, not in the sum of the rows)
+- Virt_pyAmpliCol: the virtuals from pyAmpliCol (modes VP, VPb1, VPb: MadLoop is not called, Virt_MadLoop and Virt_reduction are 0; a part of Virtual, not in the sum of the rows)
+- Virt_first: the first ENV_VFOLD_VIRT_NFIRST (default 1) virtual points of each job, Virt_first_reduction: its part in the reduction library, Virt_first_excess: its excess over NFIRST times the mean of the other points of the job (an estimate of the initialisation of MadLoop; parts of Virtual, not in the sum)
+- virtuals: VS scalar, VN SIMD Ninja, VL SIMD MadLoop, VM SIMD Ninja and MadLoop (+sym: symmetric Ninja integral cache); virt_backend: vninja[/MadLoop]
+- VP / VPb1 / VPb: pyAmpliCol, unbatched (1 call per kpoint) / batched (1 call per kpoint) / batched (1 call per 64 kpoints)
+|----------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+| mode/bknd            |         F1 |     C/cuda |     C/cuda |     C/cuda |     C/cuda |         F1 |     C/cuda |     C/cuda |     C/cuda |
+| cudacpp_vecsize      |          - |       1024 |       1024 |       1024 |       1024 |          - |       1024 |       1024 |       1024 |
+| sborn_gscale         |          - |          1 |          1 |          1 |          1 |          - |          1 |          1 |          1 |
+| ml_reduction         |      ninja |      ninja |      ninja |      ninja |      ninja |      ninja |      ninja |      ninja |      ninja |
+| born_batch_avg       |          - |     1604.6 |     1604.6 |     1604.6 |     1604.6 |          - |     1604.6 |     1604.6 |     1604.6 |
+| real_batch_avg       |          - |     3512.2 |     3512.2 |     3512.2 |     3512.2 |          - |     3512.2 |     3512.2 |     3512.2 |
+| cpu_timer            |     rusage |       mono |       mono |       mono |       mono |     rusage |       mono |       mono |       mono |
+| virtuals             |         VS |         VS |     VN+sym |         VL |     VM+sym |         VP |         VP |       VPb1 |        VPb |
+| virt_backend         |          - |          - |       avx2 |       avx2 |       avx2 | pyAmpliCol | pyAmpliCol | pyAmpliCol | pyAmpliCol |
+|----------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+| TOTAL                |      463.0 |       92.8 |       75.6 |       78.4 |       63.4 |      489.6 |      116.9 |      118.1 |       95.7 |
+| Born                 |       35.4 |        1.7 |        1.7 |        1.7 |        1.7 |       35.7 |        1.7 |        1.7 |        1.7 |
+| Real                 |      328.5 |        2.7 |        2.7 |        2.7 |        2.7 |      328.3 |        2.7 |        2.7 |        2.7 |
+| Virtual              |       46.7 |       48.3 |       32.5 |       34.7 |       20.4 |       70.7 |       74.1 |       74.8 |       52.6 |
+| Virt_MadLoop         |       21.0 |       22.2 |       21.2 |        9.2 |        9.0 |        0.0 |        0.0 |        0.0 |        0.0 |
+| Virt_reduction       |       25.7 |       26.2 |       11.3 |       25.5 |       11.4 |        0.0 |        0.0 |        0.0 |        0.0 |
+| Virt_pyAmpliCol      |        0.0 |        0.0 |        0.0 |        0.0 |        0.0 |       70.7 |       74.1 |       74.8 |       52.6 |
+| Virt_first           |        0.3 |        0.3 |        0.3 |        0.2 |        0.1 |        0.2 |        0.1 |        0.1 |        0.7 |
+| Virt_first_reduction |        0.0 |        0.0 |        0.0 |        0.0 |        0.0 |        0.0 |        0.0 |        0.0 |        0.0 |
+| Virt_first_excess    |        0.2 |        0.2 |        0.2 |        0.1 |        0.1 |        0.2 |        0.1 |        0.1 |        0.7 |
+| PS_Generation        |        5.0 |        7.2 |        7.0 |        7.1 |        7.0 |        5.1 |        7.2 |        7.2 |        7.2 |
+| CT_and_MCsub         |        9.0 |        3.4 |        3.3 |        3.3 |        3.3 |        9.1 |        3.3 |        3.4 |        3.3 |
+| Nbody_prefactor      |       15.3 |       14.4 |       13.8 |       13.9 |       13.8 |       15.7 |       14.0 |       14.1 |       14.3 |
+| Bridge_crt_del       |        0.0 |        0.6 |        0.6 |        0.6 |        0.6 |        0.0 |        0.6 |        0.6 |        0.6 |
+| Misc                 |       23.1 |       14.5 |       14.0 |       14.3 |       14.0 |       25.0 |       13.4 |       13.6 |       13.3 |
+|----------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+
+
+### PER CHANNEL (Fortran Total [s], events, job wall time [s])
+|------------------------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+| mode                               |         F1 | C/cuda1024 | C/cuda1024 | C/cuda1024 | C/cuda1024 |         F1 | C/cuda1024 | C/cuda1024 | C/cuda1024 |
+|------------------------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|
+| P0_epem_bbxmummupg/GF58.0 Total    |    463.032 |     92.836 |     75.550 |     78.384 |     63.448 |    489.553 |    116.874 |    118.076 |     95.737 |
+| P0_epem_bbxmummupg/GF58.0 events   |        200 |        200 |        200 |        200 |        200 |        200 |        200 |        200 |        200 |
+| P0_epem_bbxmummupg/GF58.0 job wall |          - |          - |          - |          - |          - |          - |          - |          - |          - |
+|------------------------------------|------------|------------|------------|------------|------------|------------|------------|------------|------------|

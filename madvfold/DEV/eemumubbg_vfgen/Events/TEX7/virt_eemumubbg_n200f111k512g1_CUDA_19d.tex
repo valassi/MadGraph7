@@ -1,0 +1,31 @@
+% \underline{vfold7cg} $|$ epem\_bbxmummupg $|$ step19d $|$ NEVENTS=200 $|$ folding=1,1,1 $|$ kbatch=512
+\begingroup\setlength{\tabcolsep}{0.25em}
+\ifdefined\virtcolw\else\newlength{\virtcolw}\fi
+\settowidth{\virtcolw}{\begin{tabular}{@{}r@{}}F1\\C/cuda\\VS\\VN+sym\\VL\\VM+sym\\VP\\VPb1\\VPb\\-\\1024\\10.7\\11.1\\11.2\\13.5\\17.4\\17.8\\20.2\\20.6\\23.7\\25.0\\27.9\\29.0\\31.8\\37.1\\39.3\\39.4\\41.2\\42.2\\44.1\\52.6\\{\em 10.4}\\{\em 11.4}\\{\em 11.6}\\{\em 13.1}\\{\em 13.3}\\{\em 13.4}\\{\em 29.0}\\{\em 37.1}\\{\em 39.4}\\{\em 41.2}\end{tabular}}
+\begin{tabular}{lrrrrrrrrr}
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{{\bf \underline{vfold7cg} $|$ epem\_bbxmummupg $|$ step19d $|$ NEVENTS=200 $|$ folding=1,1,1 $|$ kbatch=512}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em timers: getrusage in F1, clock\_gettime in C}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em virtuals: VS scalar, VN avx2 Ninja, VL avx2 MadLoop, VM = VN + VL (+sym: symmetric Ninja integral cache)}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em VP / VPb1 / VPb: pyAmpliCol, unbatched (1 call per kpoint) / batched (1 call per kpoint) / batched (1 call per 64 kpoints)}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em MINT2: 1 of 1 channels, 13422 kpoints = 2341 virt + 11081 novi $\to$ 200 events (27 virt + 173 novi)}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em mode C: Born / Real 27 / 22 batches, mean batch 399.0 / 869.6}}} \\
+\hline
+mode/backend & \makebox[\virtcolw][r]{F1} & \makebox[\virtcolw][r]{C/cuda} & \makebox[\virtcolw][r]{C/cuda} & \makebox[\virtcolw][r]{C/cuda} & \makebox[\virtcolw][r]{C/cuda} & \makebox[\virtcolw][r]{F1} & \makebox[\virtcolw][r]{C/cuda} & \makebox[\virtcolw][r]{C/cuda} & \makebox[\virtcolw][r]{C/cuda} \\
+cudacpp\_vecsize & \makebox[\virtcolw][r]{-} & \makebox[\virtcolw][r]{1024} & \makebox[\virtcolw][r]{1024} & \makebox[\virtcolw][r]{1024} & \makebox[\virtcolw][r]{1024} & \makebox[\virtcolw][r]{-} & \makebox[\virtcolw][r]{1024} & \makebox[\virtcolw][r]{1024} & \makebox[\virtcolw][r]{1024} \\
+virtuals & \makebox[\virtcolw][r]{VS} & \makebox[\virtcolw][r]{VS} & \makebox[\virtcolw][r]{VN+sym} & \makebox[\virtcolw][r]{VL} & \makebox[\virtcolw][r]{VM+sym} & \makebox[\virtcolw][r]{VP} & \makebox[\virtcolw][r]{VP} & \makebox[\virtcolw][r]{VPb1} & \makebox[\virtcolw][r]{VPb} \\
+\hline
+FORTRAN TOTAL & \makebox[\virtcolw][r]{39.3} & \makebox[\virtcolw][r]{27.9} & \makebox[\virtcolw][r]{20.2} & \makebox[\virtcolw][r]{20.6} & \makebox[\virtcolw][r]{13.5} & \makebox[\virtcolw][r]{52.6} & \makebox[\virtcolw][r]{42.2} & \makebox[\virtcolw][r]{44.1} & \makebox[\virtcolw][r]{31.8} \\
+- Born & \makebox[\virtcolw][r]{2.5} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{2.5} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} \\
+- Real & \makebox[\virtcolw][r]{11.2} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{11.1} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} \\
+- Virtual & \makebox[\virtcolw][r]{23.7} & \makebox[\virtcolw][r]{25.0} & \makebox[\virtcolw][r]{17.4} & \makebox[\virtcolw][r]{17.8} & \makebox[\virtcolw][r]{10.7} & \makebox[\virtcolw][r]{37.1} & \makebox[\virtcolw][r]{39.4} & \makebox[\virtcolw][r]{41.2} & \makebox[\virtcolw][r]{29.0} \\
+\hspace{1.2em}{\em MadLoop} & \makebox[\virtcolw][r]{{\em 10.4}} & \makebox[\virtcolw][r]{{\em 11.6}} & \makebox[\virtcolw][r]{{\em 11.4}} & \makebox[\virtcolw][r]{{\em 4.7}} & \makebox[\virtcolw][r]{{\em 4.8}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} \\
+\hspace{1.2em}{\em reduction (Ninja, COLLIER)} & \makebox[\virtcolw][r]{{\em 13.3}} & \makebox[\virtcolw][r]{{\em 13.4}} & \makebox[\virtcolw][r]{{\em 6.0}} & \makebox[\virtcolw][r]{{\em 13.1}} & \makebox[\virtcolw][r]{{\em 6.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} \\
+\hspace{1.2em}{\em pyAmpliCol} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 37.1}} & \makebox[\virtcolw][r]{{\em 39.4}} & \makebox[\virtcolw][r]{{\em 41.2}} & \makebox[\virtcolw][r]{{\em 29.0}} \\
+- CT\_and\_MCsub & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} \\
+- Bridge\_crt\_del & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.7} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.6} \\
+- PS\_Generation & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.3} \\
+- Nbody\_prefactor & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} \\
+- Misc & \makebox[\virtcolw][r]{0.9} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{1.0} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{0.7} \\
+\hline
+\end{tabular}
+\endgroup

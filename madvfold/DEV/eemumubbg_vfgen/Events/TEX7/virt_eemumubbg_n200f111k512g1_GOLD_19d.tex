@@ -1,0 +1,30 @@
+% \underline{vfold7cg} $|$ epem\_bbxmummupg $|$ step19d $|$ NEVENTS=200 $|$ folding=1,1,1 $|$ kbatch=512
+\begingroup\setlength{\tabcolsep}{0.25em}
+\ifdefined\virtcolw\else\newlength{\virtcolw}\fi
+\settowidth{\virtcolw}{\begin{tabular}{@{}r@{}}F1\\C/512z\\VS\\VN+sym\\VL\\VM+sym\\VP\\VPb1\\VPb\\11.4\\12.2\\13.7\\14.5\\16.2\\16.6\\17.6\\18.9\\19.8\\22.6\\23.1\\23.4\\25.4\\25.7\\28.3\\35.2\\{\em 17.6}\\{\em 22.6}\\{\em 23.1}\\{\em 23.4}\end{tabular}}
+\begin{tabular}{lrrrrrrrrr}
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{{\bf \underline{vfold7cg} $|$ epem\_bbxmummupg $|$ step19d $|$ NEVENTS=200 $|$ folding=1,1,1 $|$ kbatch=512}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em timers: getrusage in F1, clock\_gettime in C}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em virtuals: VS scalar, VN 512z Ninja, VL 512z MadLoop, VM = VN + VL (+sym: symmetric Ninja integral cache)}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em VP / VPb1 / VPb: pyAmpliCol, unbatched (1 call per kpoint) / batched (1 call per kpoint) / batched (1 call per 64 kpoints)}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em MINT2: 1 of 1 channels, 13422 kpoints = 2341 virt + 11081 novi $\to$ 200 events (27 virt + 173 novi)}}} \\
+\multicolumn{10}{@{}l@{}}{\makebox[0pt][l]{\footnotesize {\em mode C: Born / Real 27 / 22 batches, mean batch 399.0 / 869.6}}} \\
+\hline
+mode/backend & \makebox[\virtcolw][r]{F1} & \makebox[\virtcolw][r]{C/512z} & \makebox[\virtcolw][r]{C/512z} & \makebox[\virtcolw][r]{C/512z} & \makebox[\virtcolw][r]{C/512z} & \makebox[\virtcolw][r]{F1} & \makebox[\virtcolw][r]{C/512z} & \makebox[\virtcolw][r]{C/512z} & \makebox[\virtcolw][r]{C/512z} \\
+virtuals & \makebox[\virtcolw][r]{VS} & \makebox[\virtcolw][r]{VS} & \makebox[\virtcolw][r]{VN+sym} & \makebox[\virtcolw][r]{VL} & \makebox[\virtcolw][r]{VM+sym} & \makebox[\virtcolw][r]{VP} & \makebox[\virtcolw][r]{VP} & \makebox[\virtcolw][r]{VPb1} & \makebox[\virtcolw][r]{VPb} \\
+\hline
+FORTRAN TOTAL & \makebox[\virtcolw][r]{28.3} & \makebox[\virtcolw][r]{18.9} & \makebox[\virtcolw][r]{13.7} & \makebox[\virtcolw][r]{14.5} & \makebox[\virtcolw][r]{9.2} & \makebox[\virtcolw][r]{35.2} & \makebox[\virtcolw][r]{25.4} & \makebox[\virtcolw][r]{25.7} & \makebox[\virtcolw][r]{19.8} \\
+- Born & \makebox[\virtcolw][r]{1.9} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{2.0} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} \\
+- Real & \makebox[\virtcolw][r]{8.7} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{0.9} & \makebox[\virtcolw][r]{0.8} & \makebox[\virtcolw][r]{0.9} & \makebox[\virtcolw][r]{8.7} & \makebox[\virtcolw][r]{0.9} & \makebox[\virtcolw][r]{0.9} & \makebox[\virtcolw][r]{0.9} \\
+- Virtual & \makebox[\virtcolw][r]{16.2} & \makebox[\virtcolw][r]{16.6} & \makebox[\virtcolw][r]{11.4} & \makebox[\virtcolw][r]{12.2} & \makebox[\virtcolw][r]{6.9} & \makebox[\virtcolw][r]{22.6} & \makebox[\virtcolw][r]{23.1} & \makebox[\virtcolw][r]{23.4} & \makebox[\virtcolw][r]{17.6} \\
+\hspace{1.2em}{\em MadLoop} & \makebox[\virtcolw][r]{{\em 7.2}} & \makebox[\virtcolw][r]{{\em 7.5}} & \makebox[\virtcolw][r]{{\em 7.4}} & \makebox[\virtcolw][r]{{\em 3.0}} & \makebox[\virtcolw][r]{{\em 3.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} \\
+\hspace{1.2em}{\em reduction (Ninja, COLLIER)} & \makebox[\virtcolw][r]{{\em 9.1}} & \makebox[\virtcolw][r]{{\em 9.1}} & \makebox[\virtcolw][r]{{\em 4.0}} & \makebox[\virtcolw][r]{{\em 9.2}} & \makebox[\virtcolw][r]{{\em 3.9}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} \\
+\hspace{1.2em}{\em pyAmpliCol} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 0.0}} & \makebox[\virtcolw][r]{{\em 22.6}} & \makebox[\virtcolw][r]{{\em 23.1}} & \makebox[\virtcolw][r]{{\em 23.4}} & \makebox[\virtcolw][r]{{\em 17.6}} \\
+- CT\_and\_MCsub & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.3} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.1} \\
+- Bridge\_crt\_del & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} & \makebox[\virtcolw][r]{0.0} \\
+- PS\_Generation & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.1} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} & \makebox[\virtcolw][r]{0.2} \\
+- Nbody\_prefactor & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} & \makebox[\virtcolw][r]{0.4} \\
+- Misc & \makebox[\virtcolw][r]{0.7} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{0.6} & \makebox[\virtcolw][r]{1.0} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} & \makebox[\virtcolw][r]{0.5} \\
+\hline
+\end{tabular}
+\endgroup
