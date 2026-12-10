@@ -52,8 +52,14 @@ C           Step 18w: VL (the SIMD kernels of MadLoop with scalar
 C           Ninja, see vfold_madloop_kernels.cpp) is VS here
           ELSEIF (VAL(1:LENVAL).EQ.'VL') THEN
             MODE=0
+C           Step 19b: VP, VPb1 and VPb (the virtuals from pyAmpliCol,
+C            see
+C           BinothLHA.f: MadLoop is not called) are VS here
+            ELSEIF (VAL(1:LENVAL).EQ.'VP'.OR.VAL(1:LENVAL).EQ.'VPb1'
+     $       .OR.VAL(1:LENVAL).EQ.'VPb') THEN
+            MODE=0
           ELSEIF (VAL(1:LENVAL).NE.'VS') THEN
-            WRITE(*,*) 'ERROR  ! ENV_VFOLD_VIRT_MODE must be VS, VL, VB, VN or VM: ',VAL(1:LENVAL)
+            WRITE(*,*) 'ERROR  ! ENV_VFOLD_VIRT_MODE must be VS, VL, VB, VN, VM, VP, VPb1 or VPb: ',VAL(1:LENVAL)
             STOP 1
           ENDIF
         ENDIF

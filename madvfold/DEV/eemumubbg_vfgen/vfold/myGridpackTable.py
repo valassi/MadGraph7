@@ -283,6 +283,9 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
         virts, vbknds = [], []
         for name, r in data.items():
             e = r['env']
+            # Step 19b: the virtuals from pyAmpliCol (VP, VPb1, VPb) are possible in every ME mode
+            if e.get('ENV_VFOLD_VIRT_MODE', '').startswith('VP'):
+                virts.append(e['ENV_VFOLD_VIRT_MODE']); vbknds.append('pyAmpliCol'); continue
             vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if name.startswith('C/') else 'VS'
             # Step 18r: the MadLoop SIMD kernels without vninja (VS or VB with ENV_VFOLD_MADLOOP_SIMD=1) are 'VL',
             # and with vninja (VN with ENV_VFOLD_MADLOOP_SIMD=1) they are the same as VM
@@ -304,6 +307,9 @@ def fortran_table(runs, grouping, fmt='txt', branch=None, step=None):
         if any(v != 'VS' for v in virts):
             table['subtitles'].append('virtuals: VS scalar, VN SIMD Ninja, VL SIMD MadLoop, VM SIMD Ninja and MadLoop'
                                       ' (+sym: symmetric Ninja integral cache); virt_backend: vninja[/MadLoop]')
+        if any(v.startswith('VP') for v in virts):
+            table['subtitles'].append('Step 19b: VP pyAmpliCol instead of MadLoop+Ninja, one point per call; VPb1 batched'
+                                      ' over the kpoints, one point per call; VPb batched, one call per batch')
         if any(r.get('ml_alias') for r in data.values()):
             table['subtitles'].append('MadLoop backend avx2: the MadLoop kernels of ENV_VFOLD_MADLOOP_BACKEND=512y'
                                       ' before step 18t (an alias of avx2)')
@@ -518,6 +524,9 @@ def virt_labels(runs):
     for r in runs:
         e = r['env']
         isC = r['name'].startswith('C/')
+        # Step 19b: the virtuals from pyAmpliCol (VP, VPb1, VPb), in every ME mode
+        if e.get('ENV_VFOLD_VIRT_MODE', '').startswith('VP'):
+            out.append((e['ENV_VFOLD_VIRT_MODE'], None, None)); continue
         vm = e.get('ENV_VFOLD_VIRT_MODE', 'VS') if isC else 'VS'
         mlsimd = isC and e.get('ENV_VFOLD_MADLOOP_SIMD') == '1'
         mb = r.get('ml_backend') or e.get('ENV_VFOLD_MADLOOP_BACKEND') or e.get('ENV_VFOLD_CUDACPP_BACKEND')
@@ -667,6 +676,9 @@ def virt_table(runs, args):
     subs = ['timers: getrusage in F1, clock\\_gettime in C',
             'virtuals: VS scalar, VN %s Ninja, VL %s MadLoop, VM = VN + VL (+sym: symmetric Ninja integral cache)'
             % ('/'.join(nbs) if nbs else 'SIMD', '/'.join(mbs) if mbs else 'SIMD')]
+    if any(v.startswith('VP') for v, nb, mb in vl):  # Step 19b
+        subs.append('VP: pyAmpliCol (NinjaRS) instead of MadLoop+Ninja, one point per call; VPb1: batched over the kpoints,'
+                    ' one point per call; VPb: batched, one call per batch')
     if args.first:
         subs.append('(1st virtual point): the part of virtual point 1 of each job, included in MadLoop and reduction')
     sub = '; '.join(x for x in (

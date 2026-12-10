@@ -10,10 +10,10 @@ C
       INCLUDE 'coef_specs.inc'
       COMPLEX*32 COEFF(MAXLWFSIZE,0:VERTEXMAXCOEFS-1,MAXLWFSIZE)
       TYPE(MP_ALOHA) F1
+      COMPLEX*32 P2(0:3)
+      REAL*16 W2
       COMPLEX*32 P3(0:3)
       REAL*16 M2
-      REAL*16 W2
-      COMPLEX*32 P2(0:3)
       COMPLEX*32 COUP
       P2(0) = +F1%P(0)+P3(0)
       P2(1) = +F1%P(1)+P3(1)

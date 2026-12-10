@@ -1,5 +1,5 @@
 Running MG7 in debug mode
-('WARNING: loading of madgraph too slow!!!', 0.5475897789001465)
+('WARNING: loading of madgraph too slow!!!', 0.5595817565917969)
 ********************************************************************************
 *                                                                              *
 *                               W E L C O M E to                               *
@@ -21,7 +21,7 @@ Running MG7 in debug mode
 *                                                [1;34m7[0m                             *
 *                                                                              *
 *                   VERSION 0.2.1                 2026-09-24                   *
-*          GIT valassi_vfold7on20261127dev-24-g677de6854e  vfold7dev           *
+*           GIT valassi_vfold7on20261209dev-3-g5a65bf3626  vfold7dev           *
 *                                                                              *
 *                 The MadGraph7 Development Team - Find us at                  *
 *                        http://madgraph.phys.ucl.ac.be/                       *
@@ -74,7 +74,7 @@ INFO: Please specify coupling orders to bypass this step.
 INFO: Trying coupling order WEIGHTED<=9: WEIGHTED IS QCD+2*QED 
 INFO: Trying process: e+ e- > b b~ mu- mu+ g WEIGHTED<=9 @1  
 INFO: Process has 58 diagrams 
-1 processes with 58 diagrams generated in 0.194 s
+1 processes with 58 diagrams generated in 0.189 s
 Total: 1 processes with 58 diagrams
 output standalone_cudacpp /data/avalassi/NEGWGT2026/testCG-MadGraph7/madvfold/DEV/eemumubbg_vfgen/CUDACPP/epem_bbxmummupg.vfold.sa --vfold
 Loading plugin PLUGIN.CUDACPP_OUTPUT
@@ -98,7 +98,7 @@ INFO: Created files CPPProcess.h and CPPProcess.cc in directory /data/avalassi/N
 [1;32mDEBUG:  len(subproc_diagrams_for_config) = [0m 58 [1;30m[model_handling.py at line 1795][0m [0m
 [1;32mDEBUG:  iconfig_to_diag = [0m {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11, 12: 12, 13: 13, 14: 14, 15: 15, 16: 16, 17: 17, 18: 18, 19: 19, 20: 20, 21: 21, 22: 22, 23: 23, 24: 24, 25: 25, 26: 26, 27: 27, 28: 28, 29: 29, 30: 30, 31: 31, 32: 32, 33: 33, 34: 34, 35: 35, 36: 36, 37: 37, 38: 38, 39: 39, 40: 40, 41: 41, 42: 42, 43: 43, 44: 44, 45: 45, 46: 46, 47: 47, 48: 48, 49: 49, 50: 50, 51: 51, 52: 52, 53: 53, 54: 54, 55: 55, 56: 56, 57: 57, 58: 58} [1;30m[model_handling.py at line 1819][0m [0m
 [1;32mDEBUG:  diag_to_iconfig = [0m {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11, 12: 12, 13: 13, 14: 14, 15: 15, 16: 16, 17: 17, 18: 18, 19: 19, 20: 20, 21: 21, 22: 22, 23: 23, 24: 24, 25: 25, 26: 26, 27: 27, 28: 28, 29: 29, 30: 30, 31: 31, 32: 32, 33: 33, 34: 34, 35: 35, 36: 36, 37: 37, 38: 38, 39: 39, 40: 40, 41: 41, 42: 42, 43: 43, 44: 44, 45: 45, 46: 46, 47: 47, 48: 48, 49: 49, 50: 50, 51: 51, 52: 52, 53: 53, 54: 54, 55: 55, 56: 56, 57: 57, 58: 58} [1;30m[model_handling.py at line 1820][0m [0m
-Generated helas calls for 1 subprocesses (58 diagrams) in 0.153 s
+Generated helas calls for 1 subprocesses (58 diagrams) in 0.149 s
 ALOHA: aloha starts to compute helicity amplitudes
 ALOHA: aloha creates FFV1 routines[0m
 ALOHA: aloha creates FFV2 routines[0m
@@ -108,7 +108,7 @@ ALOHA: aloha creates VVS1 routines[0m
 ALOHA: aloha creates FFS4 routines[0m
 ALOHA: aloha creates FFV2_3 routines[0m
 ALOHA: aloha creates FFV2_4 routines[0m
-ALOHA: aloha creates 8 routines in  0.437 s
+ALOHA: aloha creates 8 routines in  0.435 s
 <class 'aloha.create_aloha.AbstractRoutine'> FFV1
 <class 'aloha.create_aloha.AbstractRoutine'> FFV1
 <class 'aloha.create_aloha.AbstractRoutine'> FFV1

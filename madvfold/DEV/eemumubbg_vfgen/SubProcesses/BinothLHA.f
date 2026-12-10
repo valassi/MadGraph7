@@ -73,6 +73,14 @@ c statistics for MadLoop
       integer ret_code_common
       common /to_ret_code/ret_code_common
       double precision born_hel_from_virt
+C     Step 19b: mode VP of the virtuals (ENV_VFOLD_VIRT_MODE=VP, pyAmpliCol)
+      logical vfold_vp_on, vfold_vp_helsum
+      external vfold_vp_on, vfold_vp_helsum
+      logical vp_gathering
+      common /vfold_vp_gath/ vp_gathering
+      logical vp_need_setup, vp_first
+      save vp_need_setup, vp_first
+      data vp_need_setup, vp_first /.true., .true./
 
       logical cs_run
       COMMON /to_cs_run/ cs_run
@@ -136,13 +144,45 @@ c splips unnoticed.
          endif
          firsttime_run = .false.
       endif
+C     Step 19b: the gathering walk of modes VPb1/VPb (vfold_vp_gather_virtual):
+C     stash what the replay walk will ask for at this point, and return.
+C     The MC over helicities is set up here if not done yet (in the replay
+C     walk it is set up after the first point, see the pole check below,
+C     and the same is then done again there); the first point of the job is
+C     evaluated twice by the replay walk (firsttime_virt in fks_singular.f),
+C     with the helicity sum (firsttime) and then with the picked helicity.
+      if (vp_gathering) then
+         if (vp_need_setup) then
+            if (mc_hel.ne.0) call vfold_vp_mchel_setup(goodhel,hel)
+            vp_need_setup = .false.
+         endif
+         if (firsttime .and. vp_first) then
+            call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
+     $           MLResArrayDim,nsqso,accuracies,ret_code)
+         endif
+         vp_first = .false.
+         if (mc_hel.eq.0 .or. hel(0).le.0 .or. vfold_vp_helsum()) then
+            call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
+     $           MLResArrayDim,nsqso,accuracies,ret_code)
+         else
+            call PickHelicityMC(p,goodhel,hel,ihel,volh)
+            call vfold_vp_virt(p,hel(ihel),qes2,alpha_s,virt_wgts_hel,
+     $           MLResArrayDim,nsqso,accuracies,ret_code)
+         endif
+         return
+      endif
       firsttime=firsttime.or.force_polecheck
       if (firsttime) then
          write(*,*) "alpha_s value used for the virtuals"/
      &        /" is (for the first PS point): ", alpha_S
          tolerance=IRPoleCheckThreshold/10d0 ! for the pole check below
+         if (vfold_vp_on()) then ! Step 19b
+            call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
+     $           MLResArrayDim,nsqso,accuracies,ret_code)
+         else
          call sloopmatrix_thres(p, virt_wgts, tolerance, accuracies,
      $        ret_code)
+         endif
 C        look for orders which match the nlo order constraint 
          do i = 1, nsqso
            keep_order(i) = .true.
@@ -184,8 +224,13 @@ c Just set the accuracy found to a positive value as it is not specified
 c once the initial pole check is performed.
          if (mc_hel.eq.0) then
 
+            if (vfold_vp_on()) then ! Step 19b
+               call vfold_vp_virt(p,0,qes2,alpha_s,virt_wgts,
+     $              MLResArrayDim,nsqso,accuracies,ret_code)
+            else
             call sloopmatrix_thres(p,virt_wgts,tolerance,accuracies
      $           ,ret_code)
+            endif
             do i = 1, nsqso
               if (keep_order(i)) then
                 virt_wgt= virt_wgt + virt_wgts(1,i)
@@ -212,8 +257,27 @@ c virtual as flat as possible
             call PickHelicityMC(p,goodhel,hel,ihel,volh)
             !
             fillh=.false.
+            if (vfold_vp_on() .and. vfold_vp_helsum()) then ! Step 19b
+C              ENV_VFOLD_PYAC_HELSUM=1: the exact helicity sum instead of
+C              the picked helicity (the pick is kept, as are the random
+C              numbers): divided by hel_fact, which multiplies it below
+               call vfold_vp_virt(p,0,qes2,alpha_s,
+     $              virt_wgts_hel,MLResArrayDim,nsqso,accuracies,
+     $              ret_code)
+               do i = 0, min(MLResArrayDim,nsqso)
+                 do j = 0, 3
+                   virt_wgts_hel(j,i) = virt_wgts_hel(j,i)
+     $                  / (dble(goodhel(ihel))/volh/4d0)
+                 enddo
+               enddo
+            elseif (vfold_vp_on()) then ! Step 19b
+               call vfold_vp_virt(p,hel(ihel),qes2,alpha_s,
+     $              virt_wgts_hel,MLResArrayDim,nsqso,accuracies,
+     $              ret_code)
+            else
             call sloopmatrixhel_thres(p,hel(ihel),virt_wgts_hel
      $           ,tolerance,accuracies,ret_code)
+            endif
             hel_fact = dble(goodhel(ihel))/volh/4d0
             do i = 1, nsqso
               if (keep_order(i)) then
@@ -256,6 +320,10 @@ c Average over initial state helicities
             stop
          endif
       endif
+
+C     Step 19b: in the gathering walk of modes VPb1/VPb the virtual was only
+C     stashed (vfold_vp_virt): skip everything else (no statistics, no pole check)
+      if (vp_gathering) return
 
       if(cs_run) then     
         print*,"I am skipping checkpoles"
@@ -707,3 +775,208 @@ c               endif
  889  write (*,*) 'Error in contract file'
       stop
       end
+
+
+C     Step 19b: mode VP of the virtuals (ENV_VFOLD_VIRT_MODE=VP).
+C     Is mode VP on? (the other modes are checked in CT_interface.f)
+      logical function vfold_vp_on()
+      implicit none
+      logical firsttime, vp
+      save firsttime, vp
+      data firsttime /.true./
+      character*16 val
+      integer lenval, istat
+      if (firsttime) then
+        val = ''
+        call get_environment_variable('ENV_VFOLD_VIRT_MODE', val,
+     $       lenval, istat)
+        vp = (istat.eq.0 .and. (val(1:lenval).eq.'VP' .or.
+     $       val(1:lenval).eq.'VPb1' .or. val(1:lenval).eq.'VPb'))
+        firsttime = .false.
+      endif
+      vfold_vp_on = vp
+      end
+
+C     Step 19b: the virtual of one PS point from pyAmpliCol (vfold_pyac_dispatcher.cpp),
+C     with the same outputs as MadLoop's SLOOPMATRIX_THRES (ihel=0, helicity sum)
+C     or SLOOPMATRIXHEL_THRES (ihel>0, MadLoop helicity ihel): ans(0:3,0:ndim)
+C     (Born, finite, single and double pole), accuracies(0:nsqso), ret_code.
+      subroutine vfold_vp_virt(p,ihel,qes2,alpha_s,ans,ndim,nsqso,
+     $     accuracies,ret_code)
+      implicit none
+      include "nexternal.inc"
+      double precision p(0:3,nexternal-1)
+      integer ihel, ndim, nsqso, ret_code
+      double precision qes2, alpha_s
+      double precision ans(0:3,0:ndim), accuracies(0:nsqso)
+      double precision vans(0:3)
+      integer i, j, vstatus, nfailed, found
+      save nfailed
+      data nfailed /0/
+      logical vp_gathering
+      common /vfold_vp_gath/ vp_gathering
+      integer vfold_pyac_mode
+      external vfold_pyac_mode
+      if (nsqso.ne.1) then
+        write(*,*) 'ERROR! ENV_VFOLD_VIRT_MODE=VP supports only one'//
+     $       ' squared split order, nsqso=', nsqso
+        stop 1
+      endif
+C     Modes VPb1/VPb (two-walk ME modes): stash in the gathering walk,
+C     retrieve in the replay walk (or evaluate directly if not stashed)
+      if (vp_gathering) then
+        call vfold_pyac_stash(p, qes2, alpha_s, ihel)
+        do j = 0, 3
+          vans(j) = 0d0
+        enddo
+        vstatus = 0
+      else
+        found = 0
+        if (vfold_pyac_mode().gt.0) call vfold_pyac_lookup(p, qes2,
+     $       alpha_s, ihel, vans, vstatus, found)
+        if (found.eq.0)
+     $       call vfold_pyac_virt(1, p, qes2, alpha_s, ihel, vans, vstatus)
+      endif
+      do i = 0, min(ndim,nsqso)
+        do j = 0, 3
+          ans(j,i) = vans(j)
+        enddo
+      enddo
+      do i = 0, nsqso
+        accuracies(i) = 0d0
+      enddo
+C     MadLoop return code 100*H+10*T+U: H=2 stable, T=1 double precision,
+C     U=6 (Ninja-type reduction, NinjaRS); a failed point is exceptional (H=4)
+C     with a zero virtual and accuracy 1 (BinothLHA then sets it to zero)
+      if (vstatus.eq.2) then
+        ret_code = 416
+        do i = 0, nsqso
+          accuracies(i) = 1d0
+        enddo
+        nfailed = nfailed + 1
+        if (nfailed.le.10) write(*,*)
+     $       'WARNING! pyAmpliCol failed for a virtual point'
+      else
+        ret_code = 216
+      endif
+      end
+
+
+C     Step 19b: the number of external legs of the virtual (for vfold_pyac_dispatcher.cpp)
+      integer function vfold_pyac_nleg()
+      implicit none
+      include "nexternal.inc"
+      vfold_pyac_nleg = nexternal-1
+      end
+
+C     Step 19b: the batch of the virtuals of modes VPb1/VPb (vfold_pyac_dispatcher.cpp),
+C     reset before the gathering walk and evaluated before the replay walk of
+C     each batch of kpoints, as the Born/Real/SDE batches (mint_module.f90);
+C     no-ops in all other modes
+      subroutine vfold_vp_reset_batch()
+      implicit none
+      logical vfold_vp_on
+      external vfold_vp_on
+      if (vfold_vp_on()) call vfold_pyac_reset_batch()
+      end
+
+      subroutine vfold_vp_evaluate_batch()
+      implicit none
+      include 'timing_variables.inc'
+      logical vfold_vp_on
+      external vfold_vp_on
+      real tb, ta
+C     The time of the batch is time of the virtuals (Time spent in Virtuals)
+      if (vfold_vp_on()) then
+        call cpu_time(tb)
+        call vfold_pyac_evaluate_batch()
+        call cpu_time(ta)
+        tOLP = tOLP + (ta-tb)
+        tIS = tIS + (ta-tb) ! as the virtual is inside tIS (Integrated_CT = tIS-tOLP)
+      endif
+      end
+
+C     Step 19b: is a batched VP mode on (VPb1 or VPb)?
+      logical function vfold_vp_batch_on()
+      implicit none
+      logical vfold_vp_on
+      external vfold_vp_on
+      integer vfold_pyac_mode
+      external vfold_pyac_mode
+      vfold_vp_batch_on = .false.
+      if (vfold_vp_on()) vfold_vp_batch_on = (vfold_pyac_mode().gt.0)
+      end
+
+C     Step 19b: ENV_VFOLD_PYAC_HELSUM=1, the exact helicity sum of the virtual in
+C     mode VP also with MC over helicities (pyAmpliCol's sum costs about as
+C     much as one helicity)
+      logical function vfold_vp_helsum()
+      implicit none
+      logical firsttime, hs
+      save firsttime, hs
+      data firsttime /.true./
+      character*16 val
+      integer lenval, istat
+      if (firsttime) then
+        val = ''
+        call get_environment_variable('ENV_VFOLD_PYAC_HELSUM', val,
+     $       lenval, istat)
+        hs = (istat.eq.0 .and. val(1:lenval).eq.'1')
+        if (hs) write(*,*) 'MadVfold: ENV_VFOLD_PYAC_HELSUM=1 (VP: exact'
+     $       //' helicity sum of the virtual)'
+        firsttime = .false.
+      endif
+      vfold_vp_helsum = hs
+      end
+
+C     Step 19b: the set-up of the MC over helicities of BinothLHA (the helicities
+C     of HelFilter.dat, optimized format, and the NHelForMCoverHels rules),
+C     for the gathering walk of modes VPb1/VPb before the replay walk has done
+C     it; if it fails, hel(0)=0 and the gathering walk stashes the helicity
+C     sum (the replay walk then evaluates its points directly: no error)
+      subroutine vfold_vp_mchel_setup(goodhel,hel)
+      use FKSParams
+      implicit none
+      include 'born_nhel.inc'
+      integer goodhel(max_bhel),hel(0:max_bhel)
+      logical fillh
+      integer mc_hel,ihel
+      double precision volh
+      common/mc_int2/volh,mc_hel,ihel,fillh
+      integer i, j, ios
+      hel(0)=0
+      if (NHelForMCoverHels.lt.0) then
+         mc_hel=0
+         return
+      endif
+      open (unit=67, file='../MadLoop5_resources/HelFilter.dat',
+     $     status='old', action='read', iostat=ios)
+      if (ios.ne.0) then
+         write(*,*) 'WARNING! VPb: cannot read HelFilter.dat in the'//
+     $        ' gathering walk (no batching of the first points)'
+         return
+      endif
+      j=0
+      do i=1,max_bhel
+         read(67,*,iostat=ios) goodhel(i)
+         if (ios.ne.0) then
+            write(*,*) 'WARNING! VPb: unexpected HelFilter.dat format'
+            hel(0)=0
+            close(67)
+            return
+         endif
+         if (goodhel(i).gt.-10000 .and. goodhel(i).ne.0) then
+            j=j+1
+            goodhel(j)=goodhel(i)
+            hel(0)=hel(0)+1
+            hel(j)=i
+         endif
+      enddo
+      close(67)
+      if (NHelForMCoverHels.eq.-1) then
+         mc_hel=0
+      elseif (hel(0).lt.NHelForMCoverHels) then
+         mc_hel=0
+      endif
+      end
+

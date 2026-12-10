@@ -9070,3 +9070,60 @@ c Shared code is also linked by MC@NLO, where there are no hard jobs.
       common /c_real_channel_type/ real_channel_type
       data real_channel_type /0/
       end
+
+
+      subroutine vfold_vp_gather_virtual
+c Step 19b: modes VPb1/VPb of the virtuals (pyAmpliCol,
+c batched over the kpoints of a batch). In the gathering walk (walk 1) of
+c the two-walk ME modes, where compute_nbody_noborn is skipped, stash the
+c inputs of the virtual that bornsoftvirtual will compute for this fold in
+c the replay walk (walk 2): same predicate as there (compute_nbody_noborn:
+c f_nb and the xi cut; bornsoftvirtual: not 'born', fold 0, the virtual
+c fraction from its event slot, a pure read in the slot modes). The inputs
+c are those of BinothLHA (via binothlha_frame, the same frame and the same
+c helicity, picked from a fold slot), which only stashes them in this walk.
+c A point stashed and not used, or used and not stashed, is not an error
+c (walk 2 then evaluates it directly): only the batching is lost.
+      use mint_module
+      use vfold_rng_slots
+      implicit none
+      include 'nexternal.inc'
+      double precision p_born(0:3,nexternal-1)
+      common/pborn/p_born
+      integer fold,ifold_counter
+      common /cfl/fold,ifold_counter
+      character*4 abrv
+      common /to_abrv/ abrv
+      double precision f_b,f_nb
+      common /factor_nbody/ f_b,f_nb
+      double precision xiimax_cnt(-2:2)
+      common /cxiimaxcnt/xiimax_cnt
+      double precision xi_i_hat_ev,xi_i_hat_cnt(-2:2)
+      common /cxi_i_hat/xi_i_hat_ev,xi_i_hat_cnt
+      double precision xiScut_used,xiBSVcut_used
+      common /cxiScut_used/xiScut_used,xiBSVcut_used
+      logical vp_gathering
+      common /vfold_vp_gath/ vp_gathering
+      logical vfold_vp_batch_on
+      external vfold_vp_batch_on
+      double precision born_dummy, virt_dummy
+      include 'timing_variables.inc'
+      real tb, ta
+      if (.not.vfold_vp_batch_on()) return
+      if (f_nb.eq.0d0) return
+      if (xi_i_hat_ev*xiimax_cnt(0) .gt. xiBSVcut_used) return
+      if (abrv.eq.'born') return
+      if (fold.ne.0) return
+      if (.not.((vfold_newran2(ISLOT_EV_VIRTUAL_FRACTION,.false.)
+     $     .le.virtual_fraction(ichan) .and. abrv(1:3).ne.'nov')
+     $     .or. abrv(1:4).eq.'virt')) return
+      born_dummy = 1d0
+C     The gathering is time of the virtuals (Time spent in Virtuals)
+      call cpu_time(tb)
+      vp_gathering = .true.
+      call binothlha_frame(p_born, born_dummy, virt_dummy)
+      vp_gathering = .false.
+      call cpu_time(ta)
+      tOLP = tOLP + (ta-tb)
+      tIS = tIS + (ta-tb) ! as the virtual is inside tIS (Integrated_CT = tIS-tOLP)
+      end

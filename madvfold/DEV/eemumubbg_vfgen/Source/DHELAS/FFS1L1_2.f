@@ -7,13 +7,13 @@ C
       IMPLICIT NONE
       COMPLEX*16 CI
       PARAMETER (CI=(0D0,1D0))
-      COMPLEX*16 P1(0:3)
+      TYPE(ALOHA) S3
       INCLUDE 'coef_specs.inc'
       COMPLEX*16 COEFF(MAXLWFSIZE,0:VERTEXMAXCOEFS-1,MAXLWFSIZE)
-      TYPE(ALOHA) S3
-      REAL*8 M2
-      REAL*8 W2
       COMPLEX*16 P2(0:3)
+      REAL*8 W2
+      COMPLEX*16 P1(0:3)
+      REAL*8 M2
       COMPLEX*16 COUP
       P2(0) = +P1(0)+S3%P(0)
       P2(1) = +P1(1)+S3%P(1)

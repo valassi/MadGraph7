@@ -29,3 +29,14 @@
       virt_wgts(3)=0d0
       return
       end
+
+C     Step 19b: no-op batch hooks of mode VP of the virtuals (see BinothLHA.f)
+      subroutine vfold_vp_reset_batch()
+      end
+
+      subroutine vfold_vp_evaluate_batch()
+      end
+
+      logical function vfold_vp_batch_on()
+      vfold_vp_batch_on = .false.
+      end
