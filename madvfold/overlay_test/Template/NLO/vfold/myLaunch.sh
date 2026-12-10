@@ -305,6 +305,36 @@ if [ "$oOpt" == "-o" ] && [ "${ENV_VFOLDTEST_CHANNELS}" != "" ]; then
     done
   done
 fi
+# Step 19d: the files that this script changes for the run and restores at the end. Stop before changing
+# anything if one of them has been left changed by a previous run (a leftover .original backup, e.g. of a
+# run that failed with set -e, or a change with respect to git), and restore them if this run fails.
+vfoldCards="Cards/run_card.dat Source/run_card.inc SubProcesses/randinit Cards/param_card.dat Source/param_card.inc"
+vfoldCards="${vfoldCards} Cards/MadLoopParams.dat SubProcesses/MadLoopParams.dat"
+vfoldCards="${vfoldCards} SubProcesses/pythia8_opts SubProcesses/pythia8_control_setup.inc"
+leftover=$(for f in ${vfoldCards} SubProcesses/P*/fort.77; do if [ -f ${f}.original ]; then echo ${f}; fi; done)
+if [ "${leftover}" != "" ]; then
+  echo "ERROR! Backups left by a previous run of vfold/myLaunch.sh (it did not finish): <file>.original for"
+  for f in ${leftover}; do echo "  ${f}"; done
+  echo "Restore them (e.g. for f in <files>; do mv \${f}.original \${f}; done) or remove them, then rerun"
+  exit 1
+fi
+if git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+  changed=$(git diff --name-only --relative HEAD -- ${vfoldCards}) # relative to the process directory
+  if [ "${changed}" != "" ]; then
+    echo "ERROR! Files that vfold/myLaunch.sh changes for the run are already changed with respect to git:"
+    for f in ${changed}; do echo "  ${f}"; done
+    echo "(e.g. by a previous run that did not finish) Restore them (git restore <files>), then rerun"
+    exit 1
+  fi
+fi
+restoreCards() {
+  for f in ${vfoldCards} SubProcesses/P*/fort.77; do
+    if [ -f ${f}.original ]; then mv ${f}.original ${f}; echo "vfold/myLaunch.sh: restored ${f}"; fi
+  done
+  if [ "$oOpt" == "-o" ]; then touch Source/param_card.inc; fi # force a rebuild in the next run (aS of the grids)
+}
+trap 'rc=$?; if [ $rc != 0 ]; then echo "ERROR! vfold/myLaunch.sh failed (status $rc): restore the files changed for the run"; restoreCards; fi' EXIT
+trap 'exit 130' INT TERM
 cp Cards/run_card.dat Cards/run_card.dat.original
 cp Source/run_card.inc Source/run_card.inc.original
 cp SubProcesses/randinit SubProcesses/randinit.original
